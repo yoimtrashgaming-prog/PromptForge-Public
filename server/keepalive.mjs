@@ -145,15 +145,25 @@ export function keepAliveSeconds(value) {
  * loading, which failed that request with a 500. So `snapshot`, when given,
  * reads what llama-swap has running on every tick: a model that has started
  * loading or newly come up counts as activity, and nothing is unloaded while
- * any model is still starting. A long outside job on a model that was already
- * loaded is still invisible from here.
+ * any model is still starting.
+ *
+ * A long outside job on a model that was already loaded was invisible to all
+ * of that until 20 Nov 2026, when the clock unloaded the 27B mid-answer three
+ * times in one night and cut another client's reply off each time. So
+ * `busyModels`, when given, is asked once the unload is due: a model with a
+ * slot mid-answer holds the unload, and when it finishes the clock restarts
+ * as if a queue job had just ended. The hold has a cap, `maxHoldSeconds`
+ * (15 minutes, the owner's number): an answer that never ends - a runaway
+ * generation nobody stopped - must not keep the card powered for ever, so
+ * past the cap it unloads anyway and says so.
  *
  * `now` and `log` are injectable so the suite can drive it with a fake clock.
  */
-export function createIdleOffload({ getKeepAlive, isBusy, unloadAll, snapshot = null, now = () => Date.now(), log = console.log }) {
+export function createIdleOffload({ getKeepAlive, isBusy, unloadAll, snapshot = null, busyModels = null, maxHoldSeconds = 900, now = () => Date.now(), log = console.log }) {
   let lastActivity = now();
   let armed = true;
   let seen = new Set();
+  let holdSince = null;
 
   /** True when llama-swap shows a load or a model this clock has not seen yet. */
   async function outsideActivity() {
@@ -177,6 +187,7 @@ export function createIdleOffload({ getKeepAlive, isBusy, unloadAll, snapshot = 
     touch() {
       lastActivity = now();
       armed = true;
+      holdSince = null;
     },
     secondsLeft,
     async tick() {
@@ -188,6 +199,24 @@ export function createIdleOffload({ getKeepAlive, isBusy, unloadAll, snapshot = 
       if (!armed || isBusy()) return null;
       const left = secondsLeft();
       if (left == null || left > 0) return null;
+      // Due. Hold while another client's answer is still running.
+      const busy = busyModels ? await busyModels().catch(() => null) : null;
+      if (busy?.length) {
+        if (holdSince == null) {
+          holdSince = now();
+          log(`[offload] idle for ${keepAliveLabel(getKeepAlive())}, but ${busy.join(', ')} is mid-answer - waiting (at most ${Math.round(maxHoldSeconds / 60)} minutes)`);
+        }
+        if ((now() - holdSince) / 1000 < maxHoldSeconds) return null;
+        log(`[offload] ${busy.join(', ')} still mid-answer after ${Math.round(maxHoldSeconds / 60)} minutes - unloading anyway`);
+      } else if (holdSince != null) {
+        // The answer it waited for has ended: that is activity, so the
+        // keep_alive starts again from here rather than unloading at once.
+        holdSince = null;
+        lastActivity = now();
+        log('[offload] the answer it was waiting for finished - idle clock restarted');
+        return null;
+      }
+      holdSince = null;
       armed = false;
       const result = await unloadAll();
       if (result?.unloaded?.length) {

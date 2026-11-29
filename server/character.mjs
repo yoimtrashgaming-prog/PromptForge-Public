@@ -303,6 +303,12 @@ export function isDescriptiveWord(name, tagStore, characterPosts = 0) {
 const APPEARANCE_NOUNS = new Set([
   'hair', 'eye', 'eyes', 'skin', 'fur', 'wings', 'wing', 'tail', 'ears', 'ear',
   'horns', 'horn', 'pupils', 'irises', 'nails', 'lips', 'scales', 'feathers',
+  // The joined forms (12 Nov 2026): "a silver-haired girl" normalises to
+  // "silver haired girl", and `haired` was not here, so `silver` resolved
+  // silver_(pokemon) "via far the best known of that name" and the girl came
+  // back with his red hair and grey eyes.
+  'haired', 'eyed', 'skinned', 'furred', 'winged', 'tailed', 'eared', 'horned',
+  'scaled', 'feathered', 'lipped',
 ]);
 
 /**
@@ -530,21 +536,41 @@ export function namesAnothersSeries(gram, candidates, grams, candidatesOf) {
  * exception — danbooru only leaves the bare tag on a name one character owns.
  *
  * So a bare tag among the candidates claims every candidate with its name.
+ *
+ * ── Unless the brief names the variant ──────────────────────────────────────
+ *
+ * 13 Nov 2026, a user's report: "Kurumi in her spirit form" came back as her
+ * everyday look, because `tokisaki_kurumi_(spirit)` (1,668 posts) collapsed
+ * into plain `tokisaki_kurumi`. The variant's own qualifier — "spirit",
+ * "archon", "young", "lantern rite" — written in the brief as whole words
+ * picks that variant instead. The franchise group is never a qualifier: it is
+ * on every member, and naming the series picks nobody.
+ *
+ * @param normalisedBrief  the brief through normalise(), or '' for no brief
  */
-export function collapseVariants(candidates) {
+export function collapseVariants(candidates, normalisedBrief = '') {
   const bare = new Set(candidates.filter((c) => !c.tag.includes('_(')).map((c) => c.tag));
   const groups = new Map();
   for (const c of candidates) {
     const name = namePart(c.tag);
     const key = bare.has(name) ? name : `${name}|${franchisePart(c.tag) ?? ''}`;
     const list = groups.get(key) ?? [];
-    list.push(c);
+    list.push({ c, byBare: bare.has(name) });
     groups.set(key, list);
   }
   const depth = (tag) => (tag.match(/_\(/g) ?? []).length;
-  return [...groups.values()].map((list) =>
-    [...list].sort((a, b) => depth(a.tag) - depth(b.tag) || b.post_count - a.post_count)[0]
-  );
+  const qualifiers = (tag, byBare) => {
+    const all = [...tag.matchAll(/_\(([^()]+)\)/g)].map((m) => normalise(m[1])).filter(Boolean);
+    return byBare ? all : all.slice(0, -1);
+  };
+  return [...groups.values()].map((list) => {
+    const named = normalisedBrief
+      ? list.filter(({ c, byBare }) => qualifiers(c.tag, byBare).some((q) => hasPhrase(normalisedBrief, q)))
+      : [];
+    const pool = (named.length ? named : list).map(({ c }) => c);
+    return [...pool].sort((a, b) =>
+      (named.length ? 0 : depth(a.tag) - depth(b.tag)) || b.post_count - a.post_count)[0];
+  });
 }
 
 /**
@@ -652,7 +678,7 @@ export function dominantCandidate(candidates) {
  * which is what keeps a two-word phrase from resolving to someone because an
  * alias happens to spell it.
  */
-export function fullNameOf(gram, tagStore, minPostCount = 50) {
+export function fullNameOf(gram, tagStore, minPostCount = 50, normalisedBrief = '') {
   if (!tagStore?.aliasTarget) return null;
   const words = String(gram).split(' ');
   if (words.length < 2 || words.length > 3) return null;
@@ -662,8 +688,17 @@ export function fullNameOf(gram, tagStore, minPostCount = 50) {
     if (!target) continue;
     const own = namePart(target).split('_');
     if (!own.every((w) => order.includes(w))) continue;
-    const row = tagStore.charactersNamed(namePart(target)).find((r) => r.tag === target);
-    if (row && (row.post_count ?? 0) >= minPostCount) return row;
+    const named = tagStore.charactersNamed(namePart(target));
+    const row = named.find((r) => r.tag === target);
+    if (!row || (row.post_count ?? 0) < minPostCount) continue;
+    // The same person's other forms, for a brief that names one (13 Nov
+    // 2026, see collapseVariants): every variant of a bare tag, or the ones
+    // in the same series.
+    const bareTarget = !target.includes('_(');
+    const forms = named.filter((r) => (r.post_count ?? 0) >= minPostCount &&
+      (r.tag === target || (r.tag.startsWith(`${namePart(target)}_(`) &&
+        (bareTarget || franchisePart(r.tag) === franchisePart(target)))));
+    return collapseVariants(forms, normalisedBrief).find((r) => namePart(r.tag) === namePart(target)) ?? row;
   }
   return null;
 }
@@ -684,7 +719,8 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
   const candidatesOf = (gram) => {
     if (!candidatesCache.has(gram)) {
       candidatesCache.set(gram, collapseVariants(
-        tagStore.charactersNamed(gram.replace(/ /g, '_')).filter((r) => (r.post_count ?? 0) >= minPostCount)
+        tagStore.charactersNamed(gram.replace(/ /g, '_')).filter((r) => (r.post_count ?? 0) >= minPostCount),
+        norm
       ));
     }
     return candidatesCache.get(gram);
@@ -702,7 +738,7 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
     // Held to the same rule as any other name of ordinary words: lowercase
     // "a white rabbit" and "a fairy maid" resolved Touhou and Alice through
     // their aliases. "rio tsukatsuki" is not ordinary words and is unaffected.
-    const full = fullNameOf(gram, tagStore, minPostCount);
+    const full = fullNameOf(gram, tagStore, minPostCount, norm);
     if (full && ordinaryPhrase(key, tagStore) && !phraseWrittenAsName(gram, brief)
         && !franchiseMentioned(full.tag, norm, tagStore, full.post_count ?? 0)) {
       continue;

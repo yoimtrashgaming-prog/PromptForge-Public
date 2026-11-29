@@ -29,11 +29,19 @@ const DIR = 'prompts/video/h3/references';
 const BASE = 'https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/main/docs';
 const DASIWA =
   'https://raw.githubusercontent.com/darksidewalker/ComfyUI-DaSiWa-Nodes/main/docs';
+// MiniMax's h3-prompt-writing skill, which h3's writer reads since 17 Nov
+// 2026: SKILL.md and the two guides it names, saved under the names it uses.
+// Published in MiniMax's own repository, skills/h3-prompt-writing.
+const SKILL_DIR = 'prompts/video/h3/skill';
+const SKILL = 'https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/skills/h3-prompt-writing';
 
 // [directory to write into, filename to save as, full source URL]
 const FILES = [
   [DIR, 'h3-base-official.md', `${BASE}/VIDEO_PROMPT_WRITING_GUIDE_base_en.md`],
   [DIR, 'h3-reference-official.md', `${BASE}/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md`],
+  [SKILL_DIR, 'SKILL.md', `${SKILL}/SKILL.md`],
+  [`${SKILL_DIR}/references`, 'base-en.txt', `${SKILL}/references/base-en.txt`],
+  [`${SKILL_DIR}/references`, 'ref-en.txt', `${SKILL}/references/ref-en.txt`],
   ['docs', 'minimax_h3_director.md', `${DASIWA}/minimax_h3_director.md`],
 ];
 
@@ -65,7 +73,8 @@ for (const [dir, local, url] of FILES) {
     // Normalise to LF: .gitattributes is eol=lf and this project migrates to
     // Linux. Written with fs, never PowerShell Set-Content — see CLAUDE.md.
     const text = (await res.text()).replace(/\r\n/g, '\n');
-    if (!text.trim().startsWith('#')) {
+    // A heading, or SKILL.md's front matter.
+    if (!/^(#|---)/.test(text.trim())) {
       throw new Error('does not look like markdown — got an error page?');
     }
 

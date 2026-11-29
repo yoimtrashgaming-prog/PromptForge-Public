@@ -6834,21 +6834,24 @@ function applyCitations(body, text, citations) {
 /**
  * A picture chat rendered, under the reply that carries its prompt. `source`
  * is what Open in builder loads: the model, the brief, and the prompt as
- * segments. The picture lives on the server for a day; after that the
- * conversation says so instead of showing a broken image.
+ * segments. From 13 Nov 2026 a copy is kept with the conversation (`saved`)
+ * and lasts as long as it does; a render older than that lives on the server
+ * for a day, and after that the conversation says so instead of showing a
+ * broken image.
  */
 function chatRenderEl(render, source) {
   const box = document.createElement('div');
   box.className = 'chat-render';
+  const src = render.saved || render.url;
   const link = document.createElement('a');
-  link.href = render.url;
+  link.href = src;
   link.target = '_blank';
   link.rel = 'noopener';
   const img = document.createElement('img');
-  img.src = render.url;
+  img.src = src;
   img.alt = 'Rendered picture';
   img.onerror = () => {
-    box.textContent = 'This picture is gone from the server — renders are kept for a day.';
+    box.textContent = 'This picture is gone from the server — renders made before it was kept with the chat lasted a day.';
     box.classList.add('gone');
   };
   link.append(img);
@@ -7253,7 +7256,7 @@ async function refreshChatHistory() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ locked: !c.locked }),
       });
-      toast(c.locked ? 'Unlocked' : 'Locked — this one is kept');
+      toast(c.locked ? 'Unlocked' : 'Locked — this one and its pictures are kept');
       refreshChatHistory();
     });
 
@@ -7264,10 +7267,13 @@ async function refreshChatHistory() {
     del.title = 'Delete this conversation';
     del.addEventListener('click', async (e) => {
       e.stopPropagation();
-      // A locked conversation is one somebody deliberately kept, so deleting
-      // it by hand asks first. Unlocked ones go without ceremony — they were
-      // going to expire anyway.
-      if (c.locked && !confirm(`"${c.title}" is locked. Delete it anyway?`)) return;
+      // Always asks (13 Nov 2026): the owner deleted a conversation he meant to
+      // lock — the two sit side by side — and a delete cannot be undone. A
+      // locked one says so, since somebody deliberately kept it.
+      const ask = c.locked
+        ? `"${c.title}" is locked. Delete it anyway? This can't be undone.`
+        : `Delete "${c.title}"? This can't be undone, and its pictures go with it.`;
+      if (!confirm(ask)) return;
       await fetch(`/api/chat/${c.id}`, { method: 'DELETE' });
       if (c.id === chatId) startNewChat();
       refreshChatHistory();
@@ -7331,12 +7337,79 @@ async function refreshChatHistory() {
   }
 }
 
+/**
+ * A reply whose stream dropped before `done` (13 Nov 2026: replies cut off
+ * mid-sentence while the owner's PC was busy rendering, over the overlay
+ * network). The server no longer stops when the connection goes — it finishes
+ * and saves the reply — so this asks the chat every few seconds until the
+ * reply to `text` is there, then redraws the conversation from what was saved.
+ * If the server stops working on it without one (a failure, a restart), it
+ * says so and offers the message back.
+ */
+async function recoverChatReply(id, text, { answer, body, note, input, waiting = null }) {
+  note.textContent = waiting ?? (body.textContent
+    ? 'The connection dropped — getting the rest of the reply…'
+    : 'The connection dropped — waiting for the reply…');
+  const shown = note.textContent;
+  const replied = (chat) => {
+    const m = chat?.messages ?? [];
+    const last = m.at(-1);
+    const before = m.at(-2);
+    return last?.role === 'assistant' && before?.role === 'user' && before.content === text;
+  };
+  const deadline = Date.now() + 20 * 60 * 1000;
+  let misses = 0;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const chat = await fetch(`/api/chat/${id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!chat) {
+      // The connection may still be down; give it a minute before giving up.
+      misses += 1;
+      if (misses > 20) break;
+      continue;
+    }
+    misses = 0;
+    if (replied(chat)) {
+      // Redrawn from the saved conversation, so tools, renders and citations
+      // show exactly as they would have — unless the person moved on.
+      if (note.textContent === shown) note.textContent = '';
+      if (chatId === id) await openChat(id);
+      return true;
+    }
+    if (!chat.generating) {
+      answer.classList.remove('streaming');
+      answer.classList.add('failed');
+      body.textContent = body.textContent.trimEnd();
+      note.textContent = chat.failed
+        ? `The reply failed: ${chat.failed}`
+        : 'The connection dropped and the reply was not saved.';
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'ghost chat-again';
+      again.textContent = 'Put my message back';
+      again.addEventListener('click', () => {
+        input.value = text;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+        again.remove();
+      });
+      note.append(' ', again);
+      return false;
+    }
+  }
+  answer.classList.remove('streaming');
+  answer.classList.add('failed');
+  note.textContent = 'The connection dropped and the reply could not be fetched. Reopen this chat to see if it arrived.';
+  return false;
+}
+
 async function openChat(id) {
   const thread = $('#chat-thread');
   if (!thread) return;
   const chat = await fetch(`/api/chat/${id}`).then((r) => (r.ok ? r.json() : null));
   if (!chat) return;
   chatId = chat.id;
+  chatShown = chat.messages;
   thread.innerHTML = '';
   if (chat.compacted?.from_title) thread.appendChild(chatContinuedEl(chat.compacted.from_title));
   for (const [i, m] of chat.messages.entries()) {
@@ -7348,12 +7421,19 @@ async function openChat(id) {
     if (m.pictures) el.insertBefore(chatPicturesEl(null, m.pictures), el.querySelector('.chat-body'));
     if (m.citations?.length) applyCitations(el.querySelector('.chat-body'), m.content, m.citations);
     if (m.render?.url) {
-      el.appendChild(chatRenderEl(m.render, { model: m.tool?.model, brief: m.tool?.brief, segments: chatRenderSegments(m) }));
+      const saved = m.render.picture ? `/api/chat/${chat.id}/pictures/${m.render.picture}.png` : null;
+      el.appendChild(chatRenderEl({ ...m.render, saved }, { model: m.tool?.model, brief: m.tool?.brief, segments: chatRenderSegments(m) }));
     }
     if (m.edit?.url) el.appendChild(chatEditEl(m.edit));
+    if (m.stopped) markChatStopped(el);
+    // Your messages: read once the model answered them (or is answering the
+    // last one now), sent if it never did.
+    const answered = chat.messages[i + 1]?.role === 'assistant' || (chat.generating && i === chat.messages.length - 1);
+    addChatMeta(el, m, m.role === 'user' ? (answered ? 'read' : 'sent') : null);
     thread.appendChild(el);
   }
   if (!chat.messages.length) renderChatEmpty();
+  paintChatQueue();
   // A conversation remembers what it was held on, so reopening one puts the
   // selector back rather than quietly continuing it on whatever was picked
   // last. A model since removed still shows: the next poll gives it a row
@@ -7368,11 +7448,26 @@ async function openChat(id) {
   chatScrollToEnd();
   refreshChatHistory();
   refreshChatMeter();
+  // Reopened (or reloaded) while its reply is still being written: wait for
+  // it here rather than show a question with no answer under it.
+  const last = chat.messages.at(-1);
+  if (chat.generating && last?.role === 'user' && !chatSending) {
+    const answer = chatMessageEl('assistant', '', 'streaming');
+    thread.appendChild(answer);
+    chatScrollToEnd();
+    const note = $('#chat-note');
+    await recoverChatReply(chat.id, last.content, {
+      answer, body: answer.querySelector('.chat-body'), note, input: $('#chat-input'),
+      waiting: 'Still writing the reply…',
+    });
+  }
 }
 
 function startNewChat() {
   chatId = null;
+  chatShown = [];
   renderChatEmpty();
+  paintChatQueue();
   const note = $('#chat-note');
   if (note) note.textContent = '';
   refreshChatHistory();
@@ -7475,17 +7570,426 @@ function blobToBase64(blob) {
   });
 }
 
-async function sendChat({ choice = null } = {}) {
+// ── the queue, Stop and Send now (14 Nov 2026) ───────────────
+//
+// Typing while a reply is being written queues the message under the chat
+// (removable) instead of refusing it; when the reply ends, everything queued
+// goes as the next message, each on its own paragraph. Stop ends the reply
+// where it is: the server keeps what was said, marked stopped. Send now =
+// Stop, then the queue goes at once. Stop is its own request; a dropped
+// connection never stops a reply (13 Nov 2026, recoverChatReply).
+let chatQueue = [];
+// The chat the reply being written belongs to, from its `chat` event, and a
+// Stop pressed before that event arrived (a brand-new chat has no id yet).
+let chatReplyId = null;
+let chatStopWanted = false;
+// Which sendChat call is the current one (see its finally).
+let chatSendSeq = 0;
+
+/** Queued messages as one: each on its own paragraph, in the order typed. */
+function joinChatQueue(items) {
+  return items.map((t) => String(t).trim()).filter(Boolean).join('\n\n');
+}
+
+// ── under each message: checks, time, actions (15 Nov 2026) ─
+//
+// The owner's ask, after the queue went live: queued messages sit in the
+// conversation like the rest (dimmed), every message carries its time and
+// Copy / Retry / Edit, a right-click opens the same as a menu, and your own
+// messages say where they are with checks:
+//   ○  queued   waiting in this page until the reply ends
+//   ○  sending  on its way to the server
+//   ✓  sent     the server has it saved; the model has not started on it
+//   ✓✓ read     the model has started on it (blue)
+// Edit and Retry cut the chat on the server (POST /api/chat/:id/cut), so
+// anything after the message goes - asked first when that is more than the
+// one reply being redone.
+
+// The open chat's messages as saved, in order. Each bubble keeps its entry
+// (el.chatEntry), so an action finds its index here and the server checks
+// the text matches before cutting.
+let chatShown = [];
+
+const CHAT_ICONS = {
+  copy: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8.5" rx="1.5"/><path d="M3 10.5V3.5A1.5 1.5 0 0 1 4.5 2h6"/></svg>',
+  retry: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8.3A5.2 5.2 0 1 1 11.6 4.3"/><path d="M12.2 1.8v3h-3"/></svg>',
+  edit: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.6l2.8 2.8L6 12.8H3.2V10z"/></svg>',
+  send: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3"/><path d="M3.8 7.2L8 3l4.2 4.2"/></svg>',
+  remove: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+};
+const CHAT_CHECKS = {
+  queued: { marks: '○', title: 'Queued: goes when the reply ends' },
+  sending: { marks: '○', title: 'Sending…' },
+  sent: { marks: '✓', title: 'Sent: saved, waiting for the model' },
+  read: { marks: '✓✓', title: 'Read: the model has started on it' },
+  failed: { marks: '!', title: 'Not sent' },
+};
+
+/** "Just now", "12 min ago", "14:05", or "3 Nov 14:05" from an ISO time. */
+function chatWhen(at) {
+  const t = new Date(at);
+  if (Number.isNaN(t.getTime())) return '';
+  const mins = Math.floor((Date.now() - t.getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const time = t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return t.toDateString() === new Date().toDateString()
+    ? time
+    : `${t.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
+}
+
+function setChatChecks(el, state) {
+  const span = el?.querySelector('.chat-checks');
+  if (!span || !CHAT_CHECKS[state]) return;
+  span.dataset.state = state;
+  span.textContent = CHAT_CHECKS[state].marks;
+  span.title = CHAT_CHECKS[state].title;
+}
+
+function chatIconButton(icon, title, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chat-act';
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = CHAT_ICONS[icon];
+  b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+  return b;
+}
+
+/**
+ * The row under a message. `entry` is its saved message (null while it is
+ * being written or when it failed); `state` is the checks on your own.
+ */
+function addChatMeta(el, entry, state = null) {
+  el.chatEntry = entry;
+  el.querySelector('.chat-meta')?.remove();
+  const meta = document.createElement('div');
+  meta.className = 'chat-meta';
+  if (el.classList.contains('user')) {
+    const checks = document.createElement('span');
+    checks.className = 'chat-checks';
+    meta.appendChild(checks);
+  }
+  if (el.classList.contains('queued')) {
+    const label = document.createElement('span');
+    label.className = 'chat-time';
+    label.textContent = 'Queued';
+    meta.appendChild(label);
+  } else if (entry?.at) {
+    const when = document.createElement('span');
+    when.className = 'chat-time';
+    when.dataset.at = entry.at;
+    when.textContent = chatWhen(entry.at);
+    when.title = new Date(entry.at).toLocaleString();
+    meta.appendChild(when);
+  }
+  const acts = document.createElement('span');
+  acts.className = 'chat-acts';
+  for (const item of chatMessageActions(el)) {
+    if (item.icon) acts.appendChild(chatIconButton(item.icon, item.label, item.run));
+  }
+  meta.appendChild(acts);
+  el.appendChild(meta);
+  if (state) setChatChecks(el, state);
+}
+
+/** What can be done to a message: the icons under it and its right-click menu. */
+function chatMessageActions(el) {
+  const text = () => el.chatEntry?.content ?? el.querySelector('.chat-body')?.textContent ?? '';
+  const copy = { label: 'Copy', icon: 'copy', run: () => copyText(text()) };
+  const busy = chatSending ? 'Stop the reply first' : null;
+  if (el.classList.contains('queued')) {
+    const i = el.queueIndex;
+    return [
+      { label: 'Edit', icon: 'edit', run: () => editQueuedMessage(el, i) },
+      { label: chatSending ? 'Send now (stops the reply)' : 'Send now', icon: 'send', run: () => sendChatQueueNow(i) },
+      { label: 'Remove', icon: 'remove', run: () => { chatQueue.splice(i, 1); paintChatQueue(); } },
+    ];
+  }
+  const i = chatShown.indexOf(el.chatEntry);
+  if (i === -1) return el.classList.contains('streaming') ? [] : [copy];
+  if (el.classList.contains('user')) {
+    return [
+      copy,
+      { label: 'Retry from here', icon: 'retry', disabled: busy, run: () => retryChatFrom(i) },
+      { label: 'Edit', icon: 'edit', disabled: busy, run: () => editChatMessage(el, i) },
+      { label: chatSending ? 'Send again (queued)' : 'Send again', run: () => sendChat({ text: text() }) },
+    ];
+  }
+  const asked = chatShown[i - 1]?.role === 'user';
+  return asked
+    ? [copy, { label: 'Retry', icon: 'retry', disabled: busy, run: () => retryChatFrom(i - 1) }]
+    : [copy];
+}
+
+/** Cut the open chat at message `at` on the server. Throws with its reason. */
+async function cutChatAt(at) {
+  const res = await fetch(`/api/chat/${encodeURIComponent(chatId)}/cut`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ at, content: chatShown[at]?.content ?? '' }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message ?? `HTTP ${res.status}`);
+  }
+}
+
+/** Ask again from your message `i`: its reply and anything after it go. */
+async function retryChatFrom(i) {
+  const note = $('#chat-note');
+  if (chatSending) { if (note) note.textContent = 'Stop the reply first.'; return; }
+  const after = chatShown.length - (i + 1);
+  const extra = chatShown[i + 1]?.role === 'assistant' ? after - 1 : after;
+  if (extra > 0 && !confirm(`Retry from here?\n\nThe ${extra} message${extra === 1 ? '' : 's'} after this one's reply will be removed.`)) return;
+  try {
+    if (after > 0) await cutChatAt(i + 1);
+  } catch (err) {
+    if (note) note.textContent = err.message;
+    return;
+  }
+  await openChat(chatId);
+  sendChat({ retry: true });
+}
+
+/**
+ * An editor in place of a message's text. `onSave(text)` returns false to
+ * keep the editor open.
+ */
+function editChatInPlace(el, text, { warn = '', saveLabel = 'Send', onSave }) {
+  if (el.querySelector('.chat-edit')) return;
+  const body = el.querySelector('.chat-body');
+  const meta = el.querySelector('.chat-meta');
+  body.hidden = true;
+  if (meta) meta.hidden = true;
+  const box = document.createElement('div');
+  box.className = 'chat-edit';
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.rows = Math.min(10, Math.max(2, text.split('\n').length + 1));
+  const row = document.createElement('div');
+  row.className = 'chat-edit-row';
+  const hint = document.createElement('span');
+  hint.className = 'chat-edit-warn';
+  hint.textContent = warn;
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'ghost';
+  cancel.textContent = 'Cancel';
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'primary';
+  save.textContent = saveLabel;
+  row.append(hint, cancel, save);
+  box.append(area, row);
+  body.after(box);
+  const close = () => { box.remove(); body.hidden = false; if (meta) meta.hidden = false; };
+  const done = async () => {
+    const v = area.value.trim();
+    if (!v) return;
+    save.disabled = true;
+    if ((await onSave(v)) === false) { save.disabled = false; return; }
+    close();
+  };
+  cancel.addEventListener('click', close);
+  save.addEventListener('click', done);
+  area.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); done(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+  });
+  area.focus();
+  area.setSelectionRange(area.value.length, area.value.length);
+}
+
+/** Edit your message `i`: the chat is cut there and the new text sent. */
+function editChatMessage(el, i) {
+  const after = chatShown.length - (i + 1);
+  const pics = chatShown[i]?.pictures;
+  const warn = [
+    after ? `Sending removes the ${after} message${after === 1 ? '' : 's'} after this one.` : '',
+    pics ? 'Its pictures are not sent again.' : '',
+  ].filter(Boolean).join(' ');
+  editChatInPlace(el, chatShown[i]?.content ?? '', {
+    warn,
+    onSave: async (text) => {
+      const note = $('#chat-note');
+      if (chatSending) { if (note) note.textContent = 'Stop the reply first.'; return false; }
+      try {
+        await cutChatAt(i);
+      } catch (err) {
+        if (note) note.textContent = err.message;
+        return false;
+      }
+      await openChat(chatId);
+      sendChat({ text });
+      return true;
+    },
+  });
+}
+
+function editQueuedMessage(el, i) {
+  editChatInPlace(el, chatQueue[i] ?? '', {
+    saveLabel: 'Save',
+    onSave: (text) => {
+      if (i < chatQueue.length) chatQueue[i] = text;
+      paintChatQueue();
+      return true;
+    },
+  });
+}
+
+/** Queued messages as bubbles at the end of the conversation. */
+function paintChatQueue({ scroll = false } = {}) {
+  const thread = $('#chat-thread');
+  if (!thread) return;
+  thread.querySelectorAll('.chat-msg.queued').forEach((e) => e.remove());
+  chatQueue.forEach((text, i) => {
+    const el = chatMessageEl('user', text, 'queued');
+    el.queueIndex = i;
+    addChatMeta(el, null, 'queued');
+    thread.appendChild(el);
+  });
+  if (scroll && chatQueue.length) chatScrollToEnd();
+}
+
+// ── right-click menu on a message ──
+let msgMenuEl = null;
+
+function closeMsgMenu() {
+  msgMenuEl?.remove();
+  msgMenuEl = null;
+}
+
+function openMsgMenu(e) {
+  const el = e.target.closest('.chat-msg');
+  if (!el || el.classList.contains('streaming') || el.querySelector('.chat-edit')) return;
+  // Text selected: the browser's own menu, so Copy copies the selection.
+  if (String(window.getSelection() ?? '').trim()) return;
+  const items = chatMessageActions(el);
+  if (!items.length) return;
+  e.preventDefault();
+  closeMsgMenu();
+  const menu = document.createElement('div');
+  menu.className = 'chat-msg-menu';
+  menu.setAttribute('role', 'menu');
+  for (const item of items) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.innerHTML = item.icon ? CHAT_ICONS[item.icon] : '<svg viewBox="0 0 16 16" aria-hidden="true"></svg>';
+    b.append(item.label);
+    if (item.disabled) { b.disabled = true; b.title = item.disabled; }
+    b.addEventListener('click', () => { closeMsgMenu(); item.run(); });
+    menu.appendChild(b);
+  }
+  document.body.appendChild(menu);
+  const r = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(4, Math.min(e.clientX, innerWidth - r.width - 4))}px`;
+  menu.style.top = `${Math.max(4, Math.min(e.clientY, innerHeight - r.height - 4))}px`;
+  msgMenuEl = menu;
+  menu.querySelector('button:not(:disabled)')?.focus();
+}
+
+/** Busy or not: Stop shows while a reply is written, and Send queues. */
+function setChatSending(on) {
+  chatSending = on;
+  const send = $('#chat-send');
+  if (send) {
+    send.disabled = false;
+    send.textContent = on ? 'Queue' : 'Send';
+    send.title = on ? 'Queue this; it goes when the reply ends' : '';
+  }
+  const stop = $('#chat-stop');
+  if (stop) {
+    stop.hidden = !on;
+    stop.disabled = false;
+  }
+  if (!on) {
+    chatReplyId = null;
+    chatStopWanted = false;
+  }
+  paintChatQueue();
+}
+
+async function stopChatReply() {
+  if (!chatSending) return;
+  const stop = $('#chat-stop');
+  if (stop) stop.disabled = true;
+  const note = $('#chat-note');
+  if (note) note.textContent = 'Stopping…';
+  // Not known yet: sent the moment the reply's `chat` event names it.
+  if (!chatReplyId) { chatStopWanted = true; return; }
+  try {
+    await fetch(`/api/chat/${encodeURIComponent(chatReplyId)}/stop`, { method: 'POST' });
+  } catch {
+    if (note) note.textContent = 'Could not reach the server to stop the reply.';
+    if (stop) stop.disabled = false;
+  }
+}
+
+function sendChatQueueNow(i) {
+  // This one first, then the rest in order; they all go once the reply stops.
+  chatQueue.unshift(...chatQueue.splice(i, 1));
+  paintChatQueue();
+  if (chatSending) {
+    chatFlushAfter = true;
+    stopChatReply();
+  } else {
+    flushChatQueue();
+  }
+}
+
+// Set when the reply ended in a way that should send the queue: `done`,
+// `stopped`, or Send now. A failed or dropped reply leaves the queue where
+// it is, with its Send now buttons, rather than firing it into the failure.
+let chatFlushAfter = false;
+
+function flushChatQueue() {
+  if (chatSending || !chatQueue.length) return;
+  const text = joinChatQueue(chatQueue);
+  chatQueue = [];
+  paintChatQueue();
+  sendChat({ text });
+}
+
+function markChatStopped(el) {
+  el.classList.add('stopped');
+  const tag = document.createElement('span');
+  tag.className = 'chat-stopped-tag';
+  tag.textContent = ' · stopped';
+  el.querySelector('.chat-role')?.appendChild(tag);
+}
+
+async function sendChat({ choice = null, text: given = null, retry = false } = {}) {
   const input = $('#chat-input');
   const thread = $('#chat-thread');
   const note = $('#chat-note');
-  if (!input || !thread || chatSending) return;
+  if (!input || !thread) return;
+  if (chatSending) {
+    // A reply is being written: what was typed (or Send again) waits in the
+    // queue. A retry never queues; its buttons say to stop first.
+    const typed = given ?? input.value.trim();
+    if (!retry && typed) {
+      chatQueue.push(typed);
+      if (given == null) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
+      paintChatQueue({ scroll: true });
+    }
+    return;
+  }
   // Answered "keep chatting" earlier in this chat: not asked again until full.
   if (!choice && chatId && chatKeepGoing.has(chatId)) choice = 'keep';
 
-  const text = input.value.trim();
-  const sending = chatPictures;
-  if (!text && !sending.length) return;
+  // `given` is the queue going out; the box keeps whatever is being typed.
+  // A retry asks the chat's last message again; nothing new is sent.
+  const retryEl = retry ? [...thread.querySelectorAll('.chat-msg.user:not(.queued)')].at(-1) : null;
+  if (retry && (!chatId || chatShown.at(-1)?.role !== 'user')) return;
+  const text = retry ? (chatShown.at(-1).content ?? '') : (given ?? input.value).trim();
+  const sending = retry ? [] : chatPictures;
+  if (!retry && !text && !sending.length) return;
   let pictures = [];
   try {
     pictures = await Promise.all(sending.map(async (p) => ({ type: 'image/jpeg', data: await blobToBase64(p.blob) })));
@@ -7494,27 +7998,45 @@ async function sendChat({ choice = null } = {}) {
     return;
   }
   // The tray empties now; the bubble below keeps the object URLs for this session.
-  chatPictures = [];
-  paintChatPictures();
+  if (!retry) {
+    chatPictures = [];
+    paintChatPictures();
+  }
 
-  // Cleared immediately. Leaving it in the box while the answer streams
-  // invites a second Enter, and the queue would happily take both.
-  input.value = '';
-  input.style.height = 'auto';
-  chatSending = true;
-  $('#chat-send').disabled = true;
+  // Cleared immediately. A second Enter while the answer streams now queues
+  // (14 Nov 2026) rather than sending the same thing twice.
+  if (given == null && !retry) {
+    input.value = '';
+    input.style.height = 'auto';
+  }
+  chatFlushAfter = false;
+  setChatSending(true);
+  const seq = ++chatSendSeq;
 
   // "Continue in a new chat": the page moves to the new one now; the
   // server's `continued` event puts the line saying where it came from on top.
-  if (choice === 'new') thread.innerHTML = '';
+  if (choice === 'new') { thread.innerHTML = ''; chatShown = []; }
   if (thread.querySelector('.empty-state')) thread.innerHTML = '';
-  const mine = chatMessageEl('user', text);
-  if (sending.length) mine.insertBefore(chatPicturesEl(sending.map((p) => p.url)), mine.querySelector('.chat-body'));
-  thread.appendChild(mine);
+  // A retry's question is on screen already; it just gets fresh checks.
+  const mine = retryEl ?? chatMessageEl('user', text);
+  if (!retry) {
+    if (sending.length) mine.insertBefore(chatPicturesEl(sending.map((p) => p.url)), mine.querySelector('.chat-body'));
+    addChatMeta(mine, null, 'sending');
+    thread.appendChild(mine);
+  } else {
+    setChatChecks(mine, 'sending');
+  }
+  const mineEntry = retry ? chatShown.at(-1) : { role: 'user', content: text, at: new Date().toISOString(), ...(sending.length ? { pictures: sending.length } : {}) };
   const answer = chatMessageEl('assistant', '', 'streaming');
   thread.appendChild(answer);
   const body = answer.querySelector('.chat-body');
+  // Queued messages stay below the reply being written.
+  paintChatQueue();
   chatScrollToEnd();
+  // Set once the server has answered with a stream, and once it says `done`.
+  // A stream that ends between the two dropped (recoverChatReply).
+  let streaming = false;
+  let sawDone = false;
 
   try {
     const res = await fetch('/api/chat', {
@@ -7522,7 +8044,7 @@ async function sendChat({ choice = null } = {}) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         id: chatId,
-        message: text,
+        ...(retry ? { retry: true } : { message: text }),
         ...(pictures.length ? { pictures } : {}),
         search: chatSearchOn,
         // Omitted rather than guessed when the status poll has not landed
@@ -7537,19 +8059,23 @@ async function sendChat({ choice = null } = {}) {
       // message back exactly as it was, ask, and send again with the answer.
       const err = await res.json().catch(() => ({}));
       if (err.error === 'context_high' || err.error === 'context_full') {
-        mine.remove();
         answer.remove();
-        input.value = text;
-        chatPictures = sending;
-        paintChatPictures();
+        if (retry) {
+          setChatChecks(mine, 'sent');
+        } else {
+          mine.remove();
+          // Queued messages go back in the box ahead of anything typed since.
+          input.value = given != null && input.value.trim() ? `${text}\n\n${input.value}` : text;
+          chatPictures = sending;
+          paintChatPictures();
+        }
         if (err.context) paintChatMeter(err.context);
-        chatSending = false;
-        $('#chat-send').disabled = false;
+        setChatSending(false);
         const picked = await askChatContext(err.context, { full: err.error === 'context_full' });
         if (!picked) { input.focus(); return; }
         if (picked === 'keep' && chatId) chatKeepGoing.add(chatId);
         // Awaited, so this call's finally runs after the resend, not during it.
-        return await sendChat({ choice: picked });
+        return await sendChat({ choice: picked, retry });
       }
       throw new Error(err.message ?? 'HTTP 409');
     }
@@ -7559,9 +8085,12 @@ async function sendChat({ choice = null } = {}) {
     }
 
     const reader = res.body.getReader();
+    streaming = true;
     const dec = new TextDecoder();
     let buf = '';
     let failed = null;
+    let stoppedWith = null;
+    let doneContent = null;
     let cited = [];
     const FRAME_END = String.fromCharCode(10, 10);
 
@@ -7581,13 +8110,27 @@ async function sendChat({ choice = null } = {}) {
           // The id arrives before any token, so a new conversation is
           // navigable the moment it exists rather than once it finishes.
           chatId = payload.id;
+          chatReplyId = payload.id;
+          // Saved on the server: one check, and the message joins the chat.
+          if (!retry) {
+            chatShown.push(mineEntry);
+            addChatMeta(mine, mineEntry, 'sent');
+          } else {
+            setChatChecks(mine, 'sent');
+          }
           refreshChatHistory();
+          // Stop was pressed before this chat had an id.
+          if (chatStopWanted) {
+            chatStopWanted = false;
+            stopChatReply();
+          }
         } else if (ev[1] === 'queued') {
           note.textContent = `Waiting for the GPU — ${payload.position} ahead of you`;
         } else if (ev[1] === 'searching') {
           // Named, with the query, because "Searching…" on its own leaves
           // people wondering what it decided to look up.
           note.textContent = `Searching the web for "${payload.query}"…`;
+          setChatChecks(mine, 'read');
         } else if (ev[1] === 'searched') {
           cited = payload.results ?? [];
           note.textContent = '';
@@ -7620,12 +8163,17 @@ async function sendChat({ choice = null } = {}) {
           };
           note.textContent = payload.state === 'model_loading' ? 'Loading the model — after a quiet spell this can take a few minutes…'
             : payload.state === 'writing_prompt' ? `Writing the ${payload.model} prompt…`
+            : payload.state === 'reading_guide' ? `Reading the ${payload.model || 'prompt'} guide…`
             : RENDER[payload.state] ?? '';
+          // Loading the model is not reading yet; anything after it is.
+          if (payload.state !== 'model_loading') setChatChecks(mine, 'read');
         } else if (ev[1] === 'compacted') {
           placeChatCompacted(thread, payload.upto);
         } else if (ev[1] === 'continued') {
           thread.insertBefore(chatContinuedEl(payload.from_title, payload.ok), thread.firstChild);
         } else if (ev[1] === 'done') {
+          sawDone = true;
+          doneContent = payload.content ?? body.textContent;
           // The meter as it stands after this reply.
           if (payload.context) paintChatMeter(payload.context);
         } else if (ev[1] === 'render_node') {
@@ -7641,36 +8189,81 @@ async function sendChat({ choice = null } = {}) {
           chatScrollToEnd();
         } else if (ev[1] === 'token') {
           body.textContent += payload.text;
+          setChatChecks(mine, 'read');
           chatScrollToEnd();
+        } else if (ev[1] === 'stopped') {
+          stoppedWith = payload;
+          if (payload.context) paintChatMeter(payload.context);
         } else if (ev[1] === 'error') {
           failed = payload;
         }
       }
     }
 
-    if (failed) {
+    if (stoppedWith) {
+      // Stopped by the person: what streamed stays, marked; the server saved
+      // the same text. Stopped before a word: nothing to show or save.
+      answer.classList.remove('streaming');
+      if (stoppedWith.content) {
+        body.textContent = stoppedWith.content;
+        markChatStopped(answer);
+        if (cited.length) applyCitations(body, body.textContent, cited);
+        note.textContent = '';
+        const entry = { role: 'assistant', content: stoppedWith.content, at: new Date().toISOString(), stopped: true };
+        if (stoppedWith.saved) chatShown.push(entry);
+        addChatMeta(answer, stoppedWith.saved ? entry : null);
+      } else {
+        answer.remove();
+        note.textContent = 'Stopped before the reply started.';
+      }
+      chatFlushAfter = true;
+    } else if (failed) {
       answer.classList.remove('streaming');
       answer.classList.add('failed');
       // Whatever streamed is kept, with the failure named under it — the same
       // contract prompt generation has.
       body.textContent = (failed.partial || body.textContent || '').trimEnd();
       note.textContent = failed.verbatim || failed.message || 'The answer failed.';
+      // Nothing was saved for the reply: Copy only, and Retry on the question.
+      addChatMeta(answer, null);
+    } else if (!sawDone && chatId) {
+      // The stream ended without `done`: the connection dropped. The server
+      // finishes and saves the reply regardless; go and get it.
+      if (await recoverChatReply(chatId, text, { answer, body, note, input })) chatFlushAfter = true;
     } else {
       answer.classList.remove('streaming');
       note.textContent = '';
       // Once, at the end. A marker can arrive split across two chunks, and
       // rewriting mid-stream would make the text jump under the reader.
       if (cited.length) applyCitations(body, body.textContent, cited);
+      const entry = { role: 'assistant', content: doneContent ?? body.textContent, at: new Date().toISOString() };
+      chatShown.push(entry);
+      addChatMeta(answer, entry);
+      chatFlushAfter = true;
     }
   } catch (err) {
-    answer.classList.remove('streaming');
-    answer.classList.add('failed');
-    note.textContent = err.message;
+    if (streaming && !sawDone && chatId) {
+      // The read itself failed mid-stream — the same dropped connection.
+      if (await recoverChatReply(chatId, text, { answer, body, note, input })) chatFlushAfter = true;
+    } else {
+      answer.classList.remove('streaming');
+      answer.classList.add('failed');
+      note.textContent = err.message;
+      // Refused before it was saved (a bad model, no vision): not sent.
+      if (mine.querySelector('.chat-checks')?.dataset.state === 'sending') setChatChecks(mine, 'failed');
+    }
   } finally {
-    chatSending = false;
-    $('#chat-send').disabled = false;
-    refreshChatHistory();
-    input.focus();
+    // After a 409 the resend is a call of its own, which has already ended
+    // and may have sent the queue; this outer call must not touch that.
+    if (seq === chatSendSeq) {
+      setChatSending(false);
+      refreshChatHistory();
+      input.focus();
+      if (chatFlushAfter) {
+        chatFlushAfter = false;
+        flushChatQueue();
+      }
+    }
   }
 }
 
@@ -8132,6 +8725,161 @@ function initPromptLlm() {
   });
 }
 
+/**
+ * The Prompt tool toggle, from the account's preferences (13 Nov 2026).
+ * On unless switched off, which is what chat did before the toggle existed.
+ */
+function paintPromptTool() {
+  const btn = $('#chat-prompt-tool');
+  if (!btn) return;
+  const on = PREFS?.chat_prompt_tool !== false;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on
+    ? 'Chat hands new prompts to each model\'s own prompt writer. Click to turn off.'
+    : 'Prompt tool is off: chat writes and edits prompts itself. Click to turn on.';
+}
+
+/**
+ * The settings panel. Detail and creativity at the top, for every model;
+ * below, the Image / Video switch and each model's format. Built from the
+ * registry, so a model added to config/models.yaml appears here with no code
+ * change.
+ */
+let promptSettingsType = null;
+function paintPromptSettings() {
+  // Opens on whichever kind the builder is showing, then stays where it is put.
+  if (!promptSettingsType) promptSettingsType = typeof currentType === 'string' ? currentType : 'image';
+  const box = $('#chat-prompt-models');
+  if (!box) return;
+  box.innerHTML = '';
+  const formats = PREFS?.chat_prompt_formats ?? {};
+  const select = (dataset, label, options, value) => {
+    const sel = document.createElement('select');
+    Object.assign(sel.dataset, dataset);
+    sel.setAttribute('aria-label', label);
+    for (const [v, text] of options) sel.append(new Option(text, v));
+    sel.value = value;
+    return sel;
+  };
+
+  // Every model: detail and creativity.
+  const levels = [['', 'Auto']];
+  for (let n = 1; n <= 10; n += 1) levels.push([String(n), String(n)]);
+  const presets = Object.keys(REGISTRY?.defaults?.creativity_presets ?? {});
+  const all = document.createElement('div');
+  all.className = 'chat-prompt-all';
+  const field = (title, sel) => {
+    const label = document.createElement('label');
+    const span = document.createElement('span');
+    span.textContent = title;
+    label.append(span, sel);
+    return label;
+  };
+  all.append(field('Detail', select({ kind: 'detail' }, 'Detail, all models', levels,
+    Number.isInteger(PREFS?.chat_prompt_detail) ? String(PREFS.chat_prompt_detail) : '')));
+  if (presets.length) {
+    const words = presets.map((p) => [p, p.charAt(0).toUpperCase() + p.slice(1)]);
+    all.append(field('Creativity', select({ kind: 'creativity' }, 'Creativity, all models',
+      [['', 'Auto'], ...words], presets.includes(PREFS?.chat_prompt_creativity) ? PREFS.chat_prompt_creativity : '')));
+  }
+  box.append(all);
+
+  // Per model: format, image or video models at a time.
+  const types = [['image', 'Image Models'], ['video', 'Video Models']]
+    .filter(([type]) => (REGISTRY?.models ?? []).some((m) => m.type === type));
+  if (!types.some(([type]) => type === promptSettingsType)) promptSettingsType = types[0]?.[0] ?? 'image';
+  const toggle = document.createElement('div');
+  toggle.className = 'seg-toggle chat-prompt-types';
+  for (const [type, title] of types) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.promptType = type;
+    btn.textContent = title;
+    btn.classList.toggle('active', type === promptSettingsType);
+    btn.setAttribute('aria-pressed', String(type === promptSettingsType));
+    toggle.append(btn);
+  }
+  box.append(toggle);
+  const section = document.createElement('section');
+  section.className = 'chat-prompt-group';
+  const head = document.createElement('div');
+  head.className = 'chat-prompt-grid chat-prompt-head';
+  for (const text of ['Model', 'Format']) {
+    const cell = document.createElement('span');
+    cell.textContent = text;
+    head.append(cell);
+  }
+  section.append(head);
+  // A model forced for every prompt chat writes: one radio group across both
+  // lists. Auto leaves it to chat: the model the person names, or it asks.
+  const picked = PREFS?.chat_prompt_model ?? '';
+  const radio = (value, text, cls) => {
+    const label = document.createElement('label');
+    label.className = cls;
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'chat-prompt-model';
+    input.value = value;
+    input.dataset.kind = 'model';
+    input.checked = value === picked;
+    const span = document.createElement('span');
+    span.textContent = text;
+    label.append(input, span);
+    return label;
+  };
+  const hint = document.createElement('p');
+  hint.className = 'field-note chat-prompt-hint';
+  hint.textContent = 'Chat writing for the wrong model? Pick one below and every prompt goes to it. ' +
+    'Leave it on Auto to choose in chat.';
+  section.insertBefore(hint, head);
+  section.insertBefore(radio('', 'Auto — the model you name in chat', 'chat-prompt-name chat-prompt-ask'), head);
+  for (const m of (REGISTRY?.models ?? []).filter((x) => x.type === promptSettingsType)) {
+    const row = document.createElement('div');
+    row.className = 'chat-prompt-grid';
+    row.append(radio(m.key, m.name, 'chat-prompt-name'));
+    // chat_modes (config/models.yaml) narrows what chat may write, e.g. LTX
+    // is Paragraph only here; the tab keeps every mode.
+    const own = (m.chat_modes ?? []).filter((x) => (m.modes ?? []).includes(x));
+    const modes = (own.length ? own : (m.modes ?? [])).filter((x) => x !== 'Auto detect');
+    if (modes.length > 1) {
+      row.append(select({ kind: 'format', model: m.key }, `${m.name} format`,
+        [['', 'Auto'], ...modes.map((x) => [x, x])], modes.includes(formats[m.key]) ? formats[m.key] : ''));
+    } else {
+      // One format only: nothing to choose, and saying so beats an empty cell.
+      const one = document.createElement('span');
+      one.className = 'chat-prompt-only';
+      one.textContent = modes[0] ?? m.format_label ?? '—';
+      row.append(one);
+    }
+    section.append(row);
+  }
+  box.append(section);
+}
+
+/** Save chat's prompt settings to the account; the panel and toggle repaint. */
+async function savePromptPrefs(patch) {
+  const before = PREFS;
+  PREFS = { ...(PREFS ?? {}), ...patch };
+  paintPromptTool();
+  try {
+    const res = await rawFetch('/api/account', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ preferences: patch }),
+    });
+    if (!res.ok) throw new Error(`the server answered ${res.status}`);
+    const data = await res.json().catch(() => ({}));
+    if (data.preferences) PREFS = data.preferences;
+  } catch (err) {
+    // Unlike a remembered tab, this changes what the next message does, so a
+    // failed save is said and the control goes back to what is in force.
+    PREFS = before;
+    toast(`Could not save the prompt settings — ${err.message}`);
+  }
+  paintPromptTool();
+  if (!$('#chat-prompt-settings')?.hidden) paintPromptSettings();
+}
+
 function initChat() {
   const input = $('#chat-input');
   const form = $('#chat-compose');
@@ -8143,6 +8891,26 @@ function initChat() {
     input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, 200)}px`;
   });
+
+  $('#chat-stop')?.addEventListener('click', () => stopChatReply());
+
+  // Right-click (a long press on a phone) on a message: its actions.
+  $('#chat-thread')?.addEventListener('contextmenu', openMsgMenu);
+  document.addEventListener('pointerdown', (e) => {
+    if (msgMenuEl && !msgMenuEl.contains(e.target)) closeMsgMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && msgMenuEl) closeMsgMenu();
+  });
+  $('#chat-thread')?.addEventListener('scroll', closeMsgMenu, { passive: true });
+  window.addEventListener('resize', closeMsgMenu);
+  window.addEventListener('blur', closeMsgMenu);
+  // "Just now" becomes "3 min ago" without a reload.
+  setInterval(() => {
+    for (const t of document.querySelectorAll('#chat-thread .chat-time[data-at]')) {
+      t.textContent = chatWhen(t.dataset.at);
+    }
+  }, 30000);
 
   // Enter sends, Shift+Enter is a newline. The placeholder says so, because
   // guessing wrong costs a half-written message.
@@ -8247,6 +9015,65 @@ function initChat() {
       : 'Search the web before answering';
     input.focus();
   });
+
+  // The prompt tool and its settings (13 Nov 2026). Saved to the account, so
+  // they hold across browsers; the server reads them on every message.
+  $('#chat-prompt-tool')?.addEventListener('click', () => {
+    savePromptPrefs({ chat_prompt_tool: PREFS?.chat_prompt_tool === false });
+    input.focus();
+  });
+  const settingsBtn = $('#chat-prompt-settings-btn');
+  const settings = $('#chat-prompt-settings');
+  const closeSettings = () => {
+    if (!settings || settings.hidden) return;
+    settings.hidden = true;
+    settingsBtn?.setAttribute('aria-expanded', 'false');
+  };
+  settingsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!settings) return;
+    if (!settings.hidden) return closeSettings();
+    paintPromptSettings();
+    settings.hidden = false;
+    settingsBtn.setAttribute('aria-expanded', 'true');
+    $('#chat-prompt-models .seg-toggle button.active')?.focus();
+  });
+  document.addEventListener('click', (e) => {
+    // A click that repainted the panel (the Image / Video switch) leaves its
+    // target detached, which is not a click outside.
+    if (!e.target.isConnected) return;
+    if (settings && !settings.contains(e.target) && e.target !== settingsBtn) closeSettings();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && settings && !settings.hidden) {
+      closeSettings();
+      settingsBtn?.focus();
+    }
+  });
+  settings?.addEventListener('change', (e) => {
+    const sel = e.target.closest('select, input[type="radio"]');
+    if (!sel) return;
+    if (sel.dataset.kind === 'model') {
+      savePromptPrefs({ chat_prompt_model: sel.value || null });
+    } else if (sel.dataset.kind === 'detail') {
+      savePromptPrefs({ chat_prompt_detail: sel.value ? Number(sel.value) : null });
+    } else if (sel.dataset.kind === 'creativity') {
+      savePromptPrefs({ chat_prompt_creativity: sel.value || null });
+    } else if (sel.dataset.kind === 'format' && sel.dataset.model) {
+      const next = { ...(PREFS?.chat_prompt_formats ?? {}) };
+      if (sel.value) next[sel.dataset.model] = sel.value;
+      else delete next[sel.dataset.model];
+      savePromptPrefs({ chat_prompt_formats: next });
+    }
+  });
+  // Image or video models, one at a time, like the builder's own switch.
+  settings?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-prompt-type]');
+    if (!btn) return;
+    promptSettingsType = btn.dataset.promptType;
+    paintPromptSettings();
+  });
+  paintPromptTool();
 
   // The rules. Same modal pattern as the account and accounts panels, so it
   // closes the same three ways people already know.
@@ -8751,9 +9578,10 @@ function readRenderPrefs(model, workflow) {
 
 function saveRenderPrefs() {
   if (!renderOptions || !renderSettings) return;
-  const { aspect, ...kept } = renderSettings; // aspect follows the builder
+  // The Aspect is kept with the rest since 16 Nov 2026: it lives here now,
+  // not in the builder.
   try {
-    localStorage.setItem(RENDER_SETTINGS_KEY(renderOptions.model, renderOptions.workflow_id), JSON.stringify(kept));
+    localStorage.setItem(RENDER_SETTINGS_KEY(renderOptions.model, renderOptions.workflow_id), JSON.stringify(renderSettings));
   } catch {
     /* a private window; the settings still apply until reload */
   }
@@ -8786,7 +9614,9 @@ function allPresets() {
 
 /** The builder's own Aspect control, which the render size follows. */
 function builderAspect() {
-  return $('[data-bind="aspect_ratio"]')?.value ?? '';
+  // Only MOSS Layout JSON shows one (its Canvas); a hidden one is not a choice.
+  const el = $('[data-bind="aspect_ratio"]');
+  return el && !el.closest('[hidden]') ? el.value : '';
 }
 
 /** Width × height for the current settings: the aspect at the chosen tier, or the workflow's size. */
@@ -9156,7 +9986,11 @@ async function loadRenderOptions() {
   renderSettings.loras = (Array.isArray(renderSettings.loras) ? renderSettings.loras : [])
     .filter((l) => data.loras?.some((x) => x.file === l.file))
     .slice(0, data.max_loras ?? 8);
-  renderSettings.aspect = builderAspect();
+  // The Render panel owns the Aspect (16 Nov 2026): the saved one, else the
+  // builder Canvas on a layout, else the model default (N/A = workflow size).
+  const aspects = currentModel?.aspect_ratios ?? [];
+  renderSettings.aspect = [saved.aspect, builderAspect(), currentModel?.default_aspect_ratio]
+    .find((a) => a && aspects.includes(a)) ?? aspects[0] ?? '';
   paintRender();
 }
 
@@ -13042,6 +13876,7 @@ async function loadAccount() {
     }
     const data = await res.json();
     PREFS = data.preferences ?? null;
+    paintPromptTool();
     // The account is the authority on language, and this is the first moment
     // it is known. Until now the interface has been in whatever this browser
     // last cached — which is right for the login wall and wrong the instant

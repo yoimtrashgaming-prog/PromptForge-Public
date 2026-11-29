@@ -808,6 +808,35 @@ export function createLLM(config, { onUsage } = {}) {
     }
   }
 
+  /**
+   * The loaded models that are in the middle of an answer right now, for the
+   * idle clock: llama-server's own /slots, read through llama-swap's
+   * /upstream/<model>/ route, has `is_processing` per slot. This sees every
+   * client on llama-swap - a test server, the Forge in ComfyUI, a script -
+   * not only this server's queue (20 Nov 2026: the clock unloaded the 27B
+   * mid-answer three times in one night, each time cutting another client's
+   * reply off). A model whose slots cannot be read is left out, so an
+   * unreadable answer never blocks an unload. [] when nothing is busy, null
+   * when this is not llama-swap.
+   */
+  async function busyModels() {
+    if (backend !== 'llamacpp') return null;
+    const root = baseUrl.replace(/[/]v1[/]?$/, '').replace(/[/]$/, '');
+    const states = await runningStates();
+    const ready = (states ?? []).filter((m) => m.state === 'ready').map((m) => m.model);
+    const busy = await Promise.all(ready.map(async (name) => {
+      try {
+        const res = await fetch(`${root}/upstream/${name}/slots`, { signal: AbortSignal.timeout(3000) });
+        if (!res.ok) return null;
+        const slots = await res.json().catch(() => null);
+        return Array.isArray(slots) && slots.some((s) => s?.is_processing === true) ? name : null;
+      } catch {
+        return null;
+      }
+    }));
+    return busy.filter(Boolean);
+  }
+
   async function resident() {
     if (backend === 'llamacpp') return residentLlamaSwap();
     if (backend !== 'ollama') return null;
@@ -1489,7 +1518,7 @@ export function createLLM(config, { onUsage } = {}) {
     get baseUrl() { return baseUrl; },
     get model() { return llm.model; },
     timeoutMs,
-    health, resident, runningStates, catalog, unload, unloadAll, stream, warmup,
+    health, resident, runningStates, busyModels, catalog, unload, unloadAll, stream, warmup,
     getKeepAlive, setKeepAlive,
     setBackend, getBackendInfo,
   };

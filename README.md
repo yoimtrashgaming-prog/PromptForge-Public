@@ -1,12 +1,17 @@
 # PromptForge
 
-AI-powered prompt engineering tool for image and video generation models (Illustrious XL, Anima, Krea2, MiniMax H3, Wan 2.2, LTX 2.3). Uses a local LLM backend to transform short briefs into model-specific optimized prompts.
+AI-powered prompt engineering tool for image and video generation models (Illustrious XL, Anima, Krea2, MOSS-Image, MiniMax H3, Wan 2.2, LTX 2.3). Uses a local LLM backend to transform short briefs into model-specific optimized prompts.
 
 ## Features
 
-- **One dialect per model**: Booru tags (Illustrious), hybrid tags + natural language (Anima), prose (Krea2), and the structured video formats of MiniMax H3, Wan 2.2 and LTX 2.3. Each model has its own controls and its own system prompt
+- **One dialect per model**: Booru tags (Illustrious), hybrid tags + natural language (Anima), prose (Krea2), natural language, hybrid or a layout JSON (MOSS-Image, with its own Layout Studio), and the structured video formats of MiniMax H3, Wan 2.2 and LTX 2.3. Each model has its own controls and its own system prompt
+- **Detail and lighting controls**: say how long and detailed the prompt should be, from a bare line to an exhaustive description, and on the image models, brightness and where the light comes from
+- **Brief variables**: type `$` in an image brief to pick from lists — `$hair_color`, `$outfit` and more — filled at random each time you generate; `{rain|snow|fog}` picks one of your own
 - **Characters from the brief**: name a character and their canon look (hair, eyes, outfit) is looked up and written in, so the image model gets it right
 - **Reference pictures**: attach a picture and a vision-capable LLM looks at it before writing; a tagger reads it too
+- **Reference videos for MiniMax H3**: frames from inside the clip are read by the model and described in the prompt (needs ffmpeg, which the Docker image includes)
+- **Media Analysis**: tag and describe a picture, or drop in a video and step through it frame by frame in your browser — nothing is uploaded — then send a frame to Wan as its first or last frame, or to H3 as a picture
+- **Chat**: a general chat with your local models that can also write a prompt for any model above in its own dialect ("a short Hybrid MOSS prompt of…"), using the model you picked in chat, and answer in your interface language. A ring beside Send shows how full the conversation is; at 70% it asks whether to keep going, compact the chat into a summary, or continue in a new chat that starts from one
 - **MiniMax H3 picture labels**: in REF2VA, say what each picture is — Character 1, a group of characters, a place, a style, the first or last frame — and the subject definitions are written from the labels in code, so even small models get the cast right
 - **MiniMax H3 shots**: let the model choose how many shots, or pick 1 to 5. Cut times that would fall at or past the end of the clip are moved back inside it
 - **Render in ComfyUI** (optional): a Render button under a finished prompt sends it to your ComfyUI and shows the picture, with model, LoRA, sampler and size choices, live progress, your own uploaded workflows, and render-from-chat. Image models only for now
@@ -71,6 +76,8 @@ npm start
 ```
 
 Open http://localhost:8090 and follow the same first-run steps. Ollama on the same machine is `http://127.0.0.1:11434/v1`.
+
+For MiniMax H3 video and audio references, install **ffmpeg** too (`sudo apt install ffmpeg`, `winget install Gyan.FFmpeg`, or `brew install ffmpeg`) so the model can see frames from inside a clip. Without it, a clip goes to the model as your notes only; everything else works the same.
 
 ### On Windows, without a console window
 

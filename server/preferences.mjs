@@ -299,6 +299,40 @@ export async function validatePreferences(input, { registry, taggers, llm }) {
     out.omit_segments = out2;
   }
 
+  // Chat's prompt settings (13 Nov 2026, a user's ask). Whether chat may hand
+  // prompts to the writers at all; one detail level and one creativity for
+  // every model (null = Auto: chat decides, and detail steps from the last
+  // prompt); and per model a fixed format. A creativity is kept only if some
+  // model has that preset; a format only if that model still offers it, and
+  // "Auto detect" is not a fixed format.
+  if (typeof input.chat_prompt_tool === 'boolean') out.chat_prompt_tool = input.chat_prompt_tool;
+  if (input.chat_prompt_detail === null) {
+    out.chat_prompt_detail = null;
+  } else if (Number.isInteger(input.chat_prompt_detail) && input.chat_prompt_detail >= 1 && input.chat_prompt_detail <= 10) {
+    out.chat_prompt_detail = input.chat_prompt_detail;
+  }
+  // A model every chat prompt is written for; null is Auto (chat uses the
+  // model the person names, and asks when they name none).
+  if (input.chat_prompt_model === null) {
+    out.chat_prompt_model = null;
+  } else if (typeof input.chat_prompt_model === 'string' && registry.get?.(input.chat_prompt_model)) {
+    out.chat_prompt_model = input.chat_prompt_model;
+  }
+  if (input.chat_prompt_creativity === null) {
+    out.chat_prompt_creativity = null;
+  } else if (typeof input.chat_prompt_creativity === 'string' &&
+      registry.keys().some((k) => registry.get(k)?.creativity_presets?.[input.chat_prompt_creativity])) {
+    out.chat_prompt_creativity = input.chat_prompt_creativity;
+  }
+  if (input.chat_prompt_formats && typeof input.chat_prompt_formats === 'object' && !Array.isArray(input.chat_prompt_formats)) {
+    const out2 = {};
+    for (const [key, value] of Object.entries(input.chat_prompt_formats)) {
+      const modes = registry.get?.(key)?.modes;
+      if (Array.isArray(modes) && value !== 'Auto detect' && modes.includes(value)) out2[key] = value;
+    }
+    out.chat_prompt_formats = out2;
+  }
+
   if (typeof input.custom_instruction === 'string') {
     const text = input.custom_instruction.trim();
     if (text.length <= CUSTOM_INSTRUCTION_MAX) out.custom_instruction = text;

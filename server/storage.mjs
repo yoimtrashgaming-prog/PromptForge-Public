@@ -276,6 +276,9 @@ export function createStorage(rootDir, config) {
     // How many pictures came with it - never the pictures, which are held in
     // memory only (server/chatpictures.mjs).
     if (Number.isInteger(message.pictures) && message.pictures > 0) entry.pictures = message.pictures;
+    // A reply the person stopped part-way (14 Nov 2026), so a reopened chat
+    // still says so.
+    if (message.stopped === true) entry.stopped = true;
     // A reply written by chat's write_prompt tool: which model and what brief,
     // so a later turn replays it as a tool call, not as text the model wrote.
     if (message.tool?.name) {
@@ -301,11 +304,15 @@ export function createStorage(rootDir, config) {
         ms: Number(e.ms) || 0,
       };
     }
-    // A picture chat rendered: where it is and how it was made. The picture
-    // itself lives in the renders folder on its own 24-hour clock.
+    // A picture chat rendered: where it is and how it was made. The render
+    // itself lives in the renders folder on its own 24-hour clock; from 13 Nov
+    // 2026 a copy is kept beside the conversation too (`picture`, saved by
+    // saveChatPicture), so it lasts as long as the chat does — forever when
+    // locked.
     if (message.render?.id && /^r_[a-f0-9]{24}$/.test(String(message.render.id))) {
       const r = message.render;
       entry.render = { id: r.id, url: `/api/render/${r.id}.png`, model: String(r.model ?? ''), settings: r.settings ?? {}, ms: Number(r.ms) || 0 };
+      if (PICTURE_ID.test(String(r.picture ?? ''))) entry.render.picture = r.picture;
     }
     chat.messages.push(entry);
     chat.updated_at = entry.at;
@@ -313,6 +320,36 @@ export function createStorage(rootDir, config) {
       chat.title = titleFromMessage(entry.content);
     }
     if (message.model) chat.model = message.model;
+    return writeChatFile(username, chat);
+  }
+
+  /**
+   * Cut a conversation at message `at` (15 Nov 2026): it and everything after
+   * it go, for an Edit or a Retry from there. `content` must be what the page
+   * thinks is at `at`, so a page showing a stale chat cannot cut the wrong
+   * place. Pictures kept with the removed replies go with them; a summary
+   * that covered removed messages goes too, since it describes them.
+   */
+  function cutChat(username, id, at, content) {
+    const chat = readChatFile(username, id);
+    if (!chat) throw Object.assign(new Error('No such conversation.'), { statusCode: 404 });
+    const n = chat.messages.length;
+    if (!Number.isInteger(at) || at < 0 || at > n) {
+      throw Object.assign(new Error('No such message.'), { statusCode: 400 });
+    }
+    if (at < n && String(chat.messages[at].content ?? '') !== String(content ?? '')) {
+      throw Object.assign(new Error('This chat changed since the page loaded it. Reopen it and try again.'), { statusCode: 409 });
+    }
+    const removed = chat.messages.slice(at);
+    for (const m of removed) {
+      for (const pic of [m.edit?.picture, m.render?.picture]) {
+        if (PICTURE_ID.test(String(pic ?? ''))) {
+          rmSync(path.join(chatFilesDir(username, chat.id), `${pic}.png`), { force: true });
+        }
+      }
+    }
+    chat.messages = chat.messages.slice(0, at);
+    if (chat.compacted && (chat.compacted.upto ?? 0) > at) delete chat.compacted;
     return writeChatFile(username, chat);
   }
 
@@ -377,6 +414,27 @@ export function createStorage(rootDir, config) {
     if (!chat) throw Object.assign(new Error('No such conversation.'), { statusCode: 404 });
     chat.locked = Boolean(locked);
     return writeChatFile(username, chat);
+  }
+
+  /**
+   * Copy into the conversation every render of it that is not there yet and
+   * is still in the renders folder (13 Nov 2026: locking keeps the pictures).
+   * `readRenderBytes(id)` gives a render's PNG, or null once it is swept.
+   * Returns how many were kept.
+   */
+  function keepChatRenders(username, id, readRenderBytes) {
+    const chat = readChatFile(username, id);
+    if (!chat) return 0;
+    let kept = 0;
+    for (const m of chat.messages ?? []) {
+      if (!m.render?.id || PICTURE_ID.test(String(m.render.picture ?? ''))) continue;
+      const bytes = readRenderBytes(m.render.id);
+      if (!bytes) continue;
+      m.render.picture = saveChatPicture(username, chat.id, bytes);
+      kept += 1;
+    }
+    if (kept) writeChatFile(username, chat);
+    return kept;
   }
 
   /**
@@ -498,6 +556,14 @@ export function createStorage(rootDir, config) {
     // one this repo ships. Empty means everyone gets the shipped prompts,
     // which is the state the whole dialect suite describes.
     system_prompts: {},
+    // Chat's prompt settings (13 Nov 2026), from the pop-up beside the chat
+    // box. The tool on, detail and creativity on Auto, no format fixed: what
+    // chat did before these existed. Validated in server/preferences.mjs.
+    chat_prompt_tool: true,
+    chat_prompt_model: null,
+    chat_prompt_detail: null,
+    chat_prompt_creativity: null,
+    chat_prompt_formats: {},
     // Per model, the segment labels this person does not want written.
     // Same shape as system_prompts above and for the same reason: what a
     // Reasoning segment is worth differs by model — krea2's "What changed"
@@ -912,6 +978,7 @@ export function createStorage(rootDir, config) {
     getChat,
     createChat,
     appendMessage,
+    cutChat,
     setChatCompaction,
     deleteChat,
     setChatLocked,
@@ -920,6 +987,7 @@ export function createStorage(rootDir, config) {
     sweepChats,
     sweepAllChats,
     saveChatPicture,
+    keepChatRenders,
     chatPicturePath,
     titleFromMessage,
     listLibrary,

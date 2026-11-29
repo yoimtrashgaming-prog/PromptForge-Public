@@ -31,10 +31,8 @@
         <label class="field" data-show="styles"><span>Style</span>
           <select data-bind="style"></select></label>
       </div>
-      <!-- Tiles drawn from the select, which stays the value that is sent. -->
-      <div class="field"><span>Aspect</span>
-        <select data-bind="aspect_ratio" class="tile-source"></select>
-        <div class="tiles aspect-tiles" data-bind="aspect_tiles"></div></div>
+      <!-- No Aspect here since 16 Nov 2026: the ratio is a render setting
+           (Render panel), and the LLM is never told it. -->
     </div>
   </section>
 

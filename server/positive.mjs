@@ -93,6 +93,7 @@ export function cleanPositive(positive, opts = {}) {
   const kept = [];
   const duplicates = [];
   const invented = [];
+  const leaked = [];
 
   const items = split(positive);
   let inProse = false;
@@ -112,6 +113,15 @@ export function cleanPositive(positive, opts = {}) {
 
     if (seen.has(key)) {
       duplicates.push(raw);
+      continue;
+    }
+
+    // A setting's own name written back as a tag (12 Nov 2026): told "Detail
+    // level 5 of 10 - Standard.", Illustrious ended its list with `standard
+    // detail`. opts.leaked holds those exact phrases, normalised; anything the
+    // person typed is spared like everything else here.
+    if (opts.leaked?.has(key) && !spared.has(key)) {
+      leaked.push(raw);
       continue;
     }
 
@@ -142,6 +152,26 @@ export function cleanPositive(positive, opts = {}) {
 
   return {
     cleaned: kept.join(', '),
-    removed: { duplicates, invented },
+    removed: { duplicates, invented, leaked },
   };
+}
+
+/**
+ * The phrases a detail level's name turns into when a model writes it back as
+ * a tag: "<label> detail" and "<label> details", for every label on the
+ * model's ladder, normalised the way cleanPositive compares. A label that
+ * already says "detailed" (Very detailed) is left out: `very detailed` is a
+ * quality phrase people write on purpose.
+ */
+export function detailLabelTags(levels = {}) {
+  const out = new Set();
+  for (const entry of Object.values(levels ?? {})) {
+    const label = String(entry?.label ?? '').trim().toLowerCase();
+    if (!label || /detail/.test(label)) continue;
+    for (const form of [`${label} detail`, `${label} details`, `${label} detail level`]) {
+      const key = normaliseTag(form);
+      if (key) out.add(key);
+    }
+  }
+  return out;
 }

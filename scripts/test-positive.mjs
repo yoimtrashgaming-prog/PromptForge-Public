@@ -12,7 +12,7 @@
 // shape is invented. server/positive.mjs carries the full argument and the
 // measured evidence.
 
-import { cleanPositive } from '../server/positive.mjs';
+import { cleanPositive, detailLabelTags } from '../server/positive.mjs';
 
 let passed = 0;
 const failures = [];
@@ -26,6 +26,31 @@ function check(what, ok, detail) {
 // `frieren_(frieren)` is not a tag at all.
 const REAL = new Set(['frieren', 'fern_(sousou_no_frieren)', '1girl', 'solo']);
 const known = (t) => REAL.has(String(t).trim().toLowerCase());
+
+// ── a detail level's name written back as a tag (12 Nov 2026) ─
+{
+  const LADDER = {
+    1: { label: 'Bare' }, 5: { label: 'Standard' }, 7: { label: 'Rich' },
+    9: { label: 'Very detailed' }, 10: { label: 'Exhaustive' },
+  };
+  const leaked = detailLabelTags(LADDER);
+  check('the ladder becomes "<label> detail" phrases', leaked.has('standard_detail') || leaked.has('standard detail'),
+    [...leaked].join(' | '));
+  check('a label that already says detailed is left out', ![...leaked].some((k) => /very/.test(k)));
+
+  const out = cleanPositive('masterpiece, best quality, 1girl, solo, silver hair, library, standard detail', { leaked });
+  check('the reported leak is removed', !/standard detail/.test(out.cleaned), out.cleaned);
+  check('...and reported as such', out.removed.leaked.length === 1, JSON.stringify(out.removed));
+  check('...and nothing else is touched', out.cleaned === 'masterpiece, best quality, 1girl, solo, silver hair, library');
+  check('underscore and plural spellings go too',
+    cleanPositive('1girl, rich_details, standard_detail', { leaked }).cleaned === '1girl');
+  check('very detailed stays', cleanPositive('1girl, very detailed', { leaked }).cleaned === '1girl, very detailed');
+  check('a leak the person typed themselves is spared',
+    cleanPositive('1girl, standard detail', { leaked, protected: ['standard detail'] }).cleaned === '1girl, standard detail');
+  check('the prose tail is never touched',
+    /standard detail/.test(cleanPositive('1girl, A girl drawn with standard detail in the shading.', { leaked }).cleaned));
+  check('no ladder, nothing removed', cleanPositive('1girl, standard detail').cleaned === '1girl, standard detail');
+}
 
 // ── the reported case ────────────────────────────────────────
 // Verbatim from a run on 1 Sep 2026: illustrious asked for "frieren sitting

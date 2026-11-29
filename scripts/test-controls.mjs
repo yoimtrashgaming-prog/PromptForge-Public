@@ -1218,8 +1218,9 @@ try {
   // meaning "no ratio decided", and it has to behave like the None style: no
   // line goes out, rather than a line whose value is the string N/A.
   await generate({ aspect_ratio: '3:2 Landscape' });
-  check('a real aspect reaches the model',
-    /Aspect: 3:2 Landscape/.test(lastUserMessage), lastUserMessage);
+  // Since 16 Nov 2026 no aspect reaches the model at all: it is a render setting.
+  check('a real aspect does not reach the model',
+    !/Aspect:/.test(lastUserMessage) && !/3:2/.test(lastUserMessage), lastUserMessage);
   await generate({ aspect_ratio: 'N/A' });
   check('an N/A aspect injects no Aspect line at all',
     !/Aspect:/.test(lastUserMessage), lastUserMessage);

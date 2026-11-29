@@ -14,7 +14,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
-import { promptToolFor, promptToolArgs, promptReply, renderToolFor, renderToolArgs, renderSizeArgs, renderReply, editToolFor, editToolArgs, editReply, chatText, chatLanguageLine } from './server/chat-prompt-tool.mjs';
+import { promptToolFor, promptToolArgs, promptReply, renderToolFor, renderToolArgs, renderSizeArgs, renderReply, editToolFor, editToolArgs, editReply, guideToolFor, guideToolModel, chatText, chatLanguageLine, pastedFormat, namedFormats, stepDetail, relativeDetail, withForcedModel, chatModesOf } from './server/chat-prompt-tool.mjs';
 import YAML from 'yaml';
 
 import { loadRegistry, RegistryError } from './server/registry.mjs';
@@ -25,6 +25,7 @@ import {
   referenceGroundingWarnings,
   groupWarnings,
   resolveAutoControls,
+  resolveAutoMode,
   limitsFor,
   MODE_LIMITS,
   CLIP_SECONDS,
@@ -38,7 +39,8 @@ import { musicOnlyWhenAsked } from './server/music.mjs';
 import { loadCaptionStyles, loadLoraTypes, publicStyles, publicLoraTypes, captionInstructions, parseExclude, finishCaption, captionRequest, closestTag } from './server/captions.mjs';
 import { shotsLine, shotCountWarning, repairCutTimes, foldShotBriefs, detailShare } from './server/shots.mjs';
 import { cameraPicks, keepAsWritten } from './server/verbatim.mjs';
-import { applyPictureLabels, promptMode, usesLabels, labelledCast, labelledBrief, labelledLines, labelledSegments, keepReferenceLook, describeUnits, describeMessage, framedBrief, givenCast, castDescriptions, unitsToRead, castUnit, sceneUnit, castLook, framedCastLines, characterCards } from './server/picture-labels.mjs';
+import { applyPictureLabels, promptMode, usesLabels, labelledCast, describeUnits, describeMessage, framedBrief, givenCast, castDescriptions, unitsToRead, castUnit, sceneUnit, castLook, framedCastLines, characterCards } from './server/picture-labels.mjs';
+import { pictureHintLines, pictureHintUnits, pictureObservationMessage, PICTURE_CONTEXT_READER } from './server/reference-hints.mjs';
 import { cropImage, pictureSize, parsePeople, FIND_PEOPLE_PROMPT } from './server/people-boxes.mjs';
 // Reference images on the image models. A separate formatter from the one
 // above on purpose — that one answers to the MiniMax Director, this one to the
@@ -110,7 +112,7 @@ import { splitAppearance, isGarment, isProp, withoutCostumeBody } from './web/ap
 // keys nothing accepts is explicit and tested now — see server/preferences.mjs.
 import { validatePreferences, CHAT_TEMPERATURE_RANGE, CUSTOM_INSTRUCTION_MAX, LANGUAGES, THEMES, FONTS, TEXT_SIZES, REFERENCE_ANALYSIS } from './server/preferences.mjs';
 import { cleanNegative, ensureDefaults, capExtras } from './server/negative.mjs';
-import { cleanPositive } from './server/positive.mjs';
+import { cleanPositive, detailLabelTags } from './server/positive.mjs';
 import { spaceUnderscores } from './server/tagspacing.mjs';
 import { escapeLiteralParens } from './server/parens.mjs';
 import { stripAspect } from './server/aspect.mjs';
@@ -575,6 +577,11 @@ idleOffload = createIdleOffload({
   isBusy: () => inferenceQueue.stats().depth > 0,
   unloadAll: () => llm.unloadAll({ skip: (m) => offloadExempt.some((p) => String(m).startsWith(p)) }),
   snapshot: () => llm.runningStates(),
+  // Any client mid-answer on a model this clock would unload holds it, for up
+  // to 15 minutes (20 Nov 2026). An exempt model is not unloaded here, so its
+  // own answers hold nothing.
+  busyModels: async () => (await llm.busyModels())?.filter((m) => !offloadExempt.some((p) => String(m).startsWith(p))) ?? null,
+  maxHoldSeconds: 15 * 60,
 });
 if (llm.backend === 'llamacpp') {
   setInterval(() => {
@@ -1391,6 +1398,12 @@ function buildUserMessage(model, brief, controls = {}, characterText = '', stand
     // string "N/A" in front of the model as though it were a value, which is
     // the same mistake as sending a style called None. Added 27 Aug 2026.
     if (key === 'aspect_ratio' && value === 'N/A') continue;
+    // No aspect line at all, on any model (16 Nov 2026, the owner: "across all
+    // image and video models the llm doesnt need to see that"). The ratio is a
+    // render setting; in the prompt it only leaked into the text (an h3
+    // Detailed description opening on 16:9). MOSS Layout JSON still gets its
+    // canvas size, through layoutLines, not this line.
+    if (key === 'aspect_ratio') continue;
     // A preset is a LIST OF TAGS, and until 27 Aug 2026 only its name was
     // sent — so "Preset: Masterpiece" reached the model and the model wrote
     // whatever ladder it remembered. Every prompt file in prompts/image says
@@ -1711,16 +1724,18 @@ function buildUserMessage(model, brief, controls = {}, characterText = '', stand
     // handleGenerate, so "Auto detect" never reaches here and the warnings
     // name a mode the person can actually act on.
     const { lines: refLines, warnings } = formatReferences(controls.references, controls.mode);
-    if (labelledLines) {
-      // Picture labels: the cast block stands in for every picture line, and only
-      // video and audio keep their usual ones. See server/picture-labels.mjs.
+    const referenceHints = labelledLines ?? (usesLabels(controls) && controls.mode === 'REF2VA'
+      ? pictureHintLines(controls.references, { cards: givenCast(controls) }) : null);
+    if (referenceHints) {
+      // User hints replace the legacy role instructions for pictures.
+      // Video and audio retain their separate reference path.
       const others = refLines.filter((l) => !l.startsWith('- <Picture'));
       if (others.length) {
         lines.push('');
         lines.push('References:');
         lines.push(...others);
       }
-      lines.push(...labelledLines);
+      lines.push(...referenceHints);
     } else {
       lines.push('');
       lines.push('References:');
@@ -1742,7 +1757,9 @@ function buildUserMessage(model, brief, controls = {}, characterText = '', stand
     if (carriesImage && attachedLabels.length) {
       lines.push('');
       lines.push(
-        attachedLabels.length === 1
+        referenceHints
+          ? `Attached images: ${attachedLabels.join(', ')}. Each image follows its source label.`
+          : attachedLabels.length === 1
           ? `The picture for ${attachedLabels[0]} is attached to this message. Look at it — the line above says what it is FOR, the picture says what is in it.`
           : `The pictures for ${attachedLabels.join(', ')} are attached to this message, each one right after its label. Look at them — the lines above say what each one is FOR, the pictures say what is in them.`
       );
@@ -2127,6 +2144,34 @@ async function chatPromptTool(llmModel) {
 }
 
 /**
+ * Each model's guide for chat's read_guide, by model name: the reference
+ * documents its writer is given, then its own prompt file - except where that
+ * file is only this app's plumbing (house_rules: false, h3's app.md), so h3's
+ * guide is MiniMax's skill and its two guides, exactly what its writer reads.
+ */
+function chatGuides() {
+  const guides = new Map();
+  for (const key of registry.keys()) {
+    const model = registry.get(key);
+    const refs = [...(model.reference_files ?? []), ...Object.values(model.reference_files_by_mode ?? {}).flat()];
+    const files = [...new Set([...refs, ...(model.house_rules === false || !model.system_prompt ? [] : [model.system_prompt])])];
+    if (files.length) guides.set(model.name, files);
+  }
+  return guides;
+}
+
+/** The documents of one guide, each under its file name, read now. */
+function guideText(files = []) {
+  const parts = [];
+  for (const rel of files) {
+    try {
+      parts.push(`# ${path.basename(rel)}\n\n${readFileSync(path.join(ROOT, rel), 'utf8').trim()}`);
+    } catch { /* a file gone since boot is left out */ }
+  }
+  return parts.join('\n\n---\n\n').slice(0, 80_000);
+}
+
+/**
  * Chat's render_picture tool definition, or null: off unless rendering is set
  * up, this person may render, and the chat model takes tools. Off with
  * `chat.render_tool: false`. Only models with a render workflow are offered.
@@ -2298,8 +2343,19 @@ async function chatContext() {
  * so the system prompt and every earlier turn stay byte-identical and
  * llama.cpp's cache of them holds (9 Nov 2026).
  */
-function chatTurnNote(body, lang = 'en') {
+function chatTurnNote(body, lang = 'en', { promptToolOff = false, promptModel = null } = {}) {
   const lines = [clockLine()];
+  // The model picked in the chat settings (13 Nov 2026).
+  if (promptModel && !promptToolOff) {
+    lines.push(`The person has set every prompt to be written for ${promptModel}: prompt tool calls write for ${promptModel} whatever model they name.`);
+  }
+  // The person switched the prompt tool off (13 Nov 2026). Said, because the
+  // chat prompt talks about a tool that is then missing from the call.
+  if (promptToolOff) {
+    lines.push('The person has switched the prompt writer tool off, so there is no write_prompt tool: ' +
+      'prompts for this app\'s models are written and edited here, in this reply. ' +
+      'read_guide opens the guide that model\'s own prompt writer works from.');
+  }
   // The person's interface language (11 Nov 2026). Here, not in the system
   // prompt, so the system prompt stays the same for everyone and between turns.
   const language = chatLanguageLine(lang);
@@ -4182,11 +4238,7 @@ ${toolGuide}` : system;
         message: `${refImages.dropped} reference picture${refImages.dropped === 1 ? '' : 's'} could not be sent to the model. Its notes still travel.`,
       });
     }
-    // h3 picture labels: the person's labels stand in for looking. No picture is
-    // scanned and none goes to the writer — H3 itself sees them in the
-    // Director, so the prompt only has to say who is in which picture. That
-    // keeps a small writer's context to the guide and the brief, and lets a
-    // model with no vision write it. See server/picture-labels.mjs.
+    // User picture choices supply context; they do not assign output subjects.
     const labelledRun = usesLabels(body.controls) && body.controls?.mode === 'REF2VA';
     if (refImages.parts.length && !canLook && !labelledRun) {
       // Said out loud rather than degrading quietly. The person attached a
@@ -4263,17 +4315,14 @@ ${toolGuide}` : system;
     const textOnly = readAll && (config.prompts?.reference_picture_mode ?? 'text') !== 'both';
     const cast = labelledRun ? labelledCast(body.controls.references ?? []) : null;
 
-    // Picture labels: each subject and frame described in two sentences by a
-    // reader that sees only its own pictures, for Retention analysis (the H3
-    // Forge's "As the pictures show"). The writer still gets no pictures.
-    // Cached by content, so a re-roll does not look again.
+    // A vision writer sees the original images. A separate reader supplies
+    // per-picture observations only when the writer cannot see them itself.
     const labelDescriptions = new Map();
     // The Cast list's cards are used as written, whether or not anything here
     // can see: until 14 Oct 2026 they were applied only inside the check
     // below, so a writer that cannot see lost every card.
     const given = givenCast(body.controls);
-    if (cast) for (const [tag, entry] of castDescriptions(cast, given)) labelDescriptions.set(tag, entry);
-    if (cast && canRead && prompts.pictureDescription()) {
+    if (cast && !canLook && canRead) {
       // The instruction's own hash rides in the role, which is in the cache key:
       // an edited instruction must not be answered from descriptions written
       // under the old one.
@@ -4281,24 +4330,24 @@ ${toolGuide}` : system;
       // cache of the old one (a fix to "describe only the one in front" did
       // nothing until the old reading was gone, 6 Oct 2026).
       // The brief rides in the message, so a changed brief is a fresh read.
-      const describe = (u) => describeMessage(u, body.brief);
-      const asked = (u) => createHash('sha256').update(prompts.pictureDescription()).update('\0').update(describe(u)).digest('hex').slice(0, 8);
-      // Only what has no card is read.
-      const units = await withCrops(unitsToRead(describeUnits(cast), cast, given).map((u) => ({ ...u, role: `${u.role}:${asked(u)}` })));
+      const describe = (u) => pictureObservationMessage(u, body.brief);
+      const asked = (u) => createHash('sha256').update(PICTURE_CONTEXT_READER).update('\0').update(describe(u)).digest('hex').slice(0, 8);
+      const units = pictureHintUnits(body.controls.references ?? [])
+        .filter((u) => u.refs[0]?.image)
+        .map((u) => ({ ...u, role: `${u.role}:${asked(u)}` }));
       if (units.length) {
         const read = await readPictures({
           model,
           llmModel: pictureLlm,
           units,
-          system: prompts.pictureDescription(),
+          system: PICTURE_CONTEXT_READER,
           signal: abort.signal,
           sse,
           message: describe,
-          // Two sentences and the Kept line (6 Oct 2026); 160 was the sentences alone.
-          maxTokens: 240,
+          maxTokens: 512,
           // A Scan reading is a paragraph about the whole picture, not these two sentences.
           useGiven: false,
-          // Two people in one picture share its label; their readings must not.
+          // Keep observations tied to source images, not invented subjects.
           keyOf: (u) => u.tag,
         });
         for (const u of units) {
@@ -4340,7 +4389,12 @@ ${toolGuide}` : system;
     // reading the image again, against a text reading of the same image, with
     // no way to say which wins. (h3's per-picture readings are the exception
     // in "both" mode, where the readings exist to anchor the labels.)
-    const carriesImage = canLook && !blueprint && !textOnly && !labelledRun;
+    // Picture labels went without the pictures from 1 Oct to 16 Nov 2026: the
+    // writer worked from text readings alone and could not say how anything
+    // looked. The labels stay (who is in which picture); the pictures ride
+    // too, each behind its <Picture N>, whenever the writer can see.
+    const carriesImage = canLook && !blueprint && !textOnly;
+    if (carriesImage && labelledRun) console.log(`[pictures] ${model.key}: ${refImages.parts.length} picture(s) go to the writer with their labels`);
 
     // ── The Director's keyframes ──────────────────────────────────────────
     //
@@ -4394,9 +4448,7 @@ ${toolGuide}` : system;
 
     const userText = buildUserMessage(
       model,
-      cast
-        ? labelledBrief(body.brief, cast)
-        : usesLabels(body.controls) && ['I2VA', 'FL2VA', 'L2VA'].includes(body.controls?.mode)
+      !cast && usesLabels(body.controls) && ['I2VA', 'FL2VA', 'L2VA'].includes(body.controls?.mode)
           ? framedBrief(body.brief, labelledCast(body.controls.references ?? []))
           : body.brief,
       body.controls,
@@ -4415,7 +4467,7 @@ ${toolGuide}` : system;
           ...(usesLabels(body.controls) && ['I2VA', 'FL2VA', 'L2VA'].includes(body.controls?.mode)
             ? framedCastLines(labelledCast(body.controls.references ?? []), characterCards(givenCast(body.controls))) : []),
         ],
-        labelledLines: cast ? labelledLines(cast, labelDescriptions) : null,
+        labelledLines: cast ? pictureHintLines(body.controls.references, { readings: labelDescriptions, cards: given }) : null,
       }
     );
     const convo = [
@@ -4818,9 +4870,12 @@ ${toolGuide}` : system;
           ...(Array.isArray(body.controls?.tags) ? body.controls.tags : []),
           body.brief ?? '',
         ],
+        // The detail level's own name written back as a tag ("standard
+        // detail", 12 Nov 2026). Only exact items; a sentence is never touched.
+        leaked: detailLabelTags(model.detail_levels),
       });
-      const { duplicates, invented } = cleaned.removed;
-      if (duplicates.length || invented.length) {
+      const { duplicates, invented, leaked } = cleaned.removed;
+      if (duplicates.length || invented.length || leaked.length) {
         seg.body = cleaned.cleaned;
         // Logged rather than silent, for the same reason the negative is: a
         // model doing this constantly is a prompt-file signal and should be
@@ -4828,6 +4883,7 @@ ${toolGuide}` : system;
         const parts = [];
         if (duplicates.length) parts.push(`${duplicates.length} duplicate(s)`);
         if (invented.length) parts.push(`invented ${invented.join(', ')}`);
+        if (leaked.length) parts.push(`setting names ${leaked.join(', ')}`);
         console.log(`[positive] ${model.key}: removed ${parts.join(', ')}`);
       }
     }
@@ -4974,16 +5030,30 @@ ${toolGuide}` : system;
       }
     }
 
-    // Picture labels: Subject definitions and Retention analysis written in code,
-    // from the labels, the readings and the shots the model just wrote.
-    if (cast && !result.refused) {
-      const written = labelledSegments(model, cast, result.segments, labelDescriptions);
-      result.segments = written.segments;
+    // An official field name the writer put at the head of a section
+    // ("non_diegetic_music: N/A"). The Director adds the names itself, so a
+    // copied one reached ComfyUI twice. The official guides' examples teach it.
+    if (model.segment_fields && !result.refused) {
+      const FIELD = /^\s*(?:subject_definitions|summary|retention_analysis|detailed_description|integrated_multimodal_description|overall_soundscape|non_diegetic_music)\s*:\s*/i;
+      for (const seg of result.segments) seg.body = seg.body.replace(FIELD, '');
+      // The base guide's own examples write all three fields in one block, and
+      // the 27B copied that into Detailed description in T2VA (17 Nov 2026):
+      // a soundscape and a score inside the description, then again in their
+      // own segments. Cut there; a Soundscape left empty takes what was cut.
+      // Music is not moved: a score the brief did not ask for stays out.
       const description = result.segments.find((s) => s.label === 'Detailed description');
-      // A medium the reader saw in a picture is not a guess either.
-      if (description) description.body = keepReferenceLook(description.body, [body.brief, ...[...labelDescriptions.values()].map((d) => (typeof d === 'object' ? d.look : d))].join('\n'));
-      for (const message of written.warnings) sse.send('warning', { message });
+      const at = description ? description.body.search(/\n\s*(?:overall_soundscape|non_diegetic_music)\s*:/i) : -1;
+      if (at > 0) {
+        const tail = description.body.slice(at);
+        description.body = description.body.slice(0, at).trim();
+        const sound = /overall_soundscape\s*:\s*([\s\S]*?)(?=\n\s*non_diegetic_music\s*:|$)/i.exec(tail)?.[1]?.trim();
+        const own = result.segments.find((s) => s.label === 'Soundscape');
+        if (sound && own && /^(n\/a)?$/i.test(own.body.trim())) own.body = sound;
+      }
     }
+
+    // Reference choices add context only. The writer's descriptions and
+    // reference definitions are not rewritten from the picture categories.
 
     // A subject or style picture the definitions never cite. Checked after the
     // labelled definitions are composed, so it judges what is on screen.
@@ -5152,16 +5222,99 @@ const CHAT_MAX_PICTURES = 4;
  * every call started from the default.
  */
 function withRememberedFormat(args, chat) {
-  if (args.error || args.mode) return args;
+  if (args.error) return args;
+  const settled = settledFormat(args, chat);
+  if (settled.mode) return settled;
   const last = [...(chat?.messages ?? [])].reverse().find((m) => m.tool?.model === args.model.key && m.tool.mode);
   return last && (args.model.modes ?? []).includes(last.tool.mode) ? { ...args, mode: last.tool.mode } : args;
 }
 
-async function runPromptTool(req, model, brief, { onQueued, signal, llmModel, mode, detail } = {}) {
-  // Only what chat asked for; everything else is the tab's default.
+/**
+ * A prompt tool call with the person's chat prompt settings applied
+ * (13 Nov 2026, a user's ask: "I can't control the settings").
+ *
+ * A format set for this model, or a detail level or creativity set for all
+ * models, is theirs and wins over anything the chat model sent. Left on Auto, the format is settled as above
+ * and the detail steps from the last prompt this model wrote here — see
+ * stepDetail in server/chat-prompt-tool.mjs.
+ */
+function withChatSettings(args, chat, prefs = {}) {
+  if (args.error) return args;
+  const format = prefs.chat_prompt_formats?.[args.model.key];
+  let out = format && chatModesOf(args.model).includes(format)
+    ? { ...args, mode: format }
+    : withRememberedFormat(args, chat);
+  // Only the formats chat may write (chat_modes in config/models.yaml): a
+  // pasted Director prompt or a guess outside them gets the first of them.
+  const allowed = chatModesOf(args.model);
+  if (out.mode && allowed.length && !allowed.includes(out.mode)) {
+    console.log(`[chat] format ${out.mode} -> ${allowed[0]} (not a chat format)`);
+    out = { ...out, mode: allowed[0] };
+  }
+  if (typeof prefs.chat_prompt_creativity === 'string') out = { ...out, creativity: prefs.chat_prompt_creativity };
+  if (Number.isInteger(prefs.chat_prompt_detail)) return { ...out, detail: prefs.chat_prompt_detail };
+  const last = [...(chat?.messages ?? [])].reverse().find((m) => m.tool?.model === args.model.key);
+  if (!last) return out;
+  const previous = last.tool.detail ?? args.model.default_detail ?? 5;
+  const said = [...(chat?.messages ?? [])].reverse().find((m) => m.role === 'user')?.content ?? '';
+  const text = typeof said === 'string' ? said : '';
+  const detail = stepDetail(relativeDetail(out.detail ?? null, previous, text), previous, text);
+  if (out.detail != null && detail !== out.detail) {
+    console.log(`[chat] detail ${out.detail} -> ${detail} (last prompt was ${previous})`);
+  }
+  // A longer or shorter version of the prompt just written arrives as that
+  // prompt and a number, with no words about the change (13 Nov 2026: three
+  // calls at detail 3, 5 and 3 came back word for word the same - the writer
+  // given a finished prompt keeps it). Said in the brief, as a fact.
+  const head = String(out.brief ?? '').trim().slice(0, 80);
+  if (detail !== previous && head.length >= 40 && String(last.content ?? '').includes(head)) {
+    const way = detail > previous ? 'longer and more detailed' : 'shorter and barer';
+    return {
+      ...out,
+      detail,
+      brief: `${out.brief}\n\nThe person wants this prompt written again, ${way} than it is now ` +
+        `(detail ${previous} before, ${detail} now). Same scene, same events.`,
+    };
+  }
+  return { ...out, detail };
+}
+
+/**
+ * The format as the person's own words and their pasted prompt give it,
+ * over the chat model's guess (12 Nov 2026: a pasted I2VA prompt went to the
+ * writer as REF2VA). The latest message of theirs that names one format wins;
+ * one that names several ("make this I2VA into REF2VA") is left to the chat
+ * model. Otherwise a pasted prompt keeps the format it is in.
+ */
+function settledFormat(args, chat) {
+  const said = (chat?.messages ?? []).filter((m) => m.role === 'user').map((m) => m.content ?? '');
+  for (const text of said.reverse()) {
+    const named = namedFormats(args.model, [text]);
+    if (named.length === 1) return logFormat(args, named[0], 'named by the person');
+    if (named.length > 1) return args;
+  }
+  const pasted = pastedFormat(args.model, args.brief, resolveAutoMode);
+  return pasted ? logFormat(args, pasted, 'the pasted prompt') : args;
+}
+
+function logFormat(args, mode, why) {
+  if (args.mode && args.mode !== mode) console.log(`[chat] format ${args.mode} -> ${mode} (${why})`);
+  return { ...args, mode };
+}
+
+async function runPromptTool(req, model, brief, { onQueued, signal, llmModel, mode, detail, creativity } = {}) {
+  // Only what chat asked for; everything else is the tab's default. The mode
+  // too: sent as nothing, h3's Auto detect was never settled and the writer
+  // got every guide and the seven-section REF2VA contract (12 Nov 2026).
   const controls = {};
   if (mode) controls.mode = mode;
+  else if (model.modes?.length) {
+    const allowed = chatModesOf(model);
+    controls.mode = allowed.includes(model.default_mode) ? model.default_mode : allowed[0];
+  }
   if (detail) controls.detail = detail;
+  // The person's chat setting (13 Nov 2026), when this model has that preset.
+  if (creativity && model.creativity_presets?.[creativity]) controls.creativity = creativity;
   const fakeReq = Readable.from([Buffer.from(JSON.stringify({ model: model.key, brief, controls }))]);
   fakeReq.headers = req.headers;
   fakeReq.user = req.user;
@@ -5232,9 +5385,27 @@ async function handleChat(req, res) {
     return sendJSON(res, err.statusCode ?? 400, { error: 'bad_request', message: err.message });
   }
 
-  const text = String(body.message ?? '').trim();
-  const pictureParts = Array.isArray(body.pictures) ? body.pictures : [];
-  if (!text && !pictureParts.length) {
+  // Retry (15 Nov 2026): answer the chat's last message again, without
+  // saving it a second time. The page cuts the chat after that message first
+  // (POST /api/chat/:id/cut). Its pictures are still held at its index, so
+  // they replay as they did the first time.
+  let retryOf = null;
+  if (body.retry === true) {
+    const existing = body.id ? storage.getChat(whoIs(req), body.id) : null;
+    retryOf = existing?.messages.at(-1);
+    if (retryOf?.role !== 'user') {
+      return sendJSON(res, 400, { error: 'nothing_to_retry', message: 'There is no question at the end of this chat to answer again.' });
+    }
+    if (chatsGenerating.has(`${whoIs(req)}/${existing.id}`)) {
+      return sendJSON(res, 409, { error: 'busy', message: 'This chat is still answering.' });
+    }
+    if (body.context_choice === 'new') {
+      return sendJSON(res, 400, { error: 'retry_new_chat', message: 'Retry stays in this chat. Keep chatting or compact it instead.' });
+    }
+  }
+  const text = retryOf ? String(retryOf.content ?? '') : String(body.message ?? '').trim();
+  const pictureParts = !retryOf && Array.isArray(body.pictures) ? body.pictures : [];
+  if (!retryOf && !text && !pictureParts.length) {
     return sendJSON(res, 400, { error: 'empty_message', message: 'Say something first.' });
   }
   if (pictureParts.length > CHAT_MAX_PICTURES) {
@@ -5315,7 +5486,8 @@ async function handleChat(req, res) {
     if (choice !== 'new') {
       const context = await chatContextFor(user, chat, picked.model ?? llm.model, {
         systemBase,
-        pending: { role: 'user', content: text, pictures: pictures.length },
+        // A retry's question is already in the chat.
+        pending: retryOf ? null : { role: 'user', content: text, pictures: pictures.length },
       });
       const share = context.limit ? context.used / context.limit : 0;
       if (share >= FULL_AT && choice !== 'compact') {
@@ -5339,14 +5511,17 @@ async function handleChat(req, res) {
   // The model rides along so a switch mid-conversation is recorded even if the
   // answer then fails: reopening it has to reselect what was actually last
   // asked for, not what it was opened with.
-  chat = storage.appendMessage(user, chat.id, {
-    role: 'user',
-    content: text,
-    ...(picked.model ? { model: picked.model } : {}),
-    // A count only. The pictures themselves stay in memory.
-    ...(pictures.length ? { pictures: pictures.length } : {}),
-  });
-  if (pictures.length) chatPictures.hold(user, chat.id, chat.messages.length - 1, pictures);
+  // A retry's question is saved already; it is answered as it stands.
+  if (!retryOf) {
+    chat = storage.appendMessage(user, chat.id, {
+      role: 'user',
+      content: text,
+      ...(picked.model ? { model: picked.model } : {}),
+      // A count only. The pictures themselves stay in memory.
+      ...(pictures.length ? { pictures: pictures.length } : {}),
+    });
+    if (pictures.length) chatPictures.hold(user, chat.id, chat.messages.length - 1, pictures);
+  }
 
   const sse = openSSE(req, res);
   const abort = new AbortController();
@@ -5362,7 +5537,31 @@ async function handleChat(req, res) {
   //
   // Firing on a NORMAL finish too is harmless — abort() after the work is done
   // is a no-op, and the ticket has already been released by then.
-  res.on('close', () => abort.abort());
+  //
+  // **Chat no longer listens (13 Nov 2026).** Chat has no Stop button, so the
+  // only thing a close ever meant here was the connection dropping — over the
+  // overlay network, with the owner's PC busy rendering — and it cost the
+  // reply: generation stopped, nothing was saved, and the page showed the half
+  // that had arrived as if it were finished. Now the reply runs to the end and
+  // is saved; the page sees the stream end without `done` and fetches it (see
+  // recoverChatReply in web/app.js).
+  //
+  // **Stop (14 Nov 2026).** `abort` fires on one thing only: the person
+  // pressing Stop, which is its own request (POST /api/chat/:id/stop), never
+  // inferred from a connection closing. It closes the stream to the LLM so
+  // the GPU stops, cancels a prompt writer, render or edit chat started, and
+  // leaves the line if the turn is still waiting in it. What had streamed is
+  // saved, marked stopped; see the catch below.
+  const key = `${user}/${chat.id}`;
+  chatsGenerating.add(key);
+  chatFailures.delete(key);
+  chatStops.set(key, abort);
+  // Rejects on Stop, for the waits that take no signal (the queue).
+  const stopped = new Promise((_, reject) => {
+    abort.signal.addEventListener('abort', () => reject(chatStopError()), { once: true });
+  });
+  stopped.catch(() => {});
+  const stopCheck = () => { if (abort.signal.aborted) throw chatStopError(); };
 
   sse.send('chat', { id: chat.id, title: chat.title });
 
@@ -5373,10 +5572,15 @@ async function handleChat(req, res) {
 
   const collected = [];
   let usage = null;
+  // For a stopped reply's saved message, set once a search has run.
+  let searchedSoFar = null;
+  let citationsSoFar = [];
 
   try {
-    await ticket.started;
-    if (sse.closed) return;
+    // Answered even when the page has gone while it waited: the message is
+    // saved already, and a reply under it is what the page comes back for.
+    // A Stop while waiting leaves the line (the finally releases the ticket).
+    await Promise.race([ticket.started, stopped]);
 
     // ── web search, when the button is on ──
     //
@@ -5402,6 +5606,10 @@ async function handleChat(req, res) {
         detail: found.detail ?? null,
         results: citations,
       });
+      searchedSoFar = searched;
+      citationsSoFar = citations;
+      // The search takes no signal; a Stop during it lands here.
+      stopCheck();
     }
 
     // ── summary, near the context ceiling (9 Nov 2026) ──
@@ -5479,12 +5687,19 @@ async function handleChat(req, res) {
     const sees = held ? (await visionTags.canSee(picked.model ?? llm.model)) !== false : false;
     // write_prompt: a prompt for one of the app's models, from that model's
     // own writer. See server/chat-prompt-tool.mjs and runPromptTool.
-    const promptTool = await chatPromptTool(picked.model ?? llm.model);
+    // Off when the person has switched it off (13 Nov 2026): chat writes and
+    // edits prompts itself. Render and edit_picture are separate switches.
+    const promptToolOff = storage.getPrefs(user).chat_prompt_tool === false && config.chat?.prompt_tool !== false;
+    const promptTool = promptToolOff ? null : await chatPromptTool(picked.model ?? llm.model);
     // render_picture: the same, then a render. See runRenderTool.
     const renderTool = await chatRenderTool(picked.model ?? llm.model, req);
     // edit_picture: the latest picture here, changed. See runEdit.
     const editTool = await chatEditTool(picked.model ?? llm.model, req);
-    const chatTools = [promptTool, renderTool, editTool].filter(Boolean);
+    // read_guide: with the prompt tool off, the guide that model's own writer
+    // uses, so chat writes from it rather than guessing (17 Nov 2026).
+    const guides = promptToolOff ? chatGuides() : new Map();
+    const guideTool = promptToolOff && (await backendTakesTools(picked.model ?? llm.model)) ? guideToolFor(guides) : null;
+    const chatTools = [promptTool, renderTool, editTool, guideTool].filter(Boolean);
     // Indices stay absolute: held pictures and tool call ids are keyed by them.
     const history = chat.messages.slice(replayFrom).flatMap((m, j) => {
       const i = replayFrom + j;
@@ -5543,21 +5758,34 @@ async function handleChat(req, res) {
     // chatTurnNote), so the system prompt stays the same between turns.
     {
       const last = history[history.length - 1];
-      const note = chatTurnNote(body, lang);
+      const note = chatTurnNote(body, lang, {
+        promptToolOff,
+        promptModel: registry.get(storage.getPrefs(user).chat_prompt_model)?.name ?? null,
+      });
       const lead = searchContext ? `${note}\n\n${searchContext}\n\nThe question:\n` : `${note}\n\n`;
+      // The language line again after the message (12 Nov 2026): in front
+      // of a pasted English prompt it was the farthest thing from the reply.
+      const tail = chatLanguageLine(lang) ? `\n\n[${chatLanguageLine(lang)}]` : '';
       history[history.length - 1] = {
         ...last,
         content: Array.isArray(last.content)
-          ? [{ type: 'text', text: lead }, ...last.content]
-          : `${lead}${last.content}`,
+          ? [{ type: 'text', text: lead }, ...last.content, ...(tail ? [{ type: 'text', text: tail }] : [])]
+          : `${lead}${last.content}${tail}`,
       };
     }
 
     const calls = new Map();
+    // Two rounds at most (17 Nov 2026): when the model opens a guide with
+    // read_guide, the guide goes back as the tool's answer and it writes its
+    // reply in a second round, which no longer offers the guide tool.
+    let messages = history;
+    for (let round = 0; round < 2; round += 1) {
+    calls.clear();
+    const roundTools = round === 0 ? chatTools : chatTools.filter((t) => t !== guideTool);
     for await (const ev of llm.stream({
       system,
-      messages: history,
-      ...(chatTools.length ? { tools: chatTools } : {}),
+      messages,
+      ...(roundTools.length ? { tools: roundTools } : {}),
       model: picked.model ?? undefined,
       temperature: storage.getPrefs(user).chat_temperature,
       // Chat is the one surface where thinking earns its cost: the answer is
@@ -5582,6 +5810,28 @@ async function handleChat(req, res) {
       } else if (ev.type === 'loaded') {
         sse.send('status', { state: 'generating' });
       }
+    }
+    // A Stop ends the stream; no tool it was asking for runs.
+    stopCheck();
+    const guideCall = guideTool && round === 0 ? [...calls.values()].find((c) => c.name === 'read_guide') : null;
+    if (!guideCall) break;
+    const guideName = guideToolModel(guideCall.arguments, guides);
+    console.log(`[chat] read_guide -> ${guideName ?? `"${guideCall.arguments}" (no such guide)`}`);
+    sse.send('status', { state: 'reading_guide', model: guideName ?? '' });
+    messages = [
+      ...messages,
+      {
+        role: 'assistant',
+        content: collected.join(''),
+        tool_calls: [{ id: 'call_guide', type: 'function', function: { name: 'read_guide', arguments: toolArgsForBackend(JSON.stringify({ model: guideName ?? '' })) } }],
+      },
+      {
+        role: 'tool',
+        tool_name: 'read_guide',
+        tool_call_id: 'call_guide',
+        content: guideName ? guideText(guides.get(guideName)) : `There is no guide by that name. Guides: ${[...guides.keys()].join(', ')}.`,
+      },
+    ];
     }
 
     const call = [...calls.values()].find((c) => c.name === 'write_prompt');
@@ -5631,6 +5881,8 @@ async function handleChat(req, res) {
           failure = t.editFailed(err.message);
         }
       }
+      // Stopped mid-edit: the edit was cancelled, not failed.
+      stopCheck();
       const reply = failure
         ? [lead.trim(), failure].filter(Boolean).join('\n\n')
         : editReply(edit.label, edited.prompt, edited.ms, lead, lang);
@@ -5640,7 +5892,7 @@ async function handleChat(req, res) {
     }
     if (renderCall && !call) {
       const models = registry.all().filter((m) => m.render?.workflow);
-      const args = withRememberedFormat(renderToolArgs(renderCall.arguments, models, lang), chat);
+      const args = withChatSettings(renderToolArgs(withForcedModel(renderCall.arguments, models, storage.getPrefs(user).chat_prompt_model), models, lang), chat, storage.getPrefs(user));
       const lead = collected.join('');
       let reply;
       if (args.error) {
@@ -5663,8 +5915,10 @@ async function handleChat(req, res) {
             llmModel: picked.model ?? llm.model,
             mode: args.mode,
             detail: args.detail,
+            creativity: args.creativity,
             onQueued: (position) => { if (position > 0) sse.send('queued', { position }); },
           });
+          stopCheck();
           if (out.error) failure = t.couldNot(args.model.name, out.error);
           else if (out.refused) failure = t.declined(args.model.name);
           else {
@@ -5689,8 +5943,23 @@ async function handleChat(req, res) {
               },
             }
           );
+          stopCheck();
           if (out.error) failure = t.renderFailed(out.error);
-          else rendered = out;
+          else {
+            rendered = out;
+            // A copy kept with the conversation (13 Nov 2026), so the picture
+            // lasts as long as the chat does instead of the renders folder's
+            // 24 hours. The render itself stays where it is, for Pin.
+            try {
+              const rec = comfy.readRender(out.id);
+              if (rec) {
+                const picture = storage.saveChatPicture(user, chat.id, readFileSync(rec.file));
+                rendered = { ...out, picture, saved: `/api/chat/${chat.id}/pictures/${picture}.png` };
+              }
+            } catch (err) {
+              console.error('[chat] could not keep the render with the chat:', err.message);
+            }
+          }
         }
         if (failure) {
           reply = [lead.trim(), failure].filter(Boolean).join('\n\n');
@@ -5707,7 +5976,7 @@ async function handleChat(req, res) {
     }
     if (call) {
       const models = registry.keys().map((k) => registry.get(k));
-      const args = withRememberedFormat(promptToolArgs(call.arguments, models, lang), chat);
+      const args = withChatSettings(promptToolArgs(withForcedModel(call.arguments, models, storage.getPrefs(user).chat_prompt_model), models, lang), chat, storage.getPrefs(user));
       const lead = collected.join('');
       let reply;
       if (args.error) {
@@ -5724,8 +5993,10 @@ async function handleChat(req, res) {
           llmModel: picked.model ?? llm.model,
           mode: args.mode,
           detail: args.detail,
+          creativity: args.creativity,
           onQueued: (position) => { if (position > 0) sse.send('queued', { position }); },
         });
+        stopCheck();
         reply = out.error
           ? [lead.trim(), t.couldNot(args.model.name, out.error)].filter(Boolean).join('\n\n')
           : out.refused
@@ -5755,7 +6026,7 @@ async function handleChat(req, res) {
       ...(toolUsed ? { tool: toolUsed } : {}),
       // The picture stays on the server for keep_hours like any render; the
       // conversation keeps the link, which says so when it has expired.
-      ...(rendered ? { render: { id: rendered.id, url: rendered.url, model: rendered.model, settings: rendered.settings, ms: rendered.ms } } : {}),
+      ...(rendered ? { render: { id: rendered.id, url: rendered.url, model: rendered.model, settings: rendered.settings, ms: rendered.ms, ...(rendered.picture ? { picture: rendered.picture } : {}) } } : {}),
       // The edited picture, kept with the conversation as long as it is.
       ...(edited ? { edit: edited } : {}),
     });
@@ -5769,21 +6040,64 @@ async function handleChat(req, res) {
       context: await chatContextFor(user, saved, picked.model ?? llm.model, { systemBase }).catch(() => null),
     });
   } catch (err) {
+    // Stopped by the person (14 Nov 2026). Unlike a failure, what had
+    // streamed IS saved, marked `stopped`: they chose to cut it there and
+    // saw it on screen, so the next turn should know it was said. No tool
+    // record goes with it - a tool that was cancelled left nothing to replay.
+    // Nothing streamed (stopped in the line, or before the first token):
+    // nothing is saved, and the question stands on its own.
+    if (abort.signal.aborted) {
+      const partial = collected.join('').trimEnd();
+      let saved = null;
+      if (partial) {
+        saved = storage.appendMessage(user, chat.id, {
+          role: 'assistant',
+          content: partial,
+          stopped: true,
+          searched: searchedSoFar,
+          citations: citationsSoFar.filter((c) => partial.includes(`[${c.n}]`)),
+        });
+      }
+      sse.send('stopped', {
+        id: chat.id,
+        content: partial,
+        saved: Boolean(saved),
+        context: saved ? await chatContextFor(user, saved, picked.model ?? llm.model, { systemBase }).catch(() => null) : null,
+      });
+      return;
+    }
     // Same contract as generation: whatever arrived is kept, and the client
     // decides whether to show it. An assistant message is NOT saved on
     // failure — a half-answer in the history would be replayed as context on
     // every later turn as though the model had meant it.
     const partial = collected.join('');
+    const message = err instanceof LLMError ? await llmErrorMessage(err) : err.message;
+    // Kept for a page that lost the stream and asks after it (recoverChatReply).
+    chatFailures.set(`${user}/${chat.id}`, { message, at: Date.now() });
     if (err instanceof LLMError) {
-      sse.send('error', { code: err.code, message: await llmErrorMessage(err), verbatim: err.verbatim, partial });
+      sse.send('error', { code: err.code, message, verbatim: err.verbatim, partial });
     } else {
-      sse.send('error', { code: 'internal', message: err.message, partial });
+      sse.send('error', { code: 'internal', message, partial });
     }
   } finally {
+    chatsGenerating.delete(key);
+    chatStops.delete(key);
     ticket.release();
     sse.end();
   }
 }
+
+/**
+ * Chats with a reply being written right now, and the last failure of each,
+ * keyed "user/chatId" (13 Nov 2026). A page whose stream dropped polls the
+ * chat: `generating` says to keep waiting, `failed` says why no reply came.
+ * In memory only — a restart ends every generation anyway.
+ */
+const chatsGenerating = new Set();
+const chatFailures = new Map();
+/** The Stop switch of each reply being written, same keys (14 Nov 2026). */
+const chatStops = new Map();
+const chatStopError = () => Object.assign(new Error('Stopped.'), { code: 'stopped' });
 
 /**
  * The reference pictures themselves, as OpenAI content parts — or none.
@@ -8750,6 +9064,15 @@ async function handleRequest(req, res) {
     if (req.method === 'GET' && pathname === '/api/models') {
       return sendJSON(res, 200, registry.toPublic());
     }
+    // Another client of the same llama-swap says it is using a model that is
+    // already loaded (14 Nov 2026). The idle clock only sees this server's
+    // queue, so a long conversation elsewhere on the shared 27B was invisible
+    // and the clock could unload it mid-reply. This only restarts the clock:
+    // when every client goes quiet the usual keep_alive unload still happens.
+    if (req.method === 'POST' && pathname === '/api/llm/activity') {
+      idleOffload?.touch();
+      return sendJSON(res, 200, { ok: true, seconds_left: idleOffload?.secondsLeft() ?? null });
+    }
 
     // Host usage for the strip across the top. Its own route rather than a
     // field on /api/status, because it wants a 2s cadence and the status poll
@@ -9017,6 +9340,15 @@ async function handleRequest(req, res) {
         try {
           const body = await readBody(req, 4 * 1024);
           const chat = storage.setChatLocked(user, lock[1], body.locked !== false);
+          // Locking keeps the pictures (13 Nov 2026): any render of this chat
+          // not yet copied beside it, and still in the renders folder, is.
+          if (chat.locked) {
+            const kept = storage.keepChatRenders(user, chat.id, (rid) => {
+              const rec = comfy.readRender(rid);
+              return rec ? readFileSync(rec.file) : null;
+            });
+            if (kept) console.log(`[chat] locked ${chat.id}: kept ${kept} render${kept === 1 ? '' : 's'} with it`);
+          }
           return sendJSON(res, 200, { id: chat.id, locked: chat.locked });
         } catch (err) {
           return sendJSON(res, err.statusCode ?? 400, {
@@ -9049,13 +9381,54 @@ async function handleRequest(req, res) {
       return sendJSON(res, 200, await chatContextFor(user, chat, picked.model ?? llm.model));
     }
 
+    // Stop the reply being written in this chat (14 Nov 2026). Its own
+    // request: a connection closing never stops a chat reply (13 Nov). Your
+    // own chats only - the key carries the user. The reply's stream then ends
+    // with a `stopped` event; nothing to stop answers { stopped: false }.
+    const stopMatch = /^\/api\/chat\/([^/]+)\/stop$/.exec(pathname);
+    if (stopMatch && req.method === 'POST') {
+      const control = chatStops.get(`${whoIs(req)}/${stopMatch[1]}`);
+      if (!control || control.signal.aborted) return sendJSON(res, 200, { stopped: false });
+      control.abort();
+      return sendJSON(res, 200, { stopped: true });
+    }
+
+    // Cut the chat at a message (15 Nov 2026), for Edit (cut at the message,
+    // then send the new text) and Retry (cut after it, then { retry: true }).
+    // Body { at, content }: content must match what is at `at`, or 409. Not
+    // while the chat is answering.
+    const cutMatch = /^\/api\/chat\/([^/]+)\/cut$/.exec(pathname);
+    if (cutMatch && req.method === 'POST') {
+      const user = whoIs(req);
+      const id = cutMatch[1];
+      if (chatsGenerating.has(`${user}/${id}`)) {
+        return sendJSON(res, 409, { error: 'busy', message: 'This chat is still answering. Stop it first.' });
+      }
+      try {
+        const body = await readBody(req);
+        const chat = storage.cutChat(user, id, Number(body.at), body.content);
+        chatPictures.dropFrom(user, chat.id, chat.messages.length);
+        chatFailures.delete(`${user}/${chat.id}`);
+        return sendJSON(res, 200, { ...chat, generating: false });
+      } catch (err) {
+        return sendJSON(res, err.statusCode ?? 400, { error: 'cut_failed', message: err.message });
+      }
+    }
+
     if (pathname.startsWith('/api/chat/')) {
       const user = whoIs(req);
       const id = pathname.slice('/api/chat/'.length);
       if (req.method === 'GET') {
         const chat = storage.getChat(user, id);
+        // `generating` and `failed` for a page that lost its stream mid-reply
+        // (13 Nov 2026) — see recoverChatReply in web/app.js.
+        const key = `${user}/${id}`;
         return chat
-          ? sendJSON(res, 200, chat)
+          ? sendJSON(res, 200, {
+            ...chat,
+            generating: chatsGenerating.has(key),
+            ...(chatFailures.has(key) ? { failed: chatFailures.get(key).message } : {}),
+          })
           : sendJSON(res, 404, { error: 'not_found', message: `No conversation ${id}` });
       }
       if (req.method === 'DELETE') {

@@ -789,6 +789,21 @@
              config, rather than offering a button that cannot work. -->
         <button class="chat-search-toggle" id="chat-search" type="button" aria-pressed="false"
                 title="Search the web before answering">Search</button>
+        <!-- The prompt writer tool and its settings (13 Nov 2026, a user's
+             ask). Off, chat writes and edits prompts itself. Saved per
+             account; painted by paintPromptTool in app.js. -->
+        <button class="chat-search-toggle" id="chat-prompt-tool" type="button" aria-pressed="true"
+                title="Chat hands new prompts to each model's own prompt writer. Click to turn off.">Prompt tool</button>
+        <button class="chat-search-toggle chat-prompt-gear" id="chat-prompt-settings-btn" type="button"
+                aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-prompt-settings"
+                title="Prompt settings: detail and format">⚙</button>
+        <div class="chat-prompt-settings" id="chat-prompt-settings" role="dialog" aria-label="Prompt settings" hidden>
+          <h4>Prompt settings</h4>
+          <p class="field-note">Used when chat writes a prompt with a model's own prompt writer. Auto lets chat decide.</p>
+          <!-- Image / Video switch and one row per model, built from the
+               registry by paintPromptSettings in app.js. -->
+          <div id="chat-prompt-models"></div>
+        </div>
         <!-- How full the model's context is (11 Nov 2026). The card opens on
              hover or focus; filled in by paintChatMeter in app.js. -->
         <div class="chat-meter" id="chat-meter" tabindex="0" role="img" aria-label="Context used" hidden>
@@ -798,6 +813,10 @@
           </svg>
           <div class="chat-meter-card"></div>
         </div>
+        <!-- Shown while a reply is being written (14 Nov 2026): ends it
+             where it is; what was said is kept, marked stopped. -->
+        <button class="ghost chat-stop" id="chat-stop" type="button" hidden
+                title="Stop the reply; what it has said so far is kept">Stop</button>
         <button class="primary" id="chat-send" type="submit">Send</button>
       </form>
       <p class="chat-note" id="chat-note"></p>

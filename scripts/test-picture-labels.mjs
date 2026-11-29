@@ -107,7 +107,10 @@ eq('no place picture, no place swap',
   check('keep traits ride on the cast line', lines.includes('keep: tired'), lines);
   check('the place line says others are part of it', lines.includes('anyone else in it is part of the place'), lines);
   check('the first frame has its line', lines.includes('<Picture 5> is the first frame'), lines);
-  check('the writer is told not to describe looks', lines.includes('never describe how anyone or anything looks'), lines);
+  // Since 17 Nov 2026 the header states facts; the writer sees the pictures
+  // and the official guide says how to describe them.
+  check('the cast header says the numbers are the person\'s', lines.includes('these are the subjects and the numbers they see'), lines);
+  check('...and gives no order about looks', !/never describe how|add none, merge none|already written/.test(lines), lines);
 }
 
 // ── after the model wrote ────────────────────────────────────
@@ -246,11 +249,14 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
   ]);
   const written = labelledSegments(model, cast, [{ label: 'Detailed description', body: '[Shot 1] <Subject 1> dances in <Subject 2>.' }], descriptions);
   const [defs, ret] = [written.segments[0].body, written.segments[1].body];
-  check('the look is in the definition, at most two sentences, then the note',
-    defs.includes('<Subject 1> is the character in <Picture 2> and <Picture 4>. A young woman with brown hair in a braided bun. She wears a green cardigan over a white blouse. From <Picture 2>, keep: Reference for her haircut.') && !defs.includes('carries a cup') && !defs.includes('Kept:'), defs);
-  check('a frame is described in its definition', defs.includes('<Picture 1> is the first frame of [Shot 1]. A girl in a winter coat'), defs);
-  check('the frame\'s Kept list is its retention', ret.includes('<Picture 1> ([Shot 1] first frame): fully_preserved — the girl centred in the square, her winter coat and the snow are retained.'), ret);
-  check('a typed note still wins retention', ret.includes('<Subject 1> (appears in [Shot 1]): partially_preserved — from <Picture 2>, keep: Reference for her haircut.'), ret);
+  // No auto description in either segment (16 Nov 2026, a user): what it is, and the note.
+  check('the definition says who, not how they look, then the note',
+    defs.includes('<Subject 1> is the character in <Picture 2> and <Picture 4>. From <Picture 2>, keep: Reference for her haircut.') && !defs.includes('braided bun') && !defs.includes('Kept:'), defs);
+  check('a frame is named, not described', defs.includes('<Picture 1> is the first frame of [Shot 1].') && !defs.includes('winter coat'), defs);
+  check('the frame keeps the stock retention', ret.includes('<Picture 1> ([Shot 1] first frame): fully_preserved — the opening composition, lighting and subject positions are retained.'), ret);
+  // A note on one picture beside a plain one: the whole character, plus the note (15 Nov 2026).
+  check('a noted picture beside a plain one stays fully_preserved, the note said too', ret.includes('<Subject 1> (appears in [Shot 1]): fully_preserved — their face, hair, build and outfit are retained in every shot. From <Picture 2>, keep: Reference for her haircut.'), ret);
+  check('the writer still gets the look', labelledLines(cast, descriptions).join('\n').includes('looks: A young woman with brown hair in a braided bun.'), labelledLines(cast, descriptions).join('\n'));
   check('no Kept line, stock wording', ret.includes('<Subject 2> (appears in [Shot 1]): fully_preserved — its layout, landmarks, light and time of day are retained.'), ret);
   check('retention no longer repeats the look', !ret.includes('As the pictures show'), ret);
   eq('the Kept line is split off', splitDescription('A red door.\n**Kept:** the red door, brass knocker.'), { look: 'A red door.', kept: 'the red door, brass knocker' });
@@ -259,8 +265,8 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
   check('the writer gets each look, without the Kept list',
     handed.includes('looks: A young woman with brown hair in a braided bun. She wears a green cardigan over a white blouse.')
     && handed.includes('<Picture 1> is the first frame: [Shot 1] opens on it exactly · looks: A girl in a winter coat') && !handed.includes('Kept:'), handed);
-  check('...and is told to use it, not to avoid looks', handed.includes('"looks:" is what was seen') && !handed.includes('never describe how'), handed);
-  check('no readings, the old rule stands', labelledLines(cast).join('\n').includes('never describe how anyone or anything looks'));
+  check('...and is told what looks: is', handed.includes('"looks:" is what a reader saw') && !handed.includes('never describe how'), handed);
+  check('no readings, no looks: line explained', !labelledLines(cast).join('\n').includes('"looks:"'));
   eq('no Kept line, no list', splitDescription('A red door. A brass knocker. A step.'), { look: 'A red door. A brass knocker.', kept: '' });
 }
 
@@ -377,16 +383,15 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
   const gOut = labelledSegments({ segments: ['Subject definitions', 'Retention analysis', 'Detailed description'] }, loose,
     [{ label: 'Detailed description', body: '[Shot 1] <Subject 1> and <Subject 2> kiss.' }], groupRead);
   const gDefs = gOut.segments.find((s) => s.label === 'Subject definitions').body;
+  // Where each stands, not how they look (16 Nov 2026).
   check('each character gets their own line, by place',
-    gDefs.includes('<Subject 1> is the character on the left in <Picture 1>. A young woman with wavy teal hair and purple eyes wears a white and gold jacket.')
-    && gDefs.includes('<Subject 2> is the character on the right in <Picture 1>. A young man with short dark brown hair and blue eyes wears a dark blue coat.'), gDefs);
-  check('...and nobody\'s line is said twice', gDefs.split('teal hair').length === 2 && gDefs.split('blue coat').length === 2, gDefs);
-  check('...not the blind "keep their appearance" line', !gDefs.includes('keep their appearance exactly'), gDefs);
-  // Retention names each one's own traits, the guide's shape (a user, 12 Oct 2026).
+    gDefs.includes('<Subject 1> is the character on the left in <Picture 1>; keep their appearance exactly as the picture shows.')
+    && gDefs.includes('<Subject 2> is the character on the right in <Picture 1>; keep their appearance exactly as the picture shows.'), gDefs);
+  check('...and no reading pasted in', !gDefs.includes('teal hair') && !gDefs.includes('blue coat'), gDefs);
   const gRet = gOut.segments.find((s) => s.label === 'Retention analysis').body;
-  check('Retention lists each character\'s own traits',
-    gRet.includes('<Subject 1> (appears in [Shot 1]): fully_preserved — wavy teal hair and purple eyes, a white and gold jacket are retained.')
-    && gRet.includes('<Subject 2> (appears in [Shot 1]): fully_preserved — short dark brown hair and blue eyes, a dark blue coat are retained.'), gRet);
+  check('Retention keeps the stock wording for each',
+    gRet.includes('<Subject 1> (appears in [Shot 1]): fully_preserved — their face, hair, build and outfit as <Picture 1> shows them are retained.')
+    && gRet.includes('<Subject 2> (appears in [Shot 1]): fully_preserved — their face, hair, build and outfit as <Picture 1> shows them are retained.') && !gRet.includes('teal'), gRet);
   // r4's lines on the user's picture, word for word.
   eq('traits from a reader\'s line', traitsOf('A young man with short dark hair and brown eyes wears a white collared shirt, a blue tie, and dark trousers.'),
     'short dark hair and brown eyes, a white collared shirt, a blue tie and dark trousers');
@@ -401,8 +406,9 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
   // A reader that did not number its lines: the reading once, never twice.
   const loose2 = new Map([['<Picture 1> people', 'A woman with teal hair stands beside a man in a blue coat.']]);
   const lDefs = labelledSegments({ segments: ['Subject definitions'] }, loose, [], loose2).segments.find((s) => s.label === 'Subject definitions').body;
-  check('unnumbered, it is said once for both', lDefs.split('teal hair').length === 2
-    && lDefs.includes('<Subject 1> and <Subject 2> are the characters in <Picture 1>.') && lDefs.includes('<Subject 2> is one of the characters in <Picture 1>, described with <Subject 1>.'), lDefs);
+  check('unnumbered, it is said once for both', !lDefs.includes('teal hair')
+    && lDefs.split('are the characters in').length === 2
+    && lDefs.includes('<Subject 1> and <Subject 2> are the characters in <Picture 1>;') && lDefs.includes('<Subject 2> is one of the characters in <Picture 1>, defined with <Subject 1>.'), lDefs);
   eq('numbered lines are found however they are marked', groupLines('**1:** A woman.\nCharacter 2 - A man.\n3) A child.', 3), ['A woman.', 'A man.', 'A child.']);
   eq('...and a missing one means not split', groupLines('1: A woman.', 2), null);
   eq('left to right when picked', labelledCast(labelled([tapped12({ who_axis: 'x' })], 'REF2VA').references).subjects.map((s) => s.placements[0].position), ['left', 'right']);
@@ -797,16 +803,14 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
     [{ label: 'Detailed description', body: '[Shot 1] <Subject 1> and <Subject 2> walk on <Subject 3>.' }], descriptions).segments;
   const defs = segs.find((x) => x.label === 'Subject definitions').body;
   const keep = segs.find((x) => x.label === 'Retention analysis').body;
-  check('Subject definitions carry the card as written', defs.includes('<Subject 1> is the character on the left in <Picture 1>. A young woman with long green hair and green eyes. She wears a red dress.'), defs);
-  check("Retention keeps what the card says, the brief's changes aside", keep.includes('<Subject 1> (appears in [Shot 1]): fully_preserved — long green hair and green eyes, a red dress are retained, except traits the detailed description explicitly changes.'), keep);
-  check('...a read character keeps the plain wording', keep.includes('fully_preserved — black coat are retained.'), keep);
-  check("a carded definition says the description's changes win", defs.includes('She wears a red dress. Reference appearance only: explicit changes in the detailed description override conflicting traits above'), defs);
-  check('...a read one does not', !/Subject 2>[^\n]*Reference appearance only/.test(defs), defs);
-  check("a read character keeps the reader's Kept line", keep.includes('fully_preserved — black coat are retained'), keep);
+  // Cards reach the writer, not the two code-written segments (16 Nov 2026).
+  check('Subject definitions leave the card out', defs.includes('<Subject 1> is the character on the left in <Picture 1>; keep their appearance exactly as the pictures show.') && !defs.includes('red dress') && !defs.includes('black coat'), defs);
+  check('Retention keeps the stock wording, no "except" clause', keep.includes('<Subject 1> (appears in [Shot 1]): fully_preserved — their face, hair, build and outfit are retained in every shot.') && !/except traits|red dress|black coat/.test(keep), keep);
+  check('no instruction in either', !/Reference appearance only|override conflicting|explicitly changes/.test(defs + keep), defs + keep);
   const lines = labelledLines(two, descriptions).join('\n');
   check('the writer is told the card', lines.includes('looks: A young woman with long green hair and green eyes. She wears a red dress.'), lines);
-  check('with a card, the writer is told the brief wins where they differ', lines.includes('Never contradict it, except: where the brief explicitly changes a trait'), lines);
-  check('...without one, the old rule stands', labelledLines(two, new Map([['<Subject 2>', 'A tall man.']])).join('\n').includes('as described. Never contradict it.'));
+  check('with a card, the writer is told the brief wins where they differ', lines.includes('Where a look and the brief differ: where the brief explicitly changes a trait'), lines);
+  check('...without one, nothing about it', !labelledLines(two, new Map([['<Subject 2>', 'A tall man.']])).join('\n').includes('Where a look and the brief differ'));
   // A typed "Use it for" still makes it partial, as before.
   const typed = labelledCast(applyPictureLabels({ mode: 'REF2VA', picture_labels: true, references: [
     { kind: 'image', role: 'subject', picture_kinds: ['character'], who: [1], keep: 'just her haircut', image: 'data:image/png;base64,AA' },
@@ -893,8 +897,8 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
     [{ label: 'Detailed description', body: '[Shot 1] <Subject 1> and <Subject 2> walk.' }], written).segments;
   const defs = segs.find((x) => x.label === 'Subject definitions').body;
   const keep = segs.find((x) => x.label === 'Retention analysis').body;
-  check('the place card is its definition, as written', defs.includes(`${tagOf('place')} is the place in <Picture 1>, where the video happens. A grand, sunlit dining hall with tall arched windows.`), defs);
-  check('the style card is its definition', defs.includes('Soft cel-shaded anime, clean linework.'), defs);
+  check('the place card stays out of its definition', defs.includes(`${tagOf('place')} is the place in <Picture 1>, where the video happens; keep it as the picture shows.`) && !defs.includes('dining hall'), defs);
+  check('the style card stays out too', !defs.includes('Soft cel-shaded anime'), defs);
   check('the pose card is the stance', defs.includes('Standing with arms crossed, head tilted left.') && !defs.includes('blonde'), defs);
   check('place Retention keeps the stock wording', keep.includes(`${tagOf('place')} (appears in [Shot 1]): fully_preserved — its layout, landmarks, light and time of day are retained.`), keep);
   check('style Retention keeps the stock wording', keep.includes('fully_preserved — its rendering is retained throughout.'), keep);
@@ -925,6 +929,53 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
 
   // Fix 3: "and wears".
   eq('traitsOf drops an "and" before wears', traitsOf('A girl with blue eyes, and wears a white dress.'), 'blue eyes, a white dress');
+}
+
+{
+  // 15 Nov 2026, a user: "still no video reference", and "partially
+  // preserved" for a character with a halo noted on her second picture.
+  const refs = applyPictureLabels({ mode: 'REF2VA', picture_labels: true, references: [
+    { kind: 'image', role: 'subject', picture_kinds: ['character'], who: [1], image: 'data:image/png;base64,AA' },
+    { kind: 'image', role: 'subject', picture_kinds: ['character'], who: [1], keep: 'her floating blue halo', image: 'data:image/png;base64,AA' },
+    { kind: 'video', role: 'motion', stream: 'both' },
+    { kind: 'audio', role: 'voice' },
+  ] }).references;
+  const cast = labelledCast(refs);
+  const model = { segments: ['Subject definitions', 'Retention analysis', 'Detailed description'] };
+  const desc = [{ label: 'Detailed description', body: '[Shot 1] <Subject 1> dances.' }];
+  const seg = (out, label) => out.segments.find((x) => x.label === label).body;
+
+  const plain = labelledSegments(model, cast, desc, new Map(), refs);
+  const defs = seg(plain, 'Subject definitions');
+  const ret = seg(plain, 'Retention analysis');
+  check('a halo noted on the second picture keeps her fully_preserved', /<Subject 1> \(appears in \[Shot 1\]\): fully_preserved — [^\n]*From <Picture 2>, keep: her floating blue halo\./.test(ret), ret);
+  check('the video gets a definition', defs.includes('<Video 1> is the camera movement, cut and pacing reference'), defs);
+  check("...and the video's own audio track", defs.includes('<Audio 1> is the synchronized audio track of <Video 1>'), defs);
+  check('the audio file is <Audio 2>', defs.includes('<Audio 2> is the audio reference'), defs);
+  check('video and audio get Retention lines', ret.includes('<Video 1> (cut and pacing structure): fully_preserved') && ret.includes('<Audio 1>: reference') && ret.includes('<Audio 2>: reference'), ret);
+
+  const writer = [
+    { label: 'Subject definitions', body: '<Subject 1> is the woman.\n- <Video 1> is the dance video whose choreography <Subject 1> follows.\n<Audio 2> is the voice-timbre reference for <Subject 1> (S1).' },
+    { label: 'Retention analysis', body: '<Video 1> (choreography): fully_preserved - the dance moves are followed.' },
+    ...desc,
+  ];
+  const mine = labelledSegments(model, cast, writer, new Map(), refs);
+  const d2 = seg(mine, 'Subject definitions');
+  const r2 = seg(mine, 'Retention analysis');
+  check("the writer's own video line wins", d2.includes('<Video 1> is the dance video whose choreography <Subject 1> follows.') && !d2.includes('cut and pacing reference'), d2);
+  check("...its audio line too, the one it skipped written here", d2.includes('<Audio 2> is the voice-timbre reference for <Subject 1> (S1).') && d2.includes('<Audio 1> is the synchronized audio track'), d2);
+  check("...and its retention line", r2.includes('<Video 1> (choreography): fully_preserved - the dance moves are followed.') && !r2.includes('cut and pacing structure'), r2);
+
+  const noRefs = labelledSegments(model, cast, desc, new Map());
+  check('no references, no media lines', !/<Video|<Audio/.test(seg(noRefs, 'Subject definitions')), seg(noRefs, 'Subject definitions'));
+
+  // A leave-out still makes it partial.
+  const dropRefs = applyPictureLabels({ mode: 'REF2VA', picture_labels: true, references: [
+    { kind: 'image', role: 'subject', picture_kinds: ['character'], who: [1], image: 'data:image/png;base64,AA' },
+    { kind: 'image', role: 'subject', picture_kinds: ['character'], who: [1], drop: 'the hat', image: 'data:image/png;base64,AA' },
+  ] }).references;
+  const dr = seg(labelledSegments(model, labelledCast(dropRefs), desc, new Map(), dropRefs), 'Retention analysis');
+  check('a leave-out note is partially_preserved', dr.includes('partially_preserved — from <Picture 2>, leave out: the hat.'), dr);
 }
 
 if (failures.length) {

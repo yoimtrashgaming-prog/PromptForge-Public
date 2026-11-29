@@ -6,8 +6,11 @@ FROM node:22-slim
 
 WORKDIR /app
 
-# Python for scripts/randomizer.py, openssl for self-signed TLS cert generation
-RUN apt-get update && apt-get install -y --no-install-recommends python3 curl openssl \
+# Python for scripts/randomizer.py, openssl for self-signed TLS cert generation.
+# ffmpeg (with ffprobe) for video and audio references (11 Nov 2026): without
+# it a reference clip goes to the model as notes and tags only, and H3 never
+# sees a frame of it. See server/media.mjs.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 curl openssl ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./

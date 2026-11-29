@@ -162,7 +162,9 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
 
       const composeFor = (refs, missing, blocks = []) => {
         const parts = [];
-        if (sharedPrefix) parts.push(sharedPrefix);
+        // A model can opt out (house_rules: false): h3 since 17 Nov 2026, whose
+        // official skill is the whole method and carries the one rule it needs.
+        if (sharedPrefix && model.house_rules !== false) parts.push(sharedPrefix);
 
         for (const rel of refs) {
           const block = refText.get(rel);

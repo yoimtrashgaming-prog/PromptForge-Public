@@ -116,9 +116,10 @@ attempt(
 // A mode block that is not on disk is a mode silently missing its instructions.
 attempt(
   'a mode block pointing at nothing',
+  // h3 has no mode blocks since 17 Nov 2026, so one is added to test the check.
   (s) => s.replace(
-    '"REF2VA": ["prompts/video/h3/modes/ref2va.md"]',
-    '"REF2VA": ["prompts/video/h3/modes/nope.md"]'
+    '    house_rules: false\n',
+    '    house_rules: false\n    mode_blocks:\n      "REF2VA": ["prompts/video/h3/modes/nope.md"]\n'
   ),
   'not found'
 );
@@ -237,8 +238,8 @@ inspect(
 // replaceAll because h3's guides are now listed once per mode: renaming one
 // occurrence would leave the file present in five other modes, which is not
 // the thing being tested.
-const GUIDE = '"prompts/video/h3/references/h3-base-modes.md"';
-const NO_GUIDE = '"prompts/video/h3/references/h3-base-modes-nope.md"';
+const GUIDE = '"prompts/video/h3/skill/references/base-en.txt"';
+const NO_GUIDE = '"prompts/video/h3/skill/references/h3-base-modes-nope.txt"';
 
 inspect(
   'an absent required reference file IS reported missing',
@@ -355,13 +356,23 @@ function composed(label, check) {
 const liveRegistry = loadRegistry(ROOT, { warn: () => {} });
 const readTrimmed = (rel) => readFileSync(path.join(ROOT, rel), 'utf8').trim();
 
-composed('house rules open every model prompt', () => {
+composed('house rules open every model prompt, bar one that opts out', () => {
   const bad = [];
   for (const key of liveRegistry.keys()) {
     const { system, config } = composeSystemPrompt(ROOT, key);
-    if (!system.startsWith(readTrimmed(config.prompts.shared_prefix))) bad.push(key);
+    const opens = system.startsWith(readTrimmed(config.prompts.shared_prefix));
+    if (liveRegistry.get(key).house_rules === false ? opens : !opens) bad.push(key);
   }
-  return bad.length === 0 ? true : `did not open with house rules: ${bad.join(', ')}`;
+  return bad.length === 0 ? true : `house rules wrong way round on: ${bad.join(', ')}`;
+});
+
+// h3 opted out on 17 Nov 2026 (its official skill is the method), but the Age
+// rule is not optional on any model: app.md carries it.
+composed('h3 carries no house rules, and still carries the Age rule', () => {
+  const { system, config } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
+  if (system.includes(readTrimmed(config.prompts.shared_prefix))) return 'the house rules are still composed in';
+  if (!system.includes('Every human you describe is an adult.')) return 'the Age rule is missing';
+  return true;
 });
 
 // Followed only by the model's mode blocks, which exist to have the last word
@@ -387,184 +398,72 @@ composed("the model's own prompt file closes every model prompt, bar its mode bl
     : `something is composed after the model's own file: ${bad.join(', ')}`;
 });
 
-composed('h3 reference material sits between them, never after SKILL.md', () => {
-  const { system, referenceFiles } = composeSystemPrompt(ROOT, 'h3');
-  if (referenceFiles.length === 0) return 'h3 composed with no reference files at all';
-  // Located, not derived from the end — deriving it assumes the very thing
-  // this is checking, and the check then passes under the regression.
-  const skillStartsAt = system.indexOf(readTrimmed('prompts/video/h3/SKILL.md'));
-  if (skillStartsAt === -1) return 'SKILL.md is not in the composed prompt verbatim';
-  for (const rel of referenceFiles) {
-    const at = system.indexOf(`# Reference: ${path.basename(rel)}`);
-    if (at === -1) return `${path.basename(rel)} was not composed in at all`;
-    if (at > skillStartsAt) return `${path.basename(rel)} was composed after SKILL.md`;
-  }
-  return true;
-});
-
-// ── Mode-gated reference files ──────────────────────────────
+// ── h3 on the official skill, 17 Nov 2026 ─────────────────────
 //
-// h3 carried both official guides on every generation until 3 Sep 2026, which
-// is how its prompt reached 12,692 tokens and stopped fitting a 12288 context.
-// Gating them by mode halved that, and sectioning them on 4 Sep halved it
-// again: scripts/section-h3-references.mjs slices the two official documents
-// on their own heading boundaries into a shared core plus one file per mode
-// family, so no mode carries another mode's instructions or worked examples.
-//
-// What must stay true: a gated mode drops only the guide it cannot use, every
-// mode keeps the shared core, and anything unrecognised composes the full
-// prompt rather than a quietly smaller one.
+// Rebuilt the way LTX was on Lightricks' guide. h3 used to compose house
+// rules, a sectioned copy of MiniMax's guides (core plus one slice per mode),
+// its own SKILL.md and a mode block. It now composes MiniMax's skill and the
+// guides whole, unedited, then app.md: what this app hands the writer and how
+// the answer comes back. What must stay true: the official files arrive
+// verbatim, each mode gets the guide the skill names for it, and app.md has
+// the last word.
 
-const BASE_GUIDE = 'h3-base-modes.md';
-const REF_GUIDE = 'h3-ref2va.md';
-const CORE = 'h3-core.md';
+const SKILL = 'prompts/video/h3/skill/SKILL.md';
+const BASE_GUIDE = 'base-en.txt';
+const REF_GUIDE = 'ref-en.txt';
+const APP = 'prompts/video/h3/app.md';
 const carries = (system, name) => system.includes(`# Reference: ${name}`);
 
-composed('a base mode drops the Full-reference guide it cannot use', () => {
+composed('h3: the official skill first, the guides after it, app.md last', () => {
+  const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
+  const skillAt = system.indexOf('# Reference: SKILL.md');
+  const baseAt = system.indexOf(`# Reference: ${BASE_GUIDE}`);
+  const refAt = system.indexOf(`# Reference: ${REF_GUIDE}`);
+  if (skillAt === -1 || baseAt === -1 || refAt === -1) return 'a file is missing from REF2VA';
+  if (!(skillAt < baseAt && baseAt < refAt)) return 'out of order';
+  if (!system.endsWith(readTrimmed(APP))) return 'app.md does not close the prompt';
+  return true;
+});
+
+composed('h3: the official files arrive whole, byte for byte', () => {
+  const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
+  const bad = [SKILL, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]
+    .filter((rel) => !system.includes(readTrimmed(rel)));
+  // The sections the old slicing dropped, by name: 5.4 and 7 of the reference guide.
+  if (!system.includes('### 5.4 Speakers, Audio Sources, and Dialogue')) bad.push('ref 5.4');
+  if (!system.includes('## 7. Complete Example')) bad.push('ref 7');
+  return bad.length === 0 ? true : `not whole: ${bad.join(', ')}`;
+});
+
+composed('h3: a base mode gets the base guide only, REF2VA both', () => {
   const bad = [];
   for (const mode of ['T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
     const { system } = composeSystemPrompt(ROOT, 'h3', mode);
-    if (!carries(system, BASE_GUIDE)) bad.push(`${mode} lost its own guide`);
-    if (carries(system, REF_GUIDE)) bad.push(`${mode} still carries the reference guide`);
+    if (!carries(system, BASE_GUIDE)) bad.push(`${mode} lost the base guide`);
+    if (carries(system, REF_GUIDE)) bad.push(`${mode} carries the reference guide`);
   }
-  return bad.length === 0 ? true : bad.join('; ');
-});
-
-// Base guide section 4 — shots, camera vocabulary, dialogue tokens, the two
-// audio fields — is mode-independent, so it moved out of the base guide and
-// into a file every mode loads. A mode that lost it would still look plausible
-// and would write shots with no camera or timestamp conventions at all.
-composed('every mode carries the shared core, whatever else it drops', () => {
-  const bad = [];
-  for (const mode of ['REF2VA', 'Auto detect', 'T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
-    if (!carries(composeSystemPrompt(ROOT, 'h3', mode).system, CORE)) bad.push(mode);
-  }
-  if (!carries(composeSystemPrompt(ROOT, 'h3').system, CORE)) bad.push('the ungated fallback');
-  return bad.length === 0 ? true : `no shared core in: ${bad.join(', ')}`;
-});
-
-// The sections that came out are meant to STAY out. Each of these three is a
-// measured cost, not a tidy-up: the alignment line is written by the Director
-// itself and duplicating it is a defect, and the worked examples teach the raw
-// field-name format that segment_fields exists to clean up after.
-composed('the dropped sections are really gone from every mode', () => {
-  const bad = [];
-  for (const mode of ['REF2VA', 'Auto detect', 'T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
+  for (const mode of ['REF2VA', 'REF2VA labelled', 'Auto detect']) {
     const { system } = composeSystemPrompt(ROOT, 'h3', mode);
-    // The base guide's four Cases and the reference guide's Complete Example.
-    if (system.includes('## 5. Cases')) bad.push(`${mode}: base guide cases`);
-    if (system.includes('## 7. Complete Example')) bad.push(`${mode}: reference example`);
-    // Section 2.1, the alignment instruction the Director generates itself.
-    if (system.includes('### 2.1 Part One Is the Instruction')) {
-      bad.push(`${mode}: alignment instruction section`);
-    }
+    if (!carries(system, BASE_GUIDE) || !carries(system, REF_GUIDE)) bad.push(`${mode} lacks a guide`);
   }
   return bad.length === 0 ? true : bad.join('; ');
 });
 
-// Base guide section 3, one part per frame mode (6 Oct 2026): each mode
-// carries its own keyframe part and no other, and T2VA none.
-composed('each base mode carries only its own keyframe section', () => {
-  const own = { T2VA: null, I2VA: 'h3-i2va.md', FL2VA: 'h3-fl2va.md', L2VA: 'h3-l2va.md' };
-  const parts = ['h3-i2va.md', 'h3-fl2va.md', 'h3-l2va.md'];
-  const bad = [];
-  for (const [mode, file] of Object.entries(own)) {
-    const { system } = composeSystemPrompt(ROOT, 'h3', mode);
-    for (const p of parts) {
-      if (p === file && !carries(system, p)) bad.push(`${mode} lost ${p}`);
-      if (p !== file && carries(system, p)) bad.push(`${mode} carries ${p}`);
-    }
-  }
-  const ref = composeSystemPrompt(ROOT, 'h3', 'REF2VA').system;
-  if (parts.some((p) => carries(ref, p))) bad.push('REF2VA carries a keyframe section');
-  return bad.length === 0 ? true : bad.join('; ');
-});
-
-// The opening of the reference guide holds its one rule for
-// detailed_description; slicing from "## 1." dropped it until 6 Oct 2026.
-composed('Full reference keeps the guide\'s Description detail rule', () => {
-  const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
-  return system.includes('Make `detailed_description` as detailed and explicit as possible') ? true : 'the Description detail paragraph is missing';
-});
-
-composed('Full reference drops the base guide, and keeps its own', () => {
-  const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
-  if (!carries(system, REF_GUIDE)) return 'the reference guide is missing';
-  if (carries(system, BASE_GUIDE)) return 'the base guide is still composed in';
-  return true;
-});
-
-// Auto detect used to be the live default and the reason both guides loaded
-// on nearly every run. resolveAutoMode() in server/references.mjs now settles
-// it before the prompt store is asked, so nothing should arrive still saying
-// "Auto detect" — but if something bypasses that, the entry must still compose
-// a prompt that WORKS rather than one missing half its instructions.
-composed('Auto detect still composes both guides, as the safety net it now is', () => {
-  const { system } = composeSystemPrompt(ROOT, 'h3', 'Auto detect');
-  if (!carries(system, BASE_GUIDE)) return 'the base guide was dropped';
-  if (!carries(system, REF_GUIDE)) return 'the reference guide was dropped';
-  return true;
-});
-
-// The failure that would be hardest to notice: a mode string the registry does
-// not know composing a prompt with its guides quietly absent. The model would
-// not error, it would just write worse. So the fallback is MORE material, not
-// less — exactly what shipped before gating existed.
-composed('an unknown mode falls back to the full prompt, never a smaller one', () => {
-  const base = composeSystemPrompt(ROOT, 'h3').system;
+// A mode string the registry does not know composes the full prompt, never a
+// quietly smaller one.
+composed('h3: an unknown mode falls back to the full prompt', () => {
   const typo = composeSystemPrompt(ROOT, 'h3', 'T2VAA').system;
-  if (typo !== base) return 'an unrecognised mode composed something other than the base prompt';
-  if (!carries(typo, BASE_GUIDE) || !carries(typo, REF_GUIDE)) {
-    return 'the fallback prompt is missing a guide';
-  }
-  return true;
+  if (typo !== composeSystemPrompt(ROOT, 'h3').system) return 'not the base prompt';
+  return carries(typo, BASE_GUIDE) && carries(typo, REF_GUIDE) ? true : 'the fallback is missing a guide';
 });
 
-// Gating composes a fresh prompt per mode, so the ordering result the section
-// above protects has to hold for every one of them, not just the base.
-// Since 10 Sep 2026 the model's own file is followed by the block for its mode,
-// so "closes with SKILL.md" became "closes with SKILL.md and then its own mode
-// block, nothing else". Byte-for-byte, same reason as before.
-composed('every gated mode opens with house rules and closes with SKILL.md plus its own block', () => {
-  const bad = [];
-  const skill = readTrimmed('prompts/video/h3/SKILL.md');
-  const blocks = liveRegistry.get('h3').mode_blocks ?? {};
-  const SEP = NL + NL + '---' + NL + NL;
-  for (const mode of ['REF2VA', 'Auto detect', 'T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
-    const { system, config } = composeSystemPrompt(ROOT, 'h3', mode);
-    if (!system.startsWith(readTrimmed(config.prompts.shared_prefix))) {
-      bad.push(`${mode} does not open with house rules`);
-    }
-    const tail = [skill, ...(blocks[mode] ?? []).map(readTrimmed)].join(SEP);
-    if (!system.endsWith(tail)) bad.push(`${mode} does not close with SKILL.md and its own mode block`);
-  }
-  return bad.length === 0 ? true : bad.join('; ');
+composed('h3: the labelled REF2VA run asks the writer for all six sections', () => {
+  const got = expectedSegments(liveRegistry.get('h3'), { mode: 'REF2VA labelled' });
+  const want = ['Subject definitions', 'Summary', 'Retention analysis', 'Detailed description', 'Soundscape', 'Music'];
+  const missing = want.filter((l) => !got.includes(l));
+  return missing.length === 0 ? true : `not asked for: ${missing.join(', ')}`;
 });
 
-// ── The mode split, 10 Sep 2026 ─────────────────────────────
-//
-// SKILL.md used to carry REF2VA's reference roles, its three extra sections
-// and a REF2VA-shaped example into every base-mode generation, and told base
-// modes to answer N/A in three segments that do not exist in their format.
-
-const BASE_BLOCK = 'prompts/video/h3/modes/base.md';
-const REF_BLOCK = 'prompts/video/h3/modes/ref2va.md';
-
-composed('a base mode carries the base block and not REF2VA\'s, and REF2VA the reverse', () => {
-  const bad = [];
-  const base = readTrimmed(BASE_BLOCK);
-  const ref = readTrimmed(REF_BLOCK);
-  for (const mode of ['T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
-    const { system } = composeSystemPrompt(ROOT, 'h3', mode);
-    if (!system.includes(base)) bad.push(`${mode} lost the base block`);
-    if (system.includes(ref)) bad.push(`${mode} still carries the REF2VA block`);
-    if (/every reference gets an explicit role/i.test(system)) bad.push(`${mode} still carries the reference-role rule`);
-  }
-  const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
-  if (!system.includes(ref)) bad.push('REF2VA lost its block');
-  if (system.includes(base)) bad.push('REF2VA carries the base block');
-  return bad.length === 0 ? true : bad.join('; ');
-});
 
 composed('h3 asks a base mode for its three fields and REF2VA for all seven', () => {
   const h3 = liveRegistry.get('h3');
@@ -590,7 +489,8 @@ composed('h3 asks a base mode for its three fields and REF2VA for all seven', ()
 // every shot until 10 Sep 2026, and the model copies its examples closely.
 composed('no h3 prompt file teaches a timestamp on [Shot 1] or a time range', () => {
   const bad = [];
-  for (const rel of ['prompts/video/h3/SKILL.md', BASE_BLOCK, REF_BLOCK]) {
+  // What h3 composes since 17 Nov 2026: our app.md and MiniMax's own guides.
+  for (const rel of [APP, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]) {
     const text = readTrimmed(rel);
     if (/\[Shot 1\][^\n\w]{0,3}(At\s+)?\d{2}:\d{2}/.test(text)) bad.push(`${rel}: [Shot 1] has a timestamp`);
     if (/\d{2}:\d{2}\s*[–-]\s*\d{2}:\d{2}/.test(text)) bad.push(`${rel}: a time range`);
@@ -757,6 +657,8 @@ try {
   composed('every model still opens with the house rules', () => {
     const bad = [];
     for (const key of liveRegistry.keys()) {
+      // h3 opts out on purpose (house_rules: false, 17 Nov 2026).
+      if (liveRegistry.get(key).house_rules === false) continue;
       const { system, config } = composeSystemPrompt(ROOT, key);
       if (!system.startsWith(readTrimmed(config.prompts.shared_prefix))) bad.push(key);
     }

@@ -5,7 +5,8 @@
 //
 // No server, no model.
 
-import { promptToolFor, promptToolArgs, promptReply, renderToolFor, renderToolArgs, renderSizeArgs, renderReply, chatLanguageLine } from '../server/chat-prompt-tool.mjs';
+import { promptToolFor, promptToolArgs, promptReply, renderToolFor, renderToolArgs, renderSizeArgs, renderReply, chatLanguageLine, pastedFormat, namedFormats, stepDetail, relativeDetail, detailAskedIn, withForcedModel, chatModesOf, guideToolFor, guideToolModel } from '../server/chat-prompt-tool.mjs';
+import { resolveAutoMode } from '../server/references.mjs';
 import { architectureOf } from '../server/sysmon.mjs';
 
 let passed = 0;
@@ -51,8 +52,9 @@ check('what the chat model said first comes first', promptReply(MODELS[0], [{ la
 // ── render_picture ───────────────────────────────────────────
 const rdef = renderToolFor(MODELS.slice(0, 1));
 check('render_picture is named and offers only the models given', rdef.function.name === 'render_picture' && JSON.stringify(rdef.function.parameters.properties.model.enum) === '["krea2"]');
-check('...says to leave the model out when none was named', /model left out: the app asks/.test(rdef.function.description));
-check('...and never to choose one', /Never choose a model/.test(rdef.function.description) && /Never choose a model/.test(def.function.description));
+check('...says the app asks when the model is left out', /model left out, the app asks/.test(rdef.function.description));
+check('...as a fact, with no order in it (12 Nov 2026)', !/Never|Call it whenever|instead of/.test(rdef.function.description + def.function.description));
+check('write_prompt says the writer rewrites what it is given', /rewritten, not kept/.test(def.function.description));
 check('no renderable models, no tool', renderToolFor([]) === null);
 check('same_prompt is read as a boolean', renderToolArgs({ model: 'krea2', brief: 'x', same_prompt: true }, MODELS).same === true);
 check('...and as the string a backend may send', renderToolArgs('{"model":"krea2","brief":"x","same_prompt":"true"}', MODELS).same === true);
@@ -96,6 +98,60 @@ check('detail is clamped', promptToolArgs({ model: 'krea2', brief: 'x', detail: 
 check('no detail, null', promptToolArgs({ model: 'krea2', brief: 'x' }, MODELS).detail === null);
 check('English adds no language line', chatLanguageLine('en') === '');
 check('French asks for French', /in French/.test(chatLanguageLine('fr')));
+
+// ── the format a pasted prompt is in (12 Nov 2026) ──────────
+const H3FULL = {
+  ...H3,
+  modes: ['REF2VA', 'Auto detect', 'T2VA', 'I2VA', 'FL2VA', 'L2VA'],
+  segments: ['Subject definitions', 'Summary', 'Retention analysis', 'Detailed description', 'Soundscape', 'Music', 'Reasoning'],
+  segments_by_mode: { T2VA: ['Detailed description', 'Soundscape', 'Music', 'Reasoning'], I2VA: ['Detailed description', 'Soundscape', 'Music', 'Reasoning'], 'REF2VA labelled': ['Subject definitions', 'Summary', 'Detailed description', 'Soundscape', 'Music', 'Reasoning'] },
+};
+const BASE = 'Detailed description:\n[Shot 1] x\n\nSoundscape:\nwind\n\nMusic:\npiano';
+check('a base prompt with no picture is T2VA', pastedFormat(H3FULL, BASE, resolveAutoMode) === 'T2VA');
+check('a base prompt with <Picture 1> is I2VA, not REF2VA', pastedFormat(H3FULL, BASE.replace('x', '<Picture 1> opens'), resolveAutoMode) === 'I2VA');
+check('two pictures in a base prompt is FL2VA', pastedFormat(H3FULL, BASE.replace('x', '<Picture 1> to <Picture 2>'), resolveAutoMode) === 'FL2VA');
+check('Subject definitions make it REF2VA', pastedFormat(H3FULL, `Subject definitions:\n<Subject 1>\n\n${BASE}`, resolveAutoMode) === 'REF2VA');
+check('segment markers are read too', pastedFormat(H3FULL, '===SEGMENT: Detailed description===\n<Picture 1> a', resolveAutoMode) === 'I2VA');
+check('no pasted prompt, no format', pastedFormat(H3FULL, 'a woman on a roof', resolveAutoMode) === null);
+check('a model without Auto detect is left alone', pastedFormat(MOSS, 'Enhanced prompt:\nx', resolveAutoMode) === null);
+check('a format the person named is found', JSON.stringify(namedFormats(H3FULL, ['voici mon prompt i2va'])) === '["I2VA"]');
+check('...two named are both returned', namedFormats(H3FULL, ['passe ce I2VA en REF2VA']).length === 2);
+check('...Auto detect never counts as named', namedFormats(H3FULL, ['auto detect']).length === 0);
+// ── detail steps from the last prompt (13 Nov 2026) ─────────
+check('no earlier prompt: the level chat asked for', stepDetail(9, NaN) === 9);
+check('...and nothing asked stays nothing', stepDetail(null, undefined) === null);
+check('nothing asked keeps the last level', stepDetail(null, 7) === 7);
+check('a small change goes through', stepDetail(6, 4) === 6);
+check('"a bit more detailed" from 3 to 10 lands on 5', stepDetail(10, 3) === 5);
+check('"too much" from 10 to 2 lands on 8', stepDetail(2, 10) === 8);
+check('a number the person typed is theirs', stepDetail(10, 3, 'make it detail 10') === 10);
+check('...but not when it is part of another number', stepDetail(1, 7, 'about 10 lines') === 5);
+check('"a bit more detailed" reads as more', detailAskedIn('Can you make it a bit more detailed?') === 1);
+check('"too much, make it shorter" reads as less', detailAskedIn("That's too much, make it shorter.") === -1);
+check('"replace the train" reads as neither', detailAskedIn('Replace the train with a tram.') === 0);
+check('more asked, no number sent: two steps up', relativeDetail(null, 3, 'make it more detailed') === 5);
+check('less asked, chat sent a bigger number: two steps down', relativeDetail(7, 5, 'too long') === 3);
+check('a number chat sent in the asked direction is kept', relativeDetail(9, 5, 'longer please') === 9);
+check('...and then held to two steps', stepDetail(relativeDetail(9, 5, 'longer please'), 5, 'longer please') === 7);
+check('never past 10', relativeDetail(null, 9, 'longer') === 10);
+// ── the model picked in the chat settings (13 Nov 2026) ─────
+check('no model in the call: the picked one', withForcedModel('{"brief":"x"}', MODELS, 'krea2').model === 'krea2');
+check('a model the call names is overridden by the forced one', withForcedModel({ model: MODELS[1].key, brief: 'x' }, MODELS, 'krea2').model === 'krea2');
+check('Auto: a model the call names is kept', withForcedModel({ model: MODELS[1].key, brief: 'x' }, MODELS, '').model === MODELS[1].key);
+check('a model that is none of ours: the picked one', withForcedModel({ model: 'sunset', brief: 'x' }, MODELS, 'krea2').model === 'krea2');
+check('nothing picked: the call as it came', withForcedModel('{"brief":"x"}', MODELS, '') === '{"brief":"x"}');
+check('a picked model that no longer exists is ignored', withForcedModel('{"brief":"x"}', MODELS, 'gone') === '{"brief":"x"}');
+check('...and then the app still asks which model', /^Which model/.test(promptToolArgs(withForcedModel('{"brief":"x"}', MODELS, ''), MODELS).error ?? ''));
+
+// ── formats chat may write (chat_modes, 13 Nov 2026) ────────
+const LTXISH = { key: 'ltxish', name: 'LTX-ish', modes: ['Paragraph', 'Director'], chat_modes: ['Paragraph'] };
+check('chat_modes narrows what chat writes', JSON.stringify(chatModesOf(LTXISH)) === '["Paragraph"]');
+check('no chat_modes: every mode', chatModesOf({ modes: ['A', 'B'] }).length === 2);
+check('a chat_mode the model lacks is ignored', JSON.stringify(chatModesOf({ modes: ['A', 'B'], chat_modes: ['Z'] })) === '["A","B"]');
+check('a model left with one chat format gets no format argument', !promptToolFor([LTXISH]).function.parameters.properties.format);
+
+check('the write_prompt detail says how it steps', /at most 2 steps/.test(def.function.parameters.properties.detail.description));
+
 check('French reply labels', promptReply(MODELS[0], [{ label: 'Enhanced prompt', body: 'p' }], '', 'fr').includes('Prompt Krea2, écrit par'));
 check('French error', /^Pour quel modèle/.test(promptToolArgs({ model: 'nope', brief: 'x' }, MODELS, 'fr').error ?? ''));
 check('French render question', /^Avec quel modèle/.test(renderToolArgs({ model: 'nope', brief: 'x' }, MODELS, 'fr').error ?? ''));
@@ -108,6 +164,18 @@ check('8.6 is Ampere (a 3080 Ti)', architectureOf('8.6') === 'Ampere');
 check('8.9 is Ada Lovelace', architectureOf('8.9') === 'Ada Lovelace');
 check('12.0 is Blackwell', architectureOf('12.0') === 'Blackwell');
 check('nothing known, no name', architectureOf(undefined) === null && architectureOf('[N/A]') === null);
+
+// ── read_guide, 17 Nov 2026 ───────────────────────────────────
+// With the prompt tool off, chat opens a model's guide instead of guessing.
+{
+  const guides = new Map([['MiniMax H3', ['a.md']], ['Illustrious XL', ['b.md']]]);
+  const def = guideToolFor(guides);
+  check('read_guide lists every model with a guide', def?.function.name === 'read_guide' && def.function.parameters.properties.model.enum.join('|') === 'MiniMax H3|Illustrious XL', JSON.stringify(def));
+  check('no guides, no tool', guideToolFor(new Map()) === null);
+  check('a model named exactly', guideToolModel('{"model":"MiniMax H3"}', guides) === 'MiniMax H3');
+  check('a model named loosely', guideToolModel({ model: 'h3' }, guides) === 'MiniMax H3' && guideToolModel({ model: 'illustrious' }, guides) === 'Illustrious XL');
+  check('nothing that matches, null', guideToolModel({ model: 'Sora' }, guides) === null && guideToolModel('not json', guides) === null);
+}
 
 if (failures.length) {
   console.log(`\n${failures.length} FAILED:`);

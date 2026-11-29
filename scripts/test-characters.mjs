@@ -117,6 +117,9 @@ const ROWS = [
   // 2026), at real counts.
   { tag: 'red_fox_(kemono_friends)', category: 4, post_count: 158 },
   { tag: 'encore_(wuthering_waves)', category: 4, post_count: 509 },
+  // A bare tag and its form variant, at real counts (13 Nov 2026).
+  { tag: 'tokisaki_kurumi', category: 4, post_count: 2532 },
+  { tag: 'tokisaki_kurumi_(spirit)', category: 4, post_count: 1668 },
 
   // category 0 — general tags, the counts that decide noun vs name
   { tag: 'tea', category: 0, post_count: 12292 },
@@ -374,6 +377,32 @@ check('and two Rems are still two people',
     { tag: 'rem_(re:zero)', post_count: 12000 },
     { tag: 'rem_(death_note)', post_count: 800 },
   ]).length === 2);
+
+// ── a variant the brief names (13 Nov 2026, a user's report) ──────────────
+
+const KURUMI = [
+  { tag: 'tokisaki_kurumi', post_count: 2532 },
+  { tag: 'tokisaki_kurumi_(spirit)', post_count: 1668 },
+];
+check('a variant named in the brief is kept',
+  collapseVariants(KURUMI, 'tokisaki kurumi in her spirit form')[0].tag === 'tokisaki_kurumi_(spirit)');
+check('...and without the word the plain tag still wins',
+  collapseVariants(KURUMI, 'tokisaki kurumi on a rooftop')[0].tag === 'tokisaki_kurumi');
+check('...whole words only: "spirited" is not "spirit"',
+  collapseVariants(KURUMI, 'a spirited tokisaki kurumi')[0].tag === 'tokisaki_kurumi');
+check('...an inner qualifier picks the outfit, not the series',
+  collapseVariants([
+    { tag: 'zhongli_(archon)_(genshin_impact)', post_count: 300 },
+    { tag: 'zhongli_(genshin_impact)', post_count: 9022 },
+  ], 'zhongli in his archon form, genshin impact')[0].tag === 'zhongli_(archon)_(genshin_impact)');
+check('...naming the series alone picks no outfit',
+  collapseVariants([
+    { tag: 'zhongli_(archon)_(genshin_impact)', post_count: 300 },
+    { tag: 'zhongli_(genshin_impact)', post_count: 9022 },
+  ], 'zhongli from genshin impact')[0].tag === 'zhongli_(genshin_impact)');
+check('a real brief asking for the spirit form resolves the spirit tag',
+  tagsOf(resolve('Tokisaki Kurumi in her spirit form, smiling')).includes('tokisaki_kurumi_(spirit)'),
+  tagsOf(resolve('Tokisaki Kurumi in her spirit form, smiling')).join(', '));
 
 // ── the long tail: obscure characters are reachable ─────────────────
 
@@ -657,6 +686,19 @@ check('nothing at all produces an empty block', characterBlock([], [], true) ===
     isAppearanceModifier('platinum', 'platinum hair, red eyes') === true);
   check('...and the same shape in another colour',
     isAppearanceModifier('jade', '1girl, jade green eyes') === true);
+  // 12 Nov 2026: the joined form resolved silver_(pokemon) and gave a girl
+  // his red hair.
+  check('...and the joined form, silver-haired',
+    isAppearanceModifier('silver', 'a silver-haired girl reading in a library') === true);
+  check('...and silver-haired with nothing else in the field',
+    isAppearanceModifier('silver', 'silver-haired knight resting by a campfire') === true);
+  check('...and the other joined features',
+    ['grey-eyed', 'scarlet-winged', 'ivory-skinned'].every((p) =>
+      isAppearanceModifier(p.split('-')[0], `a ${p} woman, night`) === true));
+  check('...and a colour pair, silver blonde-haired',
+    isAppearanceModifier('silver', 'a silver blonde-haired girl') === true);
+  check('the Pokemon character named as one still is not a modifier',
+    isAppearanceModifier('silver', 'silver from pokemon, red hair') === false);
 
   // The commas are the entire guard. Without them "fern long hair" and
   // "platinum blonde hair" are the same string, and vetoing a real character

@@ -596,6 +596,15 @@ try {
       check('the account exposes a preferences object with keys in it',
         Object.keys(defaults).length > 3, JSON.stringify(Object.keys(defaults)));
 
+      // The chat prompt settings' probes (13 Nov 2026), asked of the running
+      // registry: a model with more than one format, one of its formats that
+      // is not Auto detect, and a creativity preset.
+      const registryNow = (await owner.call('GET', '/api/models')).json ?? {};
+      const withFormats = (registryNow.models ?? [])
+        .find((m) => (m.modes ?? []).filter((x) => x !== 'Auto detect').length > 1);
+      const aFormat = (withFormats?.modes ?? []).find((x) => x !== 'Auto detect');
+      const aPreset = Object.keys(registryNow.defaults?.creativity_presets ?? {})[0];
+
       // A value that differs from the default for each key, so "it saved" is
       // distinguishable from "it was already that".
       const probes = {
@@ -631,6 +640,13 @@ try {
         // the model does not offer is dropped by the validator, which would
         // make this probe silently test nothing.
         omit_segments: { illustrious: ['Reasoning'] },
+        // The chat prompt settings. Off, a forced model, a fixed detail and
+        // creativity, and one model's format, each the non-default arm.
+        chat_prompt_tool: false,
+        chat_prompt_model: withFormats?.key ?? 'illustrious',
+        chat_prompt_detail: 7,
+        chat_prompt_creativity: aPreset ?? 'balanced',
+        chat_prompt_formats: withFormats && aFormat ? { [withFormats.key]: aFormat } : {},
       };
 
       // `username` rides along in the preferences object as identity, not as

@@ -27,6 +27,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const SUITES = [
+  ['reference-hints', 'test-reference-hints.mjs', 'reference choices remain context; user notes and picture numbering survive'],
+  ['reference-hints-message', 'test-reference-hints-message.mjs', 'generation and revision request builders receive context without forced subjects'],
   ['registry', 'test-registry.mjs', 'bad models.yaml fails loudly; prompt composition order'],
   ['segments', 'test-segments.mjs', 'the ===SEGMENT: parser, including the streaming path'],
   ['failures', 'test-failures.mjs', 'the failure table, server side, against a broken backend'],

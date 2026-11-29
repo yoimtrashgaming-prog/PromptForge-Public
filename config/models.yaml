@@ -1558,7 +1558,13 @@ models:
     # score 4/4 times without being asked. Delete the line to let the model
     # decide again.
     music_only_when_asked: true
-    system_prompt: "prompts/video/h3/SKILL.md"
+    # Rebuilt on the official skill, 17 Nov 2026 (as LTX was on Lightricks'
+    # guide). The writer reads MiniMax's skill and its guides whole, then
+    # app.md: what this app hands it and how the answer comes back. No house
+    # rules: their one rule H3 needs, Age, is in app.md. SKILL.md, modes/ and
+    # references/h3-*.md (the sectioned guides) are no longer loaded.
+    system_prompt: "prompts/video/h3/app.md"
+    house_rules: false
     # One file per switchable segment, appended only when it is asked for.
     # The base file above is how this model THINKS; these are what each
     # segment is. See the note on illustrious for the whole argument.
@@ -1579,30 +1585,10 @@ models:
       "I2VA":  ["Detailed description", "Soundscape", "Music", "Reasoning"]
       "FL2VA": ["Detailed description", "Soundscape", "Music", "Reasoning"]
       "L2VA":  ["Detailed description", "Soundscape", "Music", "Reasoning"]
-      # Picture labels, 30 Sep 2026: REF2VA where the person labelled each picture.
-      # Code writes Retention analysis from the shots, and Subject definitions
-      # from the scans plus the model's one acting line per character, so the
-      # model is not asked for Retention at all. A key, not a mode: nothing in
-      # `modes` offers it; server/picture-labels.mjs promptMode() picks it.
-      "REF2VA labelled": ["Subject definitions", "Summary", "Detailed description", "Soundscape", "Music", "Reasoning"]
-    # The part of the prompt that belongs to one mode alone, composed AFTER
-    # SKILL.md so the mode gets the last word. SKILL.md is what holds in every
-    # mode; before this split it carried REF2VA's reference roles, its three
-    # extra sections and a REF2VA-shaped worked example into every base-mode
-    # generation - about 5,000 characters no base mode could use.
-    #
-    # Same fallback rule as reference_files_by_mode: a mode with no entry, or a
-    # request with no mode, composes every block, never none.
-    mode_blocks:
-      "REF2VA": ["prompts/video/h3/modes/ref2va.md"]
-      "REF2VA labelled": ["prompts/video/h3/modes/ref2va-labelled.md"]
-      "Auto detect":
-        - "prompts/video/h3/modes/base.md"
-        - "prompts/video/h3/modes/ref2va.md"
-      "T2VA":  ["prompts/video/h3/modes/base.md"]
-      "I2VA":  ["prompts/video/h3/modes/base.md"]
-      "FL2VA": ["prompts/video/h3/modes/base.md"]
-      "L2VA":  ["prompts/video/h3/modes/base.md"]
+      # Picture labels: REF2VA where the person labelled each picture. A key,
+      # not a mode: server/picture-labels.mjs promptMode() picks it. Since 17 Nov
+      # 2026 the writer writes all six sections, Retention analysis included.
+      "REF2VA labelled": ["Subject definitions", "Summary", "Retention analysis", "Detailed description", "Soundscape", "Music", "Reasoning"]
 
     # h3 is the only model that needs a bigger LLM than llm.model.
     #
@@ -1743,24 +1729,22 @@ models:
     # Nothing is paraphrased — README.md in that directory is right that
     # retyping these from memory is how you emit field names H3 doesn't know.
     # Re-run the script after any `fetch-h3-refs --force`.
+    # Since 17 Nov 2026 the official skill and both guides, whole and unedited:
+    # the skill names them references/base-en.txt and references/ref-en.txt,
+    # which is what they are saved as. The base guide carries the camera,
+    # speaker and sound rules the reference guide points back to, so REF2VA
+    # gets both. Everything above about sectioning describes the old layout.
     reference_files:
-      - "prompts/video/h3/references/h3-core.md"
+      - "prompts/video/h3/skill/SKILL.md"
+      - "prompts/video/h3/skill/references/base-en.txt"
     reference_files_by_mode:
-      "REF2VA": ["prompts/video/h3/references/h3-ref2va.md"]
-      "REF2VA labelled": ["prompts/video/h3/references/h3-ref2va.md"]
-      # Reachable only if something bypasses resolveAutoMode() — see above.
-      "Auto detect":
-        - "prompts/video/h3/references/h3-base-modes.md"
-        - "prompts/video/h3/references/h3-i2va.md"
-        - "prompts/video/h3/references/h3-fl2va.md"
-        - "prompts/video/h3/references/h3-l2va.md"
-        - "prompts/video/h3/references/h3-ref2va.md"
-      # Each frame mode gets only its own part of base guide section 3, and
-      # T2VA, which has no keyframe, none of it (6 Oct 2026).
-      "T2VA":  ["prompts/video/h3/references/h3-base-modes.md"]
-      "I2VA":  ["prompts/video/h3/references/h3-base-modes.md", "prompts/video/h3/references/h3-i2va.md"]
-      "FL2VA": ["prompts/video/h3/references/h3-base-modes.md", "prompts/video/h3/references/h3-fl2va.md"]
-      "L2VA":  ["prompts/video/h3/references/h3-base-modes.md", "prompts/video/h3/references/h3-l2va.md"]
+      "REF2VA": ["prompts/video/h3/skill/references/ref-en.txt"]
+      "REF2VA labelled": ["prompts/video/h3/skill/references/ref-en.txt"]
+      "Auto detect": ["prompts/video/h3/skill/references/ref-en.txt"]
+      "T2VA": []
+      "I2VA": []
+      "FL2VA": []
+      "L2VA": []
     # Loaded after the required ones and absent by default. The README says to
     # write this yourself as house conventions develop, so its absence is the
     # normal state and must not trigger the "worked without the official
@@ -2152,6 +2136,9 @@ models:
     # node, and it is the path `npm run dialect` measures — nothing on the
     # server reads this key, so that suite is unaffected either way.
     default_mode: "Director"
+    # Chat writes LTX as a paragraph only (13 Nov 2026, the owner: "if the
+    # user wants director they can just go to the tab"). The tab keeps both.
+    chat_modes: ["Paragraph"]
     director_max_segments: 8
     director_frame_rates: [24, 25, 30, 50, 60]
     director_default_frame_rate: 24

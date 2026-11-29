@@ -1735,6 +1735,66 @@ button.whoami:hover strong { color: var(--accent); }
 /* The answer being written. Same accent as a busy status dot. */
 .chat-msg.streaming .chat-body { border-color: var(--accent-dim); }
 .chat-msg.failed .chat-body { border-color: var(--accent-rose); }
+/* Stopped by the person (14 Nov 2026): kept, marked in the role line. */
+.chat-stopped-tag { text-transform: none; letter-spacing: 0; font-style: italic; }
+.chat-msg.stopped .chat-body { border-style: dashed; }
+
+/* Messages queued while a reply is written: in the thread, dimmed. */
+.chat-msg.queued { opacity: .6; }
+.chat-msg.queued .chat-body { border-style: dashed; }
+.chat-stop { flex: none; border-color: var(--accent-rose); color: var(--accent-rose); }
+.chat-stop[hidden] { display: none; }
+
+/* Under each message (15 Nov 2026): checks, time, then Copy / Retry / Edit.
+   The icons show on hover, and always where there is no hover (phones). */
+.chat-meta {
+  display: flex; align-items: center; gap: 6px; min-height: 22px;
+  font-size: 11.5px; color: var(--text-muted);
+}
+.chat-meta[hidden] { display: none; }
+.chat-checks { letter-spacing: -0.12em; font-size: 12px; min-width: 1.1em; cursor: default; }
+.chat-checks[data-state="read"] { color: var(--accent-blue); }
+.chat-checks[data-state="failed"] { color: var(--accent-rose); font-weight: 700; letter-spacing: 0; }
+.chat-time { font-variant-numeric: tabular-nums; }
+.chat-acts { display: inline-flex; gap: 2px; opacity: 0; transition: opacity .12s; }
+.chat-msg:hover .chat-acts, .chat-msg:focus-within .chat-acts, .chat-msg.queued .chat-acts { opacity: 1; }
+@media (hover: none) { .chat-acts { opacity: 1; } }
+.chat-act {
+  display: inline-grid; place-items: center; width: 24px; height: 22px; padding: 0;
+  background: none; border: 0; border-radius: 6px; color: var(--text-muted); cursor: pointer;
+}
+.chat-act:hover, .chat-act:focus-visible { background: var(--bg-elevated); color: var(--text-primary); }
+.chat-act svg, .chat-msg-menu svg {
+  width: 14px; height: 14px; fill: none; stroke: currentColor;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Editing a message in place. */
+.chat-edit { display: flex; flex-direction: column; gap: 6px; width: min(640px, 100%); }
+.chat-edit textarea {
+  width: 100%; resize: vertical; padding: 10px 12px; box-sizing: border-box;
+  background: var(--bg-input); color: var(--text-primary);
+  border: 1px solid var(--accent-dim); border-radius: var(--radius);
+  font-family: inherit; font-size: 14px; line-height: 1.5;
+}
+.chat-edit textarea:focus { outline: none; }
+.chat-edit-row { display: flex; align-items: center; gap: 8px; }
+.chat-edit-warn { flex: 1; font-size: 12px; color: var(--accent-amber); }
+
+/* The right-click menu. */
+.chat-msg-menu {
+  position: fixed; z-index: 1000; min-width: 170px; padding: 4px;
+  display: flex; flex-direction: column;
+  background: var(--bg-elevated); border: 1px solid var(--border-light);
+  border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+.chat-msg-menu button {
+  display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+  background: none; border: 0; border-radius: 6px; text-align: left;
+  color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer;
+}
+.chat-msg-menu button:hover:not(:disabled), .chat-msg-menu button:focus-visible { background: var(--accent-glow); }
+.chat-msg-menu button:disabled { color: var(--text-muted); cursor: default; }
 
 .chat-compose {
   display: flex; gap: 8px; align-items: flex-end;
@@ -1905,6 +1965,55 @@ button.whoami:hover strong { color: var(--accent); }
   background: var(--accent-glow); color: var(--accent); border-color: var(--accent-dim);
 }
 .chat-search-toggle[hidden] { display: none; }
+
+/* Prompt tool settings (13 Nov 2026): a small panel above the compose bar,
+   opened from the gear beside the Prompt tool toggle. */
+.chat-compose { position: relative; }
+.chat-prompt-gear { padding: 0 10px; font-size: 15px; }
+.chat-prompt-settings {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
+  width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto;
+  padding: 12px 14px;
+  background: var(--bg-elevated); color: var(--text-primary);
+  border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.chat-prompt-settings[hidden] { display: none; }
+.chat-prompt-settings h4 { margin: 0 0 4px; font-size: 14px; }
+.chat-prompt-settings .field-note { margin: 0 0 10px; }
+.chat-prompt-all {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.chat-prompt-all label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.chat-prompt-all select { width: 100%; }
+.chat-prompt-types { margin-bottom: 10px; }
+.chat-prompt-types button { flex: 1; }
+/* Model | Detail | Format, one row per model. */
+.chat-prompt-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) 170px;
+  align-items: center; gap: 8px;
+  margin-bottom: 6px; font-size: 13px;
+}
+.chat-prompt-head {
+  margin-bottom: 4px; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
+}
+.chat-prompt-name {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+.chat-prompt-name input { margin: 0; flex: none; accent-color: var(--accent); }
+.chat-prompt-ask { margin-bottom: 8px; font-size: 13px; }
+.chat-prompt-settings .chat-prompt-hint { margin: 0 0 8px; }
+.chat-prompt-grid select { width: 100%; min-width: 0; }
+.chat-prompt-only { color: var(--text-muted); font-size: 12px; padding-left: 4px; }
+/* On a phone the bar holds six controls; the text box gets its own row,
+   the way the embedded view already lays it out. */
+@media (max-width: 700px) {
+  .chat-compose { flex-wrap: wrap; }
+  .chat-compose textarea { flex: 1 1 100%; width: 100%; min-height: 64px; }
+}
 
 /* Inline citations: a superscript number that is a real link to the source. */
 .cite {

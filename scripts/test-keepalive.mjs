@@ -212,6 +212,65 @@ const check = (what, ok, detail) => {
   await unread.tick();
   check('llama-swap unreadable falls back to the queue clock', outsideUnloads.includes('unread'));
 
+  // Another client mid-answer on an already-loaded model (20 Nov 2026: three
+  // replies cut off in one night). Held while busy, restarted when it ends,
+  // and capped so a runaway answer cannot keep the card on for ever.
+  let t5 = 0;
+  let busyNow = [];
+  const holdUnloads = [];
+  const holdLog = [];
+  const hold = createIdleOffload({
+    getKeepAlive: () => '10m', isBusy: () => false, snapshot: async () => null,
+    busyModels: async () => busyNow, maxHoldSeconds: 900,
+    unloadAll: async () => { holdUnloads.push(t5); return { ok: true, unloaded: ['m'], failed: [] }; },
+    now: () => t5, log: (s) => holdLog.push(s),
+  });
+  busyNow = ['m'];
+  t5 = 600_000;
+  await hold.tick();
+  check('due but another client is mid-answer: held', holdUnloads.length === 0);
+  check('...and the hold is logged once', holdLog.filter((s) => s.includes('mid-answer - waiting')).length === 1);
+  t5 = 700_000;
+  await hold.tick();
+  check('...still held while it keeps answering', holdUnloads.length === 0 && holdLog.filter((s) => s.includes('waiting')).length === 1);
+  busyNow = [];
+  t5 = 720_000;
+  await hold.tick();
+  check('the answer ends: no unload, the clock restarts', holdUnloads.length === 0 && hold.secondsLeft() === 600);
+  t5 = 1_320_000;
+  await hold.tick();
+  check('...and a full idle stretch later it unloads', holdUnloads.length === 1);
+
+  let t6 = 0;
+  const capUnloads = [];
+  const capLog = [];
+  const capped = createIdleOffload({
+    getKeepAlive: () => '10m', isBusy: () => false, snapshot: async () => null,
+    busyModels: async () => ['m'], maxHoldSeconds: 900,
+    unloadAll: async () => { capUnloads.push(t6); return { ok: true, unloaded: ['m'], failed: [] }; },
+    now: () => t6, log: (s) => capLog.push(s),
+  });
+  t6 = 600_000;
+  await capped.tick();
+  t6 = 600_000 + 899_000;
+  await capped.tick();
+  check('a runaway answer is held up to the cap', capUnloads.length === 0);
+  t6 = 600_000 + 900_000;
+  await capped.tick();
+  check('...and unloaded at the cap, saying so', capUnloads.length === 1 && capLog.some((s) => s.includes('unloading anyway')));
+
+  let t7 = 0;
+  const unreadSlots = [];
+  const blind = createIdleOffload({
+    getKeepAlive: () => '1m', isBusy: () => false, snapshot: async () => null,
+    busyModels: async () => { throw new Error('slots unreadable'); },
+    unloadAll: async () => { unreadSlots.push(t7); return { ok: true, unloaded: [], failed: [] }; },
+    now: () => t7, log: () => {},
+  });
+  t7 = 61_000;
+  await blind.tick();
+  check('slots unreadable never blocks an unload', unreadSlots.length === 1);
+
   // The queue is what restarts the clock, so it has to report both ends of a job.
   let pings = 0;
   const q = createQueue({ onActivity: () => { pings += 1; } });

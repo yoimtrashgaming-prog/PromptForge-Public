@@ -634,6 +634,20 @@ function typedNotes(pairs) {
   return [...new Set(parts)].join('; ');
 }
 
+/**
+ * True when a subject's typed notes make it MiniMax's partially_preserved:
+ * a "leave out" anywhere, or a note on every one of its pictures, so no
+ * picture gives the whole look ("keep: just her haircut" on their only one).
+ * A note on one picture beside a plain one lends that thing on top of a whole
+ * subject, which is fully_preserved (15 Nov 2026).
+ */
+function partOnly(s) {
+  const refs = s.refs ?? [];
+  const typed = (v) => Boolean(String(v ?? '').trim());
+  if (refs.some((r) => typed(r?.drop))) return true;
+  return refs.length > 0 && refs.every((r) => typed(r?.keep));
+}
+
 /** A subject's pictures paired with the reference each came from. */
 function picturesWithRefs(s) {
   return s.refs.map((ref, i) => ({ picture: s.refPictures?.[i], ref })).filter((p) => p.picture);
@@ -1124,8 +1138,8 @@ export function labelledLines(cast, descriptions = new Map()) {
   const lines = [
     '',
     read
-      ? `Cast (fixed). The person labelled every picture, and Subject definitions are already written from those labels. Use exactly these subjects: add none, merge none, split none. "looks:" is what was seen in the pictures: set each shot in that place and light, and keep everyone looking as described. ${carded ? `Never contradict it, except: ${CARD_PRIORITY}` : 'Never contradict it.'}`
-      : 'Cast (fixed). The person labelled every picture, and Subject definitions are already written from those labels. Use exactly these subjects: add none, merge none, split none. The video model sees the pictures itself, so never describe how anyone or anything looks.',
+      ? `Cast. The person labelled every picture themselves, and these are the subjects and the numbers they see. "looks:" is what a reader saw in the pictures.${carded ? ` Where a look and the brief differ: ${CARD_PRIORITY}` : ''}`
+      : 'Cast. The person labelled every picture themselves, and these are the subjects and the numbers they see.',
   ];
   for (const s of cast.subjects) {
     const { keep, drop } = notesOf(s.refs);
@@ -1230,12 +1244,71 @@ export function keepReferenceLook(description = '', brief = '') {
 }
 
 /**
+ * The writer's lines that open with a <Video N> or <Audio N>, by that tag:
+ * the first one for each, list markers taken off.
+ */
+export function mediaLinesOf(body = '') {
+  const out = new Map();
+  for (const raw of String(body ?? '').split('\n')) {
+    const line = raw.trim().replace(/^[-*•]\s*/, '');
+    const m = line.match(/^(<(?:Video|Audio) \d+>)/);
+    if (m && !out.has(m[1])) out.set(m[1], line);
+  }
+  return out;
+}
+
+const VIDEO_USE = {
+  motion: (t) => [`${t} is the camera movement, cut and pacing reference for the target video.`,
+    `${t} (cut and pacing structure): fully_preserved — its camera movement, cuts and pacing are followed.`],
+  keyframe: (t) => [`${t} is the source video, and the target video continues from it.`,
+    `${t} (source video): fully_preserved — its action, look and timing are continued.`],
+  style: (t) => [`${t} is the rendering style reference, applied to the whole video and not its content.`,
+    `${t} (rendering style): fully_preserved — its rendering is retained throughout.`],
+  subject: (t) => [`${t} is a reference video for the people and things it shows, used as the detailed description says.`,
+    `${t} (content source): fully_preserved — what the detailed description takes from ${t} is retained.`],
+};
+
+/**
+ * One definition and one Retention line per <Video N> and <Audio N>, numbered
+ * as formatReferences numbers them, from the role and any typed note.
+ */
+export function mediaEntries(references = []) {
+  const counters = { Picture: 0, Video: 0, Audio: 0 };
+  const out = [];
+  const clean = (v) => String(v ?? '').trim().replace(/[.;,\s]+$/, '');
+  for (const ref of references ?? []) {
+    const labels = labelsFor(ref);
+    let video = null;
+    for (const [i, label] of labels.entries()) {
+      if (!(label in counters)) continue;
+      counters[label] += 1;
+      const tag = `<${label} ${counters[label]}>`;
+      if (label === 'Picture') continue;
+      const notes = i === 0 ? [clean(ref?.keep) && `Keep: ${clean(ref.keep)}.`, clean(ref?.drop) && `Leave out: ${clean(ref.drop)}.`].filter(Boolean).join(' ') : '';
+      let definition;
+      let retention;
+      if (label === 'Video') {
+        video = tag;
+        [definition, retention] = (VIDEO_USE[ref?.role] ?? VIDEO_USE.motion)(tag);
+      } else {
+        definition = video
+          ? `${tag} is the synchronized audio track of ${video}, used for its voice, music and sound.`
+          : `${tag} is the audio reference for the voice, music and sound of the target video.`;
+        retention = `${tag}: reference — the target video follows ${tag}'s voice timbre, delivery and sound without copying the original signal.`;
+      }
+      out.push({ tag, definition: notes ? `${definition} ${notes}` : definition, retention });
+    }
+  }
+  return out;
+}
+
+/**
  * Subject definitions and Retention analysis, written in code, and the
  * segments with those two put in their place.
  *
  * @returns {{ segments: Array<{label, body}>, warnings: string[] }}
  */
-export function labelledSegments(model, cast, segments = [], descriptions = new Map()) {
+export function labelledSegments(model, cast, segments = [], descriptions = new Map(), references = []) {
   const byLabel = new Map(segments.map((s) => [s.label, s]));
   // The official REF2VA guide's shape (6 Oct 2026, a user comparing ours to
   // it): the definition says what the subject looks like, and Retention
@@ -1243,9 +1316,20 @@ export function labelledSegments(model, cast, segments = [], descriptions = new 
   // and neon sign are retained". Until then the look trailed Retention as
   // "As the pictures show:" and the definition carried acting, which the
   // guide never puts there. Both come from the reader's description.
+  //
+  // 16 Nov 2026, a user: the auto description "still there and hasn't been
+  // removed". A card or reading pasted into these two segments ("long, wavy
+  // pink hair and blue eyes is depicted nude, featuring a floating blue halo
+  // ... are retained, except traits the detailed description explicitly
+  // changes") restates, sometimes wrongly, pictures H3 sees itself, and the
+  // kept list cut from card prose read as nonsense. Definitions now say what
+  // each subject is and where it comes from; Retention says what is kept in
+  // the stock words. The writer still gets the look (labelledLines) for the
+  // shots. Only a pose keeps its reading: the stance is what it lends.
   const looks = new Map([...descriptions].map(([tag, entry]) => [tag, readOf(entry, tag)]));
-  const lookOf = (tag) => looks.get(tag)?.look ?? '';
-  const keptOf = (tag) => looks.get(tag)?.kept ?? '';
+  const poseTags = new Set(cast.subjects.filter((s) => s.kind === 'pose').map((s) => s.tag));
+  const lookOf = (tag) => (poseTags.has(tag) ? looks.get(tag)?.look ?? '' : '');
+  const keptOf = (tag) => (poseTags.has(tag) ? looks.get(tag)?.kept ?? '' : '');
   const keeps = keepLines(byLabel.get('Subject definitions')?.body ?? '');
   // The writer's reading of a typed note, when it gave one; the note as typed
   // otherwise. Only where something was typed: the writer never gets to make
@@ -1268,15 +1352,23 @@ export function labelledSegments(model, cast, segments = [], descriptions = new 
     const notes = noteFor(s.tag, typedNotes(picturesWithRefs(s)));
     // "<Subject 1> is the character in <Picture 1>. A young woman with …",
     // then the typed note when there is one.
-    // A card: the video model is told the detailed description's changes win (CARD_PRIORITY).
-    const carded = Boolean(descriptions.get(s.tag)?.written);
+    // No instruction in either segment: until 15 Nov 2026 a carded definition
+    // ended "Reference appearance only: explicit changes … override …", and
+    // until 16 Nov its Retention ended "except traits the detailed
+    // description explicitly changes". A user read both as the prompt talking
+    // to itself. The writer is still told the brief wins (CARD_PRIORITY).
     const define = (head, fallback) => {
       const look = lookOf(s.tag);
-      return [`${head}${look || notes ? '.' : fallback}`, look, notes && `${cap(notes)}.`,
-        carded && 'Reference appearance only: explicit changes in the detailed description override conflicting traits above; all unchanged traits are kept.'].filter(Boolean).join(' ');
+      return [`${head}${look || notes ? '.' : fallback}`, look, notes && `${cap(notes)}.`].filter(Boolean).join(' ');
     };
-    const kept = (stock) => (notes ? `partially_preserved — ${notes}.`
-      : `fully_preserved — ${keptOf(s.tag) ? `${keptOf(s.tag)} are retained${carded ? ', except traits the detailed description explicitly changes' : ''}.` : stock}`);
+    // Partial only when a note takes something away, or every picture of
+    // theirs carries a note so none gives the whole look (partOnly). A noted
+    // halo on a second picture beside a plain first one is the whole
+    // character plus their halo: fully_preserved, with the note said too (a
+    // user, 15 Nov 2026: "I want my character to be fully preserved").
+    const partial = Boolean(notes) && partOnly(s);
+    const kept = (stock) => (partial ? `partially_preserved — ${notes}.`
+      : `fully_preserved — ${keptOf(s.tag) ? `${keptOf(s.tag)} are retained.` : stock}${notes ? ` ${cap(notes)}.` : ''}`);
     // No reading of their own, but a group reading of a picture they share
     // with others nobody placed: the whole picture, said as that.
     const group = s.kind === 'character' && !lookOf(s.tag) ? groupOf(cast, s) : null;
@@ -1284,12 +1376,12 @@ export function labelledSegments(model, cast, segments = [], descriptions = new 
     if (s.kind === 'character' && groupRead) {
       const share = groupShare(group, s, groupRead);
       const others = joinAnd(group.members.filter((m) => m !== s).map((m) => m.tag));
+      // Where they stand, not how they look (16 Nov 2026, see lookOf above).
       const head = !share.whole
-        // Their own line: "<Subject 1> is the character on the left in <Picture 1>. A young woman with ..."
-        ? `${s.tag} is the character ${share.where} in <Picture ${group.picture}>. ${share.look}`
-        : share.look
-          ? `${s.tag} and ${others} are the characters in <Picture ${group.picture}>. <Picture ${group.picture}> shows them: ${share.look}`
-          : `${s.tag} is one of the characters in <Picture ${group.picture}>, described with ${group.members[0].tag}.`;
+        ? `${s.tag} is the character ${share.where} in <Picture ${group.picture}>; keep their appearance exactly as the picture shows.`
+        : s === group.members[0]
+          ? `${s.tag} and ${others} are the characters in <Picture ${group.picture}>; keep their appearance exactly as the picture shows.`
+          : `${s.tag} is one of the characters in <Picture ${group.picture}>, defined with ${group.members[0].tag}.`;
       definitions.push([head, notes && `${cap(notes)}.`].filter(Boolean).join(' '));
       // Where they appear: shots naming them, and shots naming no subject at
       // all - "their faces" in a kiss is both of them. Counting tags alone put
@@ -1299,10 +1391,8 @@ export function labelledSegments(model, cast, segments = [], descriptions = new 
       // The guide's shape: name what is kept, as the per-character readings
       // always did - "fully_preserved — short dark hair, brown eyes, white
       // collared shirt and blue tie are retained" - from their own line.
-      const traits = !share.whole ? traitsOf(share.look) : '';
-      retention.push(`${s.tag} (appears in ${where}): ${notes ? `partially_preserved — ${notes}.`
-        : traits ? `fully_preserved — ${traits} are retained.`
-          : `fully_preserved — their face, hair, build and outfit as <Picture ${group.picture}> shows them are retained.`}`);
+      retention.push(`${s.tag} (appears in ${where}): ${partial ? `partially_preserved — ${notes}.`
+        : `fully_preserved — their face, hair, build and outfit as <Picture ${group.picture}> shows them are retained.${notes ? ` ${cap(notes)}.` : ''}`}`);
       if (allShots.length && !cited.length) {
         warnings.push(`${s.name} (${s.tag}) is never named in a shot. Check Detailed description, or say in the brief what ${s.name} does.`);
       }
@@ -1358,6 +1448,18 @@ export function labelledSegments(model, cast, segments = [], descriptions = new 
     definitions.push([`${tag} is the ${f.which} frame of ${shot}.`, look, notes && `${cap(notes)}.`].filter(Boolean).join(' '));
     retention.push(`${tag} (${shot} ${f.which} frame): ${notes ? `partially_preserved — ${notes}.`
       : `fully_preserved — ${keptOf(tag) ? `${keptOf(tag)} are retained.` : `the ${f.which === 'first' ? 'opening' : 'closing'} composition, lighting and subject positions are retained.`}`}`);
+  }
+  // Video and audio references. These two segments were written from the
+  // pictures alone, so a <Video N> or <Audio N> the writer defined was thrown
+  // away with its own segments and H3 never heard of the clip (a user, 15 Nov
+  // 2026: "still no video reference"; chat, which writes them itself, kept
+  // it). The writer's own line wins, since it read the brief; one written
+  // here from the clip's role stands in when it gave none.
+  const mediaDefs = mediaLinesOf(byLabel.get('Subject definitions')?.body);
+  const mediaRet = mediaLinesOf(byLabel.get('Retention analysis')?.body);
+  for (const m of mediaEntries(references)) {
+    definitions.push(mediaDefs.get(m.tag) ?? m.definition);
+    retention.push(mediaRet.get(m.tag) ?? m.retention);
   }
 
   const written = {

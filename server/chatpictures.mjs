@@ -57,3 +57,16 @@ export function forChat(user, chatId) {
 export function drop(user, chatId) {
   held.delete(`${user}\0${chatId}`);
 }
+
+/**
+ * Forget the pictures of message `from` onward, when the chat is cut there
+ * (an Edit or a Retry, 15 Nov 2026): a later message will take that index,
+ * and must not inherit a picture it was never sent with.
+ */
+export function dropFrom(user, chatId, from) {
+  const entry = held.get(`${user}\0${chatId}`);
+  if (!entry) return;
+  for (const index of [...entry.byIndex.keys()]) {
+    if (index >= from) entry.byIndex.delete(index);
+  }
+}
