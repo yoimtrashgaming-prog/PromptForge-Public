@@ -1047,6 +1047,68 @@ models:
 
 
 
+  # Pony Diffusion V6 XL. The same booru tags as Illustrious, but a different
+  # quality system (the score ladder), a source tag, long-form rating tags and
+  # weaker character knowledge, so it is its own writer and not an Illustrious
+  # preset. The model file is prompts/image/pony.md split the way Illustrious
+  # is: how Pony thinks in pony-min.md, and what each segment is in
+  # segments/pony-*.md, appended only when that segment is asked for.
+  pony:
+    name: "Pony"
+    label: "Pony XL"
+    type: "image"
+    template: "booru"
+    badge: "booru"
+    format_label: "Booru tags · score ladder"
+    gen_button: "Generate prompt"
+    system_prompt: "prompts/image/pony-min.md"
+    segment_blocks:
+      "Positive prompt": "prompts/image/segments/pony-positive.md"
+      "Negative prompt": "prompts/image/segments/pony-negative.md"
+      "Reasoning": "prompts/image/segments/pony-reasoning.md"
+    thinking: false
+    segments: ["Positive prompt", "Negative prompt", "Reasoning"]
+    meta_segments: ["Reasoning"]
+    # Spaces in general tags; the score, source and rating tags stay underscored.
+    tag_style: "space"
+    tools: true
+    # Pony is more sensitive to high weights than Illustrious (pony.md: 1.4 is
+    # the ceiling for normal use).
+    weight_range: { min: 0.5, max: 1.5, step: 0.05, default: 1.0 }
+    # The score ladder, from pony.md. Positive rungs carry the `_up` suffix
+    # below score_9; the matching low scores go in the negative defaults.
+    quality_presets:
+      standard_ladder: ["score_9", "score_8_up", "score_7_up"]
+      extended_ladder: ["score_9", "score_8_up", "score_7_up", "score_6_up", "score_5_up", "score_4_up"]
+      none:            []
+    default_quality_preset: "none"
+    # Same styles as Illustrious: Pony reads the same booru vocabulary.
+    styles:
+      "Painterly":          ["painterly", "faux traditional media"]
+      "Anime":              ["anime coloring"]
+      "Cel shaded":         ["anime coloring", "flat color", "outline"]
+      "Flat color":         ["flat color", "limited palette"]
+      "Lineless":           ["no lineart", "painterly"]
+      "Soft painting":      ["painterly", "pastel colors"]
+      "Watercolor":         ["watercolor (medium)", "traditional media"]
+      "Gouache":            ["gouache (medium)", "traditional media"]
+      "Sketch":             ["sketch", "unfinished", "graphite (medium)"]
+      "Ink lineart":        ["lineart", "monochrome"]
+      "Manga":              ["monochrome", "greyscale", "screentones", "halftone", "comic"]
+      "Chibi":              ["chibi"]
+      "Pixel art":          ["pixel art"]
+      "90s anime":          ["1990s (style)", "retro artstyle", "anime screenshot"]
+      "Concept art":        ["concept art", "key visual"]
+      "Cinematic lighting": ["backlighting", "light rays", "lens flare", "depth of field"]
+      "Semi-realistic":     ["realistic", "depth of field"]
+      "Realistic":          ["realistic", "photorealistic"]
+      "None":               []
+    default_style: "None"
+    # The score floor (score_6, score_5, score_4) first: pony.md calls dropping
+    # it the most damaging thing a Pony prompt can do, and server/negative.mjs
+    # puts these defaults back when the model leaves them out.
+    negative_defaults: "score_6, score_5, score_4, worst quality, low quality, normal quality, lowres, bad anatomy, bad hands, extra fingers, fewer fingers, blurry, watermark, text, signature"
+
   anima:
     name: "Anima"
     label: "Anima"
