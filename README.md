@@ -1,10 +1,10 @@
 # PromptForge
 
-AI-powered prompt engineering tool for image and video generation models (Illustrious XL, Anima, Krea2, MOSS-Image, MiniMax H3, Wan 2.2, LTX 2.3). Uses a local LLM backend to transform short briefs into model-specific optimized prompts.
+AI-powered prompt engineering tool for image and video generation models (Illustrious XL, Pony XL, Anima, Krea2, MOSS-Image, MiniMax H3, Wan 2.2, LTX 2.3). Uses a local LLM backend to transform short briefs into model-specific optimized prompts.
 
 ## Features
 
-- **One dialect per model**: Booru tags (Illustrious), hybrid tags + natural language (Anima), prose (Krea2), natural language, hybrid or a layout JSON (MOSS-Image, with its own Layout Studio), and the structured video formats of MiniMax H3, Wan 2.2 and LTX 2.3. Each model has its own controls and its own system prompt
+- **One dialect per model**: Booru tags (Illustrious, Pony XL with its score ladder), hybrid tags + natural language (Anima), prose (Krea2), natural language, hybrid or a layout JSON (MOSS-Image, with its own Layout Studio), and the structured video formats of MiniMax H3, Wan 2.2 and LTX 2.3. Each model has its own controls and its own system prompt
 - **Detail and lighting controls**: say how long and detailed the prompt should be, from a bare line to an exhaustive description, and on the image models, brightness and where the light comes from
 - **Brief variables**: type `$` in an image brief to pick from lists — `$hair_color`, `$outfit` and more — filled at random each time you generate; `{rain|snow|fog}` picks one of your own
 - **Characters from the brief**: name a character and their canon look (hair, eyes, outfit) is looked up and written in, so the image model gets it right
