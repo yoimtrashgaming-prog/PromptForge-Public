@@ -900,29 +900,40 @@ export function createLLM(config, { onUsage } = {}) {
       const running = (data.running ?? []).filter((m) => m?.model);
       if (!running.length) return [];
 
-      // Card memory, from llama-swap's own nvidia-smi poll. Best-effort: a
-      // build without the metrics endpoint still gets model names.
-      let cardUsed = null;
+      // Card memory, from llama-swap's own nvidia-smi poll, per card id.
+      // Best-effort: a build without the metrics endpoint still gets names.
+      const usedById = new Map();
       try {
         const mres = await fetch(`${root}/metrics`, { signal: AbortSignal.timeout(3000) });
         if (mres.ok) {
           const body = await mres.text();
-          const hit = /^llamaswap_gpu_memory_used_bytes\{[^}]*\}\s+([0-9.e+]+)$/m.exec(body);
-          if (hit) {
-            const n = Number(hit[1]);
-            if (Number.isFinite(n) && n > 0) cardUsed = n;
+          for (const hit of body.matchAll(/^llamaswap_gpu_memory_used_bytes\{([^}]*)\}\s+([0-9.e+]+)$/gm)) {
+            const id = /(?:^|,)id="(\d+)"/.exec(hit[1])?.[1] ?? '0';
+            const n = Number(hit[2]);
+            if (Number.isFinite(n) && n > 0 && !usedById.has(id)) usedById.set(id, n);
           }
         }
       } catch {
         /* metrics are a bonus; the model names are the point */
       }
 
-      return running.map((m) => ({
-        model: m.model,
-        size_bytes: modelFileBytes(m.cmd),
-        expires_in_seconds: null,
-        vram_bytes: running.length === 1 ? cardUsed : null,
-      }));
+      // With the card router in front (29 Nov 2026) each running model says
+      // which card it is on ("gpu0", "gpu1", "both"); plain llama-swap does not.
+      const cardIndex = (card) => /^gpu(\d+)$/.exec(String(card ?? ''))?.[1] ?? null;
+      return running.map((m) => {
+        const idx = cardIndex(m.card);
+        const alone = idx != null
+          ? running.filter((o) => cardIndex(o.card) === idx).length === 1
+          : running.length === 1;
+        const used = idx != null ? usedById.get(idx) : usedById.values().next().value;
+        return {
+          model: m.model,
+          card: m.card ?? null,
+          size_bytes: modelFileBytes(m.cmd),
+          expires_in_seconds: null,
+          vram_bytes: alone ? (used ?? null) : null,
+        };
+      });
     } catch {
       return null;
     }

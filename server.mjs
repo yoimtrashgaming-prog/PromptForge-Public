@@ -122,6 +122,7 @@ import { createStorage, safeUsername } from './server/storage.mjs';
 import { createSharedImages } from './server/sharedimages.mjs';
 import { editSettings, editPresets, editSystemPrompt, editUserText, cleanEditPrompt, fillEditWorkflow, fromDataUrl, editWorkflowFiles, editFileChoices, EDIT_SEGMENT } from './server/imageedit.mjs';
 import { freeOtherComfyUIs, explainLoadFailure, describeHolder } from './server/gpu-holders.mjs';
+import { createModelUpload, UPLOAD_FOLDERS } from './server/modelupload.mjs';
 import { createComfy,mapWorkflow, workflowDefaults, validateSettings, fillWorkflow, composePositive, loraMatches, MAX_LORAS, RESOLUTION_TIERS, sizeFor, nativeSizeFor } from './server/comfyui.mjs';
 import { createRenderModels } from './server/rendermodels.mjs';
 import { createUserRender } from './server/userrender.mjs';
@@ -511,6 +512,19 @@ let idleOffload = null;
 // again (handleAdminComfySetup), so the first connect needs no restart.
 let comfy = createComfy(config, { rootDir: ROOT, dataDir: config.paths?.data ?? 'data' });
 
+// Songs (YuE2) on a ComfyUI of their own (owner, 11 Dec 2026: songs render
+// on the V100s, pictures stay on the 3080 Ti). `comfyui_audio` is laid over
+// `comfyui`, so it only names what differs: its port, its card, a longer
+// timeout. Both write renders to the same folder, so one readRender serves
+// both. Unset, songs go to the picture ComfyUI.
+const comfyAudio = config.comfyui_audio && config.comfyui?.enabled === true
+  ? createComfy(
+      { ...config, comfyui: { ...config.comfyui, ...config.comfyui_audio } },
+      { rootDir: ROOT, dataDir: config.paths?.data ?? 'data' }
+    )
+  : null;
+const songComfy = () => comfyAudio ?? comfy;
+
 /** The configured ComfyUI's port: comfy.freeIfIdle answers for that one, freeOtherComfyUIs for the rest. */
 const comfyPort = () => {
   try {
@@ -523,7 +537,9 @@ const comfyPort = () => {
 
 /** Free every idle ComfyUI holding the card before an LLM loads, and log what it did. */
 async function freeComfyUIsForLoad(why) {
-  if (comfy.enabled && (await comfy.freeIfIdle())) console.log(`[${why}] freed ComfyUI's models for an LLM load`);
+  // ComfyUI on a card of its own (comfyui.gpu) is not in an LLM's way, and
+  // freeing it would only make the next render load cold.
+  if (comfy.enabled && !comfy.ownCard && (await comfy.freeIfIdle())) console.log(`[${why}] freed ComfyUI's models for an LLM load`);
   const other = await freeOtherComfyUIs({ exceptPort: comfyPort() }).catch(() => ({ freed: [], busy: [] }));
   for (const h of other.freed) console.log(`[${why}] freed ${describeHolder(h)} for an LLM load`);
   for (const h of other.busy) console.log(`[${why}] ${describeHolder(h)} is busy; left alone`);
@@ -1249,6 +1265,8 @@ class ControlError extends Error {
  */
 async function characterCanon(model, brief, controls = {}) {
   if (config.characters?.enabled === false) return '';
+  // A song about a character needs no description of how she looks.
+  if (model.type === 'audio') return '';
   // The person picked traits by hand; theirs win and a second opinion in the
   // same prompt would only argue with them.
   if (Array.isArray(controls.tags) && controls.tags.length) return '';
@@ -2231,37 +2249,99 @@ function renderTextsFrom(model, segments = []) {
 }
 
 /**
- * Settings for a render chat asked for: the model's starter workflow at its
- * first preset, a fresh seed, no LoRAs. Chat has no pop-out to pick from, so
- * it takes the defaults the Render button opens on — except the size, when
- * the person named one, which follows the pop-out's own rules: an aspect
- * alone is the workflow's pixel count reshaped, a resolution is the short
- * side, and a resolution alone keeps the workflow's shape.
+ * Settings for a render chat asked for (30 Nov 2026: the Render settings the
+ * person picked). `saved` is what the page holds for this model — the same
+ * settings the Render pop-out keeps, set from the Prompt tab or from chat's
+ * own Render button: workflow, model file, sampler settings, LoRAs, size and
+ * seed mode. Before this, chat always drew the starter at its first preset
+ * with no LoRAs, so Krea2 was always Turbo whatever had been picked.
+ *
+ * Without saved settings (a model never set up in the pop-out): the starter
+ * at its first preset with that file's own catalogue settings, as the pop-out
+ * opens. A saved choice the server no longer offers (a file the owner
+ * removed, a deleted LoRA, a workflow not approved) falls back to the
+ * default quietly, as the pop-out does, so a stale pick never stops a render.
+ *
+ * Size: one named in chat wins, by the pop-out's own rules (an aspect alone
+ * is the workflow's pixel count reshaped, a resolution is the short side, a
+ * resolution alone keeps the workflow's shape); else the saved aspect and
+ * resolution; else the workflow's size.
+ *
+ * @returns { settings, workflow } or { error }.
  */
-function chatRenderSettings(model, ask = {}) {
-  const setup = renderSetup(model);
+function chatRenderSettings(model, ask = {}, saved = null, user = null) {
+  const pref = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  let workflow = typeof pref.workflow === 'string' && pref.workflow ? pref.workflow : null;
+  let setup = renderSetup(model, { user, workflowId: workflow });
+  // Your own workflow, deleted or not yet approved: the starter instead.
+  if (workflow && (setup.error || !setup.ownWorkflow?.approved)) {
+    workflow = null;
+    setup = renderSetup(model);
+  }
   if (setup.error) return { error: setup.error };
-  const p = setup.presets[0] ?? {};
   const d = setup.defaults;
+  const has = (k) => pref[k] !== undefined && pref[k] !== null && pref[k] !== '';
+  const SAMPLING = ['steps', 'cfg', 'sampler', 'scheduler'];
+
+  // The base: the workflow's own values, then (starter only) the model's
+  // first preset over its file's own settings, as the pop-out opens.
+  const base = { steps: d.steps, cfg: d.cfg, sampler: d.sampler, scheduler: d.scheduler, model_file: d.model_file };
+  if (!workflow && setup.presets[0]) {
+    const p = setup.presets[0];
+    if (p.model_file) Object.assign(base, setOnly(setup.filePresets[p.model_file], SAMPLING));
+    Object.assign(base, setOnly(p, [...SAMPLING, 'model_file']));
+  }
+  const file = has('model_file') && setup.modelFiles.includes(pref.model_file) ? pref.model_file : base.model_file;
+  // A picked file with no saved numbers gets that file's own settings.
+  if (file !== base.model_file) Object.assign(base, setOnly(setup.filePresets[file], SAMPLING));
+  const samplers = comfy.lists?.samplers ?? [];
+  const schedulers = comfy.lists?.schedulers ?? [];
+  const num = (k, lo, hi) => {
+    const n = Number(pref[k]);
+    return has(k) && Number.isFinite(n) && n >= lo && n <= hi ? n : base[k];
+  };
+
   const { aspect, tier } = renderSizeArgs(ask, RESOLUTION_TIERS);
-  const shape = aspect ?? `${d.width}:${d.height}`;
-  const size = (tier ? sizeFor(shape, tier) : aspect ? nativeSizeFor(aspect, d.width, d.height) : null)
-    ?? { width: d.width, height: d.height };
+  let size = null;
+  if (aspect || tier) {
+    size = tier ? sizeFor(aspect ?? `${d.width}:${d.height}`, tier) : nativeSizeFor(aspect, d.width, d.height);
+  } else if (has('aspect') && /^\d+:\d+$/.test(String(pref.aspect))) {
+    const t = Number(pref.tier);
+    size = RESOLUTION_TIERS.includes(t) ? sizeFor(pref.aspect, t) : nativeSizeFor(pref.aspect, d.width, d.height);
+  }
+  size ??= { width: d.width, height: d.height };
+
+  const loraFiles = new Set(setup.loras.map((l) => l.file));
+  const loras = (Array.isArray(pref.loras) ? pref.loras : [])
+    .filter((l) => l && l.on !== false && loraFiles.has(l.file))
+    .slice(0, MAX_LORAS)
+    .map((l) => {
+      const s = Number(l.strength);
+      return { file: l.file, strength: Number.isFinite(s) ? Math.min(2, Math.max(-1, s)) : 1 };
+    });
+  const fixed = Number(pref.seed);
+  const seed = pref.seed_mode === 'fixed' && Number.isInteger(fixed) && fixed >= 0 ? fixed : Math.floor(Math.random() * 2 ** 32);
   return {
+    workflow,
     settings: {
-      steps: p.steps ?? d.steps,
-      cfg: p.cfg ?? d.cfg,
-      sampler: p.sampler ?? d.sampler,
-      scheduler: p.scheduler ?? d.scheduler,
-      model_file: p.model_file ?? d.model_file,
-      text_encoder: d.text_encoder,
-      vae: d.vae,
+      steps: Math.round(num('steps', 1, comfy.caps?.max_steps ?? 200)),
+      cfg: num('cfg', 0, 30),
+      sampler: has('sampler') && (!samplers.length || samplers.includes(pref.sampler)) ? pref.sampler : base.sampler,
+      scheduler: has('scheduler') && (!schedulers.length || schedulers.includes(pref.scheduler)) ? pref.scheduler : base.scheduler,
+      model_file: file,
+      text_encoder: has('text_encoder') && setup.textEncoders.includes(pref.text_encoder) ? pref.text_encoder : d.text_encoder,
+      vae: has('vae') && setup.vaes.includes(pref.vae) ? pref.vae : d.vae,
       width: size.width,
       height: size.height,
-      seed: Math.floor(Math.random() * 2 ** 32),
-      loras: [],
+      seed,
+      loras,
     },
   };
+}
+
+/** The listed keys of `obj` that are set. */
+function setOnly(obj, keys) {
+  return Object.fromEntries(keys.filter((k) => obj?.[k] !== undefined && obj[k] !== null).map((k) => [k, obj[k]]));
 }
 
 /**
@@ -3126,10 +3206,23 @@ function renderSetup(model, { user = null, workflowId = null } = {}) {
  *   DELETE /api/admin/render/files      { file }
  *   PUT    /api/admin/render/loras      { file, models?, triggers? }
  *   PUT    /api/admin/render/approve    { user, id, approve }  (refuse deletes it)
+ *   PUT    /api/admin/render/upload?folder&name&offset&total&modified   raw bytes, one chunk
+ *   DELETE /api/admin/render/upload     { folder, name }  (throws away a part upload)
  */
 async function handleAdminRender(req, res, pathname) {
   if (!comfy.enabled) {
     return sendJSON(res, 404, { error: 'render_disabled', message: 'Rendering is not set up on this server.' });
+  }
+  // Model files from the owner's PC, in chunks (server/modelupload.mjs).
+  // Before readBody: a chunk is raw bytes, not JSON.
+  if (pathname === '/api/admin/render/upload' && req.method === 'PUT') {
+    const q = Object.fromEntries(new URL(req.url, 'http://local').searchParams);
+    try {
+      return sendJSON(res, 200, await createModelUpload(comfy.dir).receive(req, q));
+    } catch (err) {
+      req.resume();
+      return sendJSON(res, err.statusCode ?? 500, { error: err.code ?? 'upload_failed', message: err.message, ...(err.extra ?? {}) });
+    }
   }
   // Models that can render, and the folder their workflow's loader reads.
   // A function, because after a write the setups must be read again.
@@ -3178,6 +3271,11 @@ async function handleAdminRender(req, res, pathname) {
       // Uploads waiting for the owner, with the node types they use — the
       // thing to look at before saying yes.
       pending: userRender.pending().map(({ user, id, name, models, node_types, created_at }) => ({ user, id, name, models, node_types, created_at })),
+      // Uploads from the owner's PC: where files can go, room left, and any
+      // that stopped part way. Null when this server cannot see the folders.
+      uploads: comfy.dir
+        ? { folders: UPLOAD_FOLDERS, free_gb: createModelUpload(comfy.dir).freeGb(), partial: createModelUpload(comfy.dir).list() }
+        : null,
     });
   };
 
@@ -3193,6 +3291,10 @@ async function handleAdminRender(req, res, pathname) {
     }
     if (pathname === '/api/admin/render/files' && req.method === 'DELETE') {
       renderModels.removeFile(String(body.file ?? ''));
+      return reply();
+    }
+    if (pathname === '/api/admin/render/upload' && req.method === 'DELETE') {
+      createModelUpload(comfy.dir).cancel(String(body.folder ?? ''), body.name);
       return reply();
     }
     if (pathname === '/api/admin/render/loras' && req.method === 'PUT') {
@@ -3224,12 +3326,154 @@ async function handleRender(req, res, pathname, url) {
   // The picture. Only to whoever made it — prompts are unsaved on purpose,
   // and a picture carries its prompt in the PNG. Before the grant check: it
   // is your own picture, and an <img> cannot send anything but the cookie.
-  const image = /^\/api\/render\/(r_[a-f0-9]{24})(?:\.png)?$/.exec(pathname);
+  const image = /^\/api\/render\/(r_[a-f0-9]{24})(?:\.(?:png|flac|mp3|opus|ogg|wav))?$/.exec(pathname);
   if (req.method === 'GET' && image) {
     const rec = comfy.readRender(image[1]);
     if (!rec || rec.user !== who) return sendJSON(res, 404, { error: 'not_found', message: 'That render is gone (they are kept for a day).' });
-    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'private, max-age=86400' });
+    const contentType = { '.flac': 'audio/flac', '.mp3': 'audio/mpeg', '.opus': 'audio/ogg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' }[rec.ext] ?? 'image/png';
+    // Byte ranges, so an <audio> player can seek: without a 206 answer
+    // Chrome plays a song straight through and the scrub bar does nothing.
+    const size = statSync(rec.file).size;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : size - Number(range[2]);
+      let end = range[1] && range[2] ? Number(range[2]) : size - 1;
+      start = Math.max(0, start);
+      end = Math.min(size - 1, end);
+      if (start > end) {
+        res.writeHead(416, { 'content-range': `bytes */${size}` });
+        return res.end();
+      }
+      res.writeHead(206, {
+        'content-type': contentType,
+        'content-range': `bytes ${start}-${end}/${size}`,
+        'content-length': end - start + 1,
+        'accept-ranges': 'bytes',
+        'cache-control': 'private, max-age=86400',
+      });
+      return createReadStream(rec.file, { start, end }).on('error', () => res.destroy()).pipe(res);
+    }
+    res.writeHead(200, { 'content-type': contentType, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
     return createReadStream(rec.file).on('error', () => res.destroy()).pipe(res);
+  }
+
+  // Songs are open to every signed-in account (owner, 11 Dec 2026: not
+  // behind the picture render grant). The /api/ sign-in gate still applies.
+  // A song, not a picture: the model's fixed audio workflow, filled in by
+  // node type. The style and the lyrics are the whole prompt; the ABC node
+  // writes the score first unless the mode is off.
+  if (req.method === 'POST' && pathname === '/api/render/audio') {
+    let body;
+    try {
+      body = await readBody(req, 256 * 1024);
+    } catch (err) {
+      return sendJSON(res, err.statusCode ?? 400, { error: 'bad_request', message: err.message });
+    }
+    const model = registry.get(body.model);
+    if (model?.render?.kind !== 'audio' || typeof model.render.workflow !== 'string') {
+      return sendJSON(res, 400, { error: 'no_workflow', message: 'This model does not render audio.' });
+    }
+    const style = String(body.style ?? '').trim();
+    if (!style) return sendJSON(res, 400, { error: 'empty_prompt', message: 'Write a style first.' });
+    if (style.length > 2000) return sendJSON(res, 400, { error: 'bad_settings', message: 'The style is at most 2000 characters.' });
+    const lyrics = String(body.lyrics ?? '').trim();
+    if (lyrics.length > 6000) return sendJSON(res, 400, { error: 'bad_settings', message: 'The lyrics are at most 6000 characters.' });
+    const mode = body.mode ?? 'full';
+    if (!['full', 'melody', 'off'].includes(mode)) return sendJSON(res, 400, { error: 'bad_settings', message: 'The mode is "full", "melody" or "off".' });
+    let maxDuration = Number(body.max_duration);
+    if (!Number.isFinite(maxDuration)) maxDuration = 180;
+    maxDuration = Math.min(360, Math.max(10, maxDuration));
+    let seed = Math.floor(Math.random() * 2 ** 32);
+    const given = Number(body.seed);
+    if (body.seed !== undefined && body.seed !== null && Number.isInteger(given) && given >= 0 && given <= 2 ** 32 - 1) seed = given;
+    let wf;
+    try {
+      wf = JSON.parse(readFileSync(path.join(ROOT, model.render.workflow), 'utf8'));
+    } catch {
+      return sendJSON(res, 500, { error: 'no_workflow', message: 'The audio workflow could not be read.' });
+    }
+    // By class type, not by node id: the fixed workflow's node numbers are
+    // not this route's concern.
+    for (const node of Object.values(wf)) {
+      const type = node?.class_type;
+      if (type === 'YuE2GenerateABC' || type === 'YuE2GenerateMusic') {
+        node.inputs.style = style;
+        node.inputs.lyrics = lyrics;
+        node.inputs.seed = seed;
+        if (type === 'YuE2GenerateMusic') node.inputs.max_duration = maxDuration;
+      } else if (type === 'KSampler') {
+        node.inputs.seed = seed;
+      }
+    }
+    if (mode === 'off') {
+      // No score: the ABC node goes, and the music node runs with no abc.
+      for (const [k, node] of Object.entries(wf)) {
+        if (node?.class_type === 'YuE2GenerateABC') delete wf[k];
+      }
+      const music = Object.values(wf).find((n) => n?.class_type === 'YuE2GenerateMusic');
+      if (music) {
+        music.inputs.abc = '';
+        music.inputs.mode = 'full';
+      }
+    } else {
+      for (const node of Object.values(wf)) {
+        if (node?.class_type === 'YuE2GenerateABC' || node?.class_type === 'YuE2GenerateMusic') node.inputs.mode = mode;
+      }
+    }
+
+    const sse = openSSE(req, res);
+    const abort = new AbortController();
+    // res, not req: see handleGenerate. A closed tab cancels the render.
+    res.on('close', () => abort.abort());
+    const ticket = inferenceQueue.enqueue({ user: who, model: model.key, kind: 'render' });
+    ticket.onPosition((position) => {
+      if (position > 0) sse.send('queued', { position });
+    });
+
+    let unloaded = false;
+    try {
+      await ticket.started;
+      if (sse.closed) return;
+
+      if (!(await songComfy().up())) {
+        sse.send('status', { state: 'starting' });
+        await songComfy().start();
+        await songComfy().refreshLists();
+      }
+      // Measured the same way as a picture: unload the LLM only when this
+      // render would not fit beside what is on the card.
+      if (!songComfy().ownCard && (await songComfy().roomFor(model.render.vram_gb)) === false) {
+        sse.send('status', { state: 'freeing_llm' });
+        const out = await llm.unloadAll();
+        unloaded = out.unloaded?.length > 0;
+        if (unloaded) console.log(`[render] unloaded ${out.unloaded.join(', ')} to make room`);
+      }
+
+      console.log(`[render] ${who}: ${model.key} audio ${mode} ${maxDuration}s seed ${seed}`);
+      const rec = await songComfy().run(
+        { api: wf, ui: null, user: who, model: model.key, settings: { mode, max_duration: maxDuration, seed }, positive: style, negative: lyrics, output: 'audio', extra: { style, lyrics } },
+        { onEvent: (name, data) => sse.send(name, data), signal: abort.signal }
+      );
+      sse.send('done', {
+        id: rec.id,
+        url: `/api/render/${rec.id}${rec.ext}`,
+        kind: 'audio',
+        model: rec.model,
+        settings: rec.settings,
+        ms: rec.ms,
+        llm_unloaded: unloaded,
+      });
+    } catch (err) {
+      if (!err.code) console.error('[render] failed:', err);
+      sse.send('error', { code: err.code ?? 'render_failed', message: err.message });
+    } finally {
+      // The LLM was unloaded for this render, so the next prompt generation
+      // has to load it again: ComfyUI lets go of the card first.
+      if (unloaded) await songComfy().free();
+      ticket.release();
+      sse.end();
+    }
+    return;
   }
 
   if (!mayRender(req)) {
@@ -3465,7 +3709,8 @@ async function handleRender(req, res, pathname, url) {
       }
       // Measured 3 Oct: the default LLM and an image model share the card.
       // Unload only when this render would not fit beside what is there.
-      if ((await comfy.roomFor(setup.vramGb)) === false) {
+      // Never when ComfyUI has its own card: the LLMs are not on it.
+      if (!comfy.ownCard && (await comfy.roomFor(setup.vramGb)) === false) {
         sse.send('status', { state: 'freeing_llm' });
         const out = await llm.unloadAll();
         unloaded = out.unloaded?.length > 0;
@@ -3670,7 +3915,7 @@ async function runEdit({ user, instruction, pictures, marked = false, llmModel =
       await comfy.start();
       await comfy.refreshLists();
     }
-    if ((await comfy.roomFor(edit.vramGb)) === false) {
+    if (!comfy.ownCard && (await comfy.roomFor(edit.vramGb)) === false) {
       onEvent('status', { state: 'freeing_llm' });
       const out = await llm.unloadAll();
       unloaded = out.unloaded?.length > 0;
@@ -5926,13 +6171,23 @@ async function handleChat(req, res) {
             texts = renderTextsFrom(args.model, segments);
           }
         }
-        const plan = texts ? chatRenderSettings(args.model, args) : null;
+        // The Render settings the page holds for this model (30 Nov 2026).
+        const savedRender = body.render_settings && typeof body.render_settings === 'object'
+          ? body.render_settings[args.model.key] ?? null
+          : null;
+        const plan = texts ? chatRenderSettings(args.model, args, savedRender, user) : null;
         if (!failure && plan?.error) failure = plan.error;
         if (!failure && texts) {
           sse.send('status', { state: 'rendering', model: args.model.name });
           const out = await runRenderTool(
             req,
-            { model: args.model.key, positive: texts.positive, negative_segment: texts.negative, settings: plan.settings },
+            {
+              model: args.model.key,
+              ...(plan.workflow ? { workflow: plan.workflow } : {}),
+              positive: texts.positive,
+              negative_segment: texts.negative,
+              settings: plan.settings,
+            },
             {
               signal: abort.signal,
               onEvent: (event, data) => {
@@ -6477,6 +6732,7 @@ async function readClips({ model, llmModel, references = [], signal, sse }) {
   // wants from the clip. Not the brief, for the reason readingMessage gives.
   const FOR = {
     motion: 'The person is using it for its motion: the movement, pacing, cuts and camera work.',
+    one_motion: 'The person is copying one movement from it onto their own character: describe that movement, what the body does, its path, speed and timing. Who does it and where matter less.',
     subject: 'The person is using it for its subject: who or what appears and how they look.',
     style: 'The person is using it for its style: how it looks.',
     keyframe: 'The person is using it as a frame of the new video.',
@@ -8186,6 +8442,61 @@ async function handleAdminKeepAlive(req, res) {
 }
 
 /**
+ * /api/admin/cards — owner only, enforced by the caller.
+ *
+ * Reserve a card. The card router (cardrouter.mjs, in front of llama-swap
+ * since 29 Nov 2026) puts each model on whichever card is free; a reserved
+ * card only takes the models named in its reservation, and with none named it
+ * takes nothing new. The router owns the reservation file; this passes
+ * through to its /cards so PromptForge, other apps and a shell all change the same
+ * thing.
+ *
+ *   GET  -> { available, cards: { gpu0: { reserved, loaded }, ... }, models }
+ *   PUT  { card, reserve: { models: [...] } | null }
+ *
+ * `available: false` when the LLM server is not behind the router (plain
+ * llama-swap, Ollama, another box): the panel hides itself.
+ */
+async function handleAdminCards(req, res) {
+  const { backend, base_url: baseUrl } = llm.getBackendInfo();
+  const root = String(baseUrl ?? '').replace(/[/]v1[/]?$/, '').replace(/[/]$/, '');
+  const unavailable = (why) => sendJSON(res, 200, { available: false, detail: why });
+  if (backend !== 'llamacpp' || !root) return unavailable('Not a llama-swap backend.');
+
+  if (req.method === 'PUT') {
+    const body = await readBody(req, 8 * 1024).catch(() => ({}));
+    const reserve = body.reserve
+      ? { by: whoIs(req), models: (Array.isArray(body.reserve.models) ? body.reserve.models : []).map(String) }
+      : null;
+    try {
+      const r = await fetch(`${root}/cards`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ card: String(body.card ?? ''), reserve }),
+        signal: AbortSignal.timeout(90_000),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) return sendJSON(res, r.status, { error: 'bad_value', message: data.error ?? `HTTP ${r.status}` });
+      console.log(`[cards] ${body.card} ${reserve ? `reserved for ${reserve.models.join(', ') || 'nothing new'}` : 'released'} by ${whoIs(req)}`);
+    } catch (err) {
+      return sendJSON(res, 502, { error: 'unreachable', message: `Could not reach the card router - ${err.message}` });
+    }
+  } else if (req.method !== 'GET') {
+    return sendJSON(res, 405, { error: 'method_not_allowed', message: 'GET or PUT only.' });
+  }
+
+  try {
+    const r = await fetch(`${root}/cards`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return unavailable(`No card router at ${root} (HTTP ${r.status}).`);
+    const data = await r.json();
+    const m = await fetch(`${root}/v1/models`, { signal: AbortSignal.timeout(5000) }).then((x) => x.json()).catch(() => ({}));
+    return sendJSON(res, 200, { available: true, cards: data.cards ?? {}, models: (m.data ?? []).map((x) => x.id) });
+  } catch (err) {
+    return unavailable(`Could not reach the card router - ${err.message}`);
+  }
+}
+
+/**
  * /api/admin/models/backend — owner only, enforced by the caller.
  *
  * Body: { backend?, base_url? }. Either or both may be provided; omitted
@@ -9027,6 +9338,10 @@ async function handleRequest(req, res) {
       }
       if (pathname === '/api/admin/models/keep-alive') {
         return await handleAdminKeepAlive(req, res);
+      }
+      // Owner only: absent from ADMIN_GRANTS, like the maintenance switch.
+      if (pathname === '/api/admin/cards') {
+        return await handleAdminCards(req, res);
       }
       if (pathname === '/api/admin/benchmark' || pathname.startsWith('/api/admin/benchmark/')) {
         return await handleAdminBenchmark(req, res, pathname);

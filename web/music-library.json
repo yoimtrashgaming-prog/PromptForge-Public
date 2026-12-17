@@ -1,0 +1,8088 @@
+{
+ "_comment": [
+  "GENERATED - do not hand-edit. Regenerate with:",
+  "  python3 -I scripts/import-music-library.py <PromptForge_Music_Style_Explorer_EN.html>",
+  "Style terms per style come from scripts/music-library-terms.tsv.",
+  "Read by web/song-style.js, which builds a YuE2 Style line and puts it in the brief."
+ ],
+ "source": {
+  "title": "PromptForge - Music Style Explorer",
+  "version": "2.1"
+ },
+ "sources": [
+  {
+   "title": "AIATSIS - Didjeridu",
+   "url": "https://aiatsis.gov.au/explore/didjeridu",
+   "note": "Background for didgeridoo naming and community-specific terms; regional names are not universal synonyms."
+  },
+  {
+   "title": "Horniman Museum - Panpipes, object 19.131",
+   "url": "https://www.horniman.ac.uk/object/19.131/",
+   "note": "Reference illustrating panpipe diversity beyond the Andean examples."
+  },
+  {
+   "title": "Yamaha - The saxophone family",
+   "url": "https://www.yamaha.com/en/musical_instrument_guide/saxophone/structure/structure002.html",
+   "note": "Reference for distinguishing saxophone-family members by register."
+  },
+  {
+   "title": "Grinnell College Musical Instrument Collection - Berimbau",
+   "url": "https://omeka-s.grinnell.edu/s/MusicalInstruments/item/2100",
+   "note": "Reference for the musical-bow instrument and its playing mechanism."
+  },
+  {
+   "title": "Berklee J-Pop Ensemble",
+   "url": "https://college.berklee.edu/courses/engb-229",
+   "note": "Context for the breadth of Japanese popular-music practice; the pathways below are editorial arrangements, not a formal taxonomy."
+  },
+  {
+   "title": "Ghana Ministry of Tourism, Culture and Creative Arts - Highlife Music",
+   "url": "https://www.motcca.gov.gh/en/wp-content/uploads/Highlife_Music.pdf",
+   "note": "Background for the highlife family."
+  },
+  {
+   "title": "UNESCO - Gamelan",
+   "url": "https://ich.unesco.org/en/RL/gamelan-01607",
+   "note": "Background for ensemble, tuning and cyclical-layer distinctions."
+  },
+  {
+   "title": "UNESCO - Indonesian Angklung",
+   "url": "https://ich.unesco.org/en/RL/indonesian-angklung-00393",
+   "note": "Background for the bamboo ensemble direction."
+  },
+  {
+   "title": "UNESCO - Congolese rumba",
+   "url": "https://ich.unesco.org/en/RL/congolese-rumba-01711",
+   "note": "Background for the named Congolese repertoire."
+  },
+  {
+   "title": "UNESCO ICHCAP - Sufi Traditions of North India",
+   "url": "https://archive.unesco-ichcap.org/eng/ek/sub2017_2/pdf_file/handbook_cd3.pdf",
+   "note": "Background for the devotional context and ensemble relationships in qawwali."
+  },
+  {
+   "title": "Philharmonia - Instruments",
+   "url": "https://philharmonia.co.uk/resources/instruments/",
+   "note": "Background for orchestral instrument families and colors."
+  },
+  {
+   "title": "Ableton - Arranging as a Subtractive Process",
+   "url": "https://makingmusic.ableton.com/arranging-as-a-subtractive-process",
+   "note": "Background for density changes and withdrawing layers."
+  },
+  {
+   "title": "YuE2 - Generate songs",
+   "url": "https://github.com/multimodal-art-projection/YuE/blob/main/docs/generation.md",
+   "note": "Context for the style field; this is not a list of supported model tags."
+  }
+ ],
+ "families": [
+  {
+   "id": "pop",
+   "name": "Pop",
+   "overview": "Melody-led popular songwriting, from intimate acoustic songs to synthetic and highly produced forms.",
+   "palette": [
+    "drum_machine",
+    "synth_bass",
+    "acoustic_piano",
+    "synth_pad",
+    "polyphonic_synthesizer",
+    "arpeggiated_synth",
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "electric_piano",
+    "metal_percussion",
+    "lead_synthesizer",
+    "sampler",
+    "acoustic_guitar",
+    "acoustic_bass_guitar",
+    "shaker",
+    "string_quartet",
+    "clarinet"
+   ]
+  },
+  {
+   "id": "jpop",
+   "name": "J-pop",
+   "overview": "Japanese popular-music pathways spanning band, dance, orchestral, jazz-influenced and theatrical writing. Instrument density varies by direction and section.",
+   "palette": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_piano",
+    "lead_synthesizer",
+    "electric_piano",
+    "saxophone",
+    "distorted_electric_guitar",
+    "combo_organ",
+    "synth_pad",
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "pluck_synth",
+    "string_ensemble",
+    "french_horns",
+    "concert_harp",
+    "vibraphone",
+    "cello",
+    "celesta",
+    "fairground_organ",
+    "accordion",
+    "clarinet",
+    "concert_flute",
+    "glockenspiel",
+    "marimba",
+    "horn_section",
+    "trumpet",
+    "violin",
+    "clavinet",
+    "shaker",
+    "tambourine",
+    "granular_synthesizer",
+    "alto_saxophone",
+    "tenor_saxophone",
+    "bar_chimes"
+   ]
+  },
+  {
+   "id": "kpop",
+   "name": "K-pop",
+   "overview": "Korean popular-music pathways combining vocal arrangement, rhythmic hooks and contrasting production approaches. No single beat or lineup defines the whole family.",
+   "palette": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "sampler",
+    "pluck_synth",
+    "electric_piano",
+    "clean_electric_guitar",
+    "synth_pad",
+    "808_style_bass",
+    "polyphonic_synthesizer",
+    "arpeggiated_synth",
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "cello",
+    "string_ensemble",
+    "clavinet",
+    "horn_section",
+    "concert_harp",
+    "celesta",
+    "shaker"
+   ]
+  },
+  {
+   "id": "rock",
+   "name": "Rock",
+   "overview": "Riff, groove and band interaction, with pathways from bare guitar ensembles to layered, exploratory arrangements.",
+   "palette": [
+    "distorted_electric_guitar",
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "synth_pad",
+    "combo_organ",
+    "electric_piano",
+    "polyphonic_synthesizer",
+    "drum_machine",
+    "acoustic_piano",
+    "cello",
+    "lead_synthesizer",
+    "concert_flute",
+    "saxophone",
+    "violin",
+    "vibraphone",
+    "tambourine"
+   ]
+  },
+  {
+   "id": "punk",
+   "name": "Punk and hardcore",
+   "overview": "Direct attacks, compact forms and collective energy, with melodic, abrasive and rhythmically heavy branches.",
+   "palette": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar"
+   ]
+  },
+  {
+   "id": "metal",
+   "name": "Metal",
+   "overview": "Heavy guitar-centered writing, with distinct rhythmic, vocal and orchestration choices across its branches.",
+   "palette": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "lead_synthesizer",
+    "acoustic_piano",
+    "string_ensemble",
+    "orchestral_brass",
+    "orchestral_timpani",
+    "synth_bass",
+    "drum_machine",
+    "metal_percussion",
+    "tonewheel_organ",
+    "synth_pad"
+   ]
+  },
+  {
+   "id": "hiphop",
+   "name": "Hip-hop and rap",
+   "overview": "Flow, beat architecture and a strong relationship between vocal rhythm and the instrumental loop or groove.",
+   "palette": [
+    "sampler",
+    "drum_machine",
+    "double_bass",
+    "acoustic_piano",
+    "electric_piano",
+    "saxophone",
+    "808_style_bass",
+    "pluck_synth",
+    "synth_pad",
+    "electric_bass",
+    "cowbell",
+    "synth_bass",
+    "metal_percussion",
+    "lead_synthesizer",
+    "prepared_piano",
+    "bass_clarinet",
+    "concert_flute",
+    "trumpet",
+    "string_ensemble",
+    "vibraphone",
+    "clavinet"
+   ]
+  },
+  {
+   "id": "rnb",
+   "name": "R&B",
+   "overview": "Vocal phrasing, harmonic color and flexible grooves, ranging from acoustic intimacy to electronic minimalism.",
+   "palette": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "synth_pad",
+    "sampler",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "nylon_string_guitar",
+    "shaker",
+    "fm_synthesizer",
+    "polyphonic_synthesizer",
+    "acoustic_piano",
+    "cello",
+    "saxophone",
+    "concert_harp",
+    "vibraphone"
+   ]
+  },
+  {
+   "id": "soul",
+   "name": "Soul and gospel",
+   "overview": "Expressive singing, responsive accompaniment and collective vocal possibilities, from small ensembles to expansive arrangements.",
+   "palette": [
+    "electric_piano",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "horn_section",
+    "acoustic_piano",
+    "clean_electric_guitar",
+    "double_bass",
+    "tambourine",
+    "string_ensemble",
+    "vibraphone"
+   ]
+  },
+  {
+   "id": "funk",
+   "name": "Funk and disco",
+   "overview": "Interlocking bass, drums, guitar and keyboard parts, with dance pulse and ensemble punctuation.",
+   "palette": [
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_drum_kit",
+    "clavinet",
+    "horn_section",
+    "string_ensemble",
+    "electric_piano",
+    "lead_synthesizer",
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "tonewheel_organ",
+    "vibraphone",
+    "trumpet",
+    "saxophone",
+    "trombone",
+    "cowbell",
+    "congas"
+   ]
+  },
+  {
+   "id": "dance",
+   "name": "Electronic dance",
+   "overview": "Rhythm-led electronic families with distinct drum patterns, bass behavior, textures and section development.",
+   "palette": [
+    "drum_machine",
+    "synth_bass",
+    "acoustic_piano",
+    "polyphonic_synthesizer",
+    "electric_piano",
+    "synth_pad",
+    "metal_percussion",
+    "sampler",
+    "sequenced_synth",
+    "arpeggiated_synth",
+    "lead_synthesizer",
+    "combo_organ",
+    "double_bass",
+    "clarinet",
+    "horn_section",
+    "fm_synthesizer"
+   ]
+  },
+  {
+   "id": "ambient",
+   "name": "Ambient and downtempo",
+   "overview": "Texture, space and unhurried development, with both beatless and rhythm-led directions.",
+   "palette": [
+    "synth_pad",
+    "granular_synthesizer",
+    "felt_piano",
+    "drone_synthesizer",
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "sampler",
+    "electric_bass",
+    "clean_electric_guitar",
+    "metal_percussion",
+    "double_bass",
+    "harmonium",
+    "tanpura",
+    "cello",
+    "concert_harp",
+    "vibraphone",
+    "bass_clarinet",
+    "theremin",
+    "concert_flute",
+    "string_quartet",
+    "kalimba",
+    "didgeridoo",
+    "pan_flute",
+    "singing_bowl",
+    "crystal_singing_bowl",
+    "rainstick",
+    "ocean_drum",
+    "steel_tongue_drum"
+   ]
+  },
+  {
+   "id": "jazz",
+   "name": "Jazz",
+   "overview": "Improvisatory dialogue, distinctive rhythmic feels and varied harmonic languages in acoustic and electric ensembles.",
+   "palette": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "saxophone",
+    "trumpet",
+    "electric_bass",
+    "electric_piano",
+    "clean_electric_guitar",
+    "lead_synthesizer",
+    "nylon_string_guitar",
+    "shaker",
+    "concert_flute",
+    "congas",
+    "bongos",
+    "latin_timbales",
+    "horn_section",
+    "acoustic_guitar",
+    "violin",
+    "clarinet",
+    "flugelhorn",
+    "drum_machine",
+    "sampler",
+    "vibraphone",
+    "bass_clarinet",
+    "trombone",
+    "concert_harp",
+    "soprano_saxophone",
+    "alto_saxophone",
+    "tenor_saxophone",
+    "baritone_saxophone",
+    "bass_trombone",
+    "cornet"
+   ]
+  },
+  {
+   "id": "blues",
+   "name": "Blues",
+   "overview": "Expressive phrasing, instrumental answers and repeating forms or vamps, in acoustic and amplified settings.",
+   "palette": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "harmonica",
+    "acoustic_piano",
+    "acoustic_guitar",
+    "resonator_guitar",
+    "double_bass",
+    "distorted_electric_guitar",
+    "tonewheel_organ"
+   ]
+  },
+  {
+   "id": "folk",
+   "name": "Folk and singer-songwriter",
+   "overview": "Narrative songs and instrument-led writing in intimate, ensemble and contemporary hybrid settings.",
+   "palette": [
+    "acoustic_guitar",
+    "double_bass",
+    "violin",
+    "harmonium",
+    "acoustic_piano",
+    "accordion",
+    "clarinet",
+    "acoustic_drum_kit",
+    "cello",
+    "kalimba",
+    "sampler",
+    "synth_bass",
+    "granular_synthesizer",
+    "celtic_harp",
+    "mandolin",
+    "harmonica",
+    "vibraphone",
+    "concert_flute",
+    "autoharp",
+    "mountain_dulcimer",
+    "mandola",
+    "concertina",
+    "lyre",
+    "ocarina"
+   ]
+  },
+  {
+   "id": "country",
+   "name": "Country and bluegrass",
+   "overview": "Storytelling, string-instrument interplay and distinctive approaches to rhythm, harmony and vocal blend.",
+   "palette": [
+    "acoustic_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "pedal_steel_guitar",
+    "violin",
+    "banjo",
+    "mandolin",
+    "double_bass",
+    "acoustic_piano",
+    "clean_electric_guitar",
+    "synth_pad",
+    "twelve_string_guitar",
+    "lap_steel_guitar",
+    "harmonica",
+    "electric_piano"
+   ]
+  },
+  {
+   "id": "classical",
+   "name": "Classical and concert music",
+   "overview": "Selected concert-music pathways organized by writing and ensemble rather than treating all orchestral music as one style.",
+   "palette": [
+    "string_quartet",
+    "acoustic_piano",
+    "clarinet",
+    "harpsichord",
+    "violin",
+    "cello",
+    "recorder",
+    "accordion",
+    "double_bass",
+    "concert_flute",
+    "oboe",
+    "french_horns",
+    "string_ensemble",
+    "orchestral_brass",
+    "concert_harp",
+    "orchestral_timpani",
+    "bassoon",
+    "english_horn",
+    "piccolo",
+    "tuba",
+    "celesta",
+    "glockenspiel",
+    "tubular_bells",
+    "orchestral_bass_drum",
+    "contrabassoon",
+    "oboe_d_amore",
+    "alto_flute",
+    "bass_flute",
+    "cornet",
+    "euphonium",
+    "bass_trombone",
+    "crotales"
+   ]
+  },
+  {
+   "id": "screen",
+   "name": "Film, game and stage",
+   "overview": "Creative scoring and theatrical directions organized around dramatic function, recurring motifs and performance.",
+   "palette": [
+    "string_ensemble",
+    "orchestral_brass",
+    "orchestral_timpani",
+    "orchestral_bass_drum",
+    "french_horns",
+    "felt_piano",
+    "cello",
+    "violin",
+    "synth_pad",
+    "acoustic_piano",
+    "marimba",
+    "prepared_piano",
+    "metal_percussion",
+    "drone_synthesizer",
+    "horn_section",
+    "acoustic_drum_kit",
+    "double_bass",
+    "distorted_electric_guitar",
+    "electric_bass",
+    "accordion",
+    "fairground_organ",
+    "chiptune_synthesizer",
+    "drum_machine",
+    "synth_bass",
+    "glockenspiel",
+    "trumpet",
+    "bass_clarinet",
+    "vibraphone",
+    "theremin",
+    "celesta",
+    "concert_harp",
+    "granular_synthesizer",
+    "orchestral_tam_tam",
+    "vocal_ensemble",
+    "pan_flute",
+    "duduk",
+    "ocarina",
+    "waterphone",
+    "musical_saw",
+    "crotales",
+    "bar_chimes",
+    "conch_shell_trumpet"
+   ]
+  },
+  {
+   "id": "caribbean",
+   "name": "Reggae, ska and Caribbean dance",
+   "overview": "Bass-centered grooves, offbeat accompaniment and other selected Caribbean dance traditions.",
+   "palette": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "combo_organ",
+    "hand_percussion",
+    "sampler",
+    "trumpet",
+    "trombone",
+    "saxophone",
+    "drum_machine",
+    "synth_bass",
+    "pluck_synth",
+    "horn_section",
+    "lead_synthesizer",
+    "acoustic_guitar",
+    "clarinet",
+    "steelpan",
+    "melodica",
+    "shaker",
+    "congas"
+   ]
+  },
+  {
+   "id": "latin",
+   "name": "Latin American and Latin popular",
+   "overview": "Selected dance, song and urban pathways, each with its own rhythmic and instrumental identity.",
+   "palette": [
+    "drum_machine",
+    "synth_bass",
+    "pluck_synth",
+    "nylon_string_guitar",
+    "acoustic_piano",
+    "electric_bass",
+    "congas",
+    "bongos",
+    "latin_timbales",
+    "horn_section",
+    "accordion",
+    "guiro",
+    "clean_electric_guitar",
+    "acoustic_guitar",
+    "guira",
+    "bandoneon",
+    "violin",
+    "double_bass",
+    "trumpet",
+    "cuban_tres",
+    "claves",
+    "maracas",
+    "tambora",
+    "saxophone",
+    "vihuela_mexicana",
+    "guitarron",
+    "charango",
+    "quena",
+    "zampona",
+    "bombo_leguero",
+    "riq"
+   ]
+  },
+  {
+   "id": "brazil",
+   "name": "Brazilian music",
+   "overview": "Selected Brazilian song and dance pathways, from small acoustic groups to percussion-led and electronic production.",
+   "palette": [
+    "cavaquinho",
+    "nylon_string_guitar",
+    "surdo",
+    "pandeiro",
+    "tamborim",
+    "double_bass",
+    "acoustic_drum_kit",
+    "shaker",
+    "concert_flute",
+    "acoustic_piano",
+    "electric_bass",
+    "hand_percussion",
+    "seven_string_guitar",
+    "mandolin",
+    "accordion",
+    "zabumba",
+    "triangle",
+    "acoustic_guitar",
+    "snare_drum",
+    "clean_electric_guitar",
+    "drum_machine",
+    "sampler",
+    "synth_bass",
+    "metal_percussion",
+    "berimbau",
+    "cuica",
+    "agogo_bells",
+    "reco_reco"
+   ]
+  },
+  {
+   "id": "westafrica",
+   "name": "West African music",
+   "overview": "Selected named traditions and popular genres. Afrobeat and Afrobeats remain separate entries with different musical approaches.",
+   "palette": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "clean_electric_guitar",
+    "congas",
+    "horn_section",
+    "combo_organ",
+    "drum_machine",
+    "synth_bass",
+    "shaker",
+    "pluck_synth",
+    "hand_percussion",
+    "kora",
+    "ngoni",
+    "balafon",
+    "calabash_percussion",
+    "sabar_drums",
+    "talking_drum",
+    "synthesizer_brass",
+    "shekere"
+   ]
+  },
+  {
+   "id": "centraleast",
+   "name": "Central and East African music",
+   "overview": "Selected guitar-led, orchestral and contemporary popular directions, without assuming one shared regional sound.",
+   "palette": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "congas",
+    "horn_section",
+    "shaker",
+    "oud",
+    "violin",
+    "qanun",
+    "accordion",
+    "hand_percussion",
+    "double_bass"
+   ]
+  },
+  {
+   "id": "southernafrica",
+   "name": "Southern African music",
+   "overview": "Selected dance and ensemble pathways, including electronic grooves, guitar interplay and vocal-centered forms.",
+   "palette": [
+    "drum_machine",
+    "log_drum_synth_bass",
+    "acoustic_piano",
+    "synth_pad",
+    "shaker",
+    "synth_bass",
+    "electric_piano",
+    "sampler",
+    "metal_percussion",
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "combo_organ",
+    "saxophone",
+    "vocal_ensemble"
+   ]
+  },
+  {
+   "id": "northafrica",
+   "name": "North African music",
+   "overview": "Selected named traditions and popular directions, with differing rhythmic cycles, instruments and vocal practices.",
+   "palette": [
+    "darbuka",
+    "electric_bass",
+    "lead_synthesizer",
+    "accordion",
+    "drum_machine",
+    "guembri",
+    "qraqeb",
+    "hand_percussion",
+    "oud",
+    "violin",
+    "banjo",
+    "synth_bass"
+   ]
+  },
+  {
+   "id": "arabic",
+   "name": "Arabic modal and popular music",
+   "overview": "Selected acoustic and popular directions built around melodic phrasing, ornamentation and context-specific rhythmic cycles.",
+   "palette": [
+    "oud",
+    "qanun",
+    "ney",
+    "riq",
+    "darbuka",
+    "violin",
+    "string_ensemble",
+    "double_bass",
+    "drum_machine",
+    "synth_bass"
+   ]
+  },
+  {
+   "id": "turkishiranian",
+   "name": "Turkish and Iranian directions",
+   "overview": "Separate named traditions and creative fusions, with attention to modal phrasing and instrument-specific ornament.",
+   "palette": [
+    "oud",
+    "saz_baglama",
+    "kanun",
+    "ney",
+    "frame_drum",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "distorted_electric_guitar",
+    "combo_organ",
+    "tar",
+    "setar",
+    "kamancheh",
+    "santur",
+    "tombak",
+    "daf",
+    "synth_bass",
+    "synth_pad"
+   ]
+  },
+  {
+   "id": "southasia",
+   "name": "South Asian music",
+   "overview": "Selected classical, devotional, folk-pop and film-song directions. Their rhythmic and melodic systems are not interchangeable.",
+   "palette": [
+    "sitar",
+    "tabla",
+    "tanpura",
+    "synth_bass",
+    "drum_machine",
+    "sarod",
+    "bansuri",
+    "saraswati_veena",
+    "violin",
+    "mridangam",
+    "ghatam",
+    "harmonium",
+    "dholak",
+    "handclaps",
+    "vocal_ensemble",
+    "dhol",
+    "tumbi",
+    "lead_synthesizer",
+    "acoustic_piano",
+    "string_ensemble",
+    "electric_bass",
+    "sarangi",
+    "acoustic_guitar"
+   ]
+  },
+  {
+   "id": "eastasia",
+   "name": "East Asian traditional and chamber directions",
+   "overview": "Selected Japanese, Chinese and Korean ensemble pathways, each with its own instruments and phrasing.",
+   "palette": [
+    "shamisen",
+    "koto",
+    "shakuhachi",
+    "taiko_drums",
+    "electric_bass",
+    "erhu",
+    "pipa",
+    "guzheng",
+    "dizi",
+    "hand_percussion",
+    "yangqin",
+    "sheng",
+    "gayageum",
+    "haegeum",
+    "daegeum",
+    "janggu",
+    "synth_pad"
+   ]
+  },
+  {
+   "id": "southeastasia",
+   "name": "Southeast Asian ensemble directions",
+   "overview": "Selected Indonesian ensemble traditions and explicitly labeled contemporary fusions. Ensemble tuning and local practice are part of the musical identity.",
+   "palette": [
+    "gamelan_metallophones",
+    "gong_chime_ensemble",
+    "gamelan_gongs",
+    "kendang",
+    "suling",
+    "rebab",
+    "cymbals",
+    "angklung_ensemble",
+    "bamboo_flute",
+    "hand_percussion",
+    "synth_bass",
+    "drum_machine",
+    "synth_pad"
+   ]
+  },
+  {
+   "id": "europe",
+   "name": "European traditional and dance music",
+   "overview": "Selected named traditions and ensemble directions, spanning different meters, vocal practices and instrumental colors.",
+   "palette": [
+    "violin",
+    "tin_whistle",
+    "acoustic_guitar",
+    "bodhran",
+    "celtic_harp",
+    "flamenco_guitar",
+    "cajon",
+    "flamenco_handclaps",
+    "nyckelharpa",
+    "double_bass",
+    "trumpet",
+    "trombone",
+    "tuba",
+    "clarinet",
+    "snare_drum",
+    "bass_drum",
+    "accordion",
+    "acoustic_drum_kit",
+    "bouzouki",
+    "baglamas",
+    "portuguese_guitar",
+    "nylon_string_guitar",
+    "acoustic_bass_guitar",
+    "lute",
+    "theorbo",
+    "hardanger_fiddle",
+    "kantele",
+    "concertina"
+   ]
+  },
+  {
+   "id": "experimental",
+   "name": "Experimental and sound-focused music",
+   "overview": "Creative directions led by timbre, process, unusual structure or the transformation of acoustic and electronic material.",
+   "palette": [
+    "drum_machine",
+    "fm_synthesizer",
+    "granular_synthesizer",
+    "pluck_synth",
+    "sampler",
+    "electric_piano",
+    "chiptune_synthesizer",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "combo_organ",
+    "synth_pad",
+    "metal_percussion",
+    "prepared_piano",
+    "arpeggiated_synth",
+    "clean_electric_guitar",
+    "lead_synthesizer",
+    "sequenced_synth",
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "bass_clarinet",
+    "cello",
+    "didgeridoo",
+    "jaw_harp",
+    "musical_saw",
+    "waterphone",
+    "flexatone",
+    "udu",
+    "beatboxing"
+   ]
+  }
+ ],
+ "styles": [
+  {
+   "id": "contemporary_pop",
+   "family": "pop",
+   "name": "Contemporary pop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "acoustic_piano",
+    "synth_pad"
+   ],
+   "genre": "contemporary pop",
+   "delivery": "close",
+   "noun": "vocal",
+   "backing": "occasional vocal doubles",
+   "sound": [
+    "forward vocal",
+    "controlled low end",
+    "bright details"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "synthpop",
+   "family": "pop",
+   "name": "Synthpop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "arpeggiated_synth"
+   ],
+   "genre": "synthpop",
+   "delivery": "precise",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "melodic synth bass",
+    "chorus effect",
+    "measured reverb"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dream_pop",
+   "family": "pop",
+   "name": "Dream pop",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "synth_pad"
+   ],
+   "genre": "dream pop",
+   "delivery": "airy",
+   "noun": "vocal",
+   "backing": "diffuse harmonies",
+   "sound": [
+    "modulated guitars",
+    "spacious reverb",
+    "soft attacks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "indie_pop",
+   "family": "pop",
+   "name": "Indie pop",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "electric_piano"
+   ],
+   "genre": "indie pop",
+   "delivery": "natural",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "light groove",
+    "intimate sound",
+    "light grain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "art_pop",
+   "family": "pop",
+   "name": "Art pop",
+   "instruments": [
+    "acoustic_piano",
+    "polyphonic_synthesizer",
+    "metal_percussion",
+    "electric_bass"
+   ],
+   "genre": "art pop",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "unexpected breaks",
+    "contrasting space",
+    "distinctive sonic details"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "hyperpop",
+   "family": "pop",
+   "name": "Hyperpop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "sampler"
+   ],
+   "genre": "hyperpop",
+   "delivery": "processed high-pitched",
+   "noun": "vocal",
+   "backing": "chopped vocal fragments",
+   "sound": [
+    "digital distortion",
+    "bright timbres",
+    "exaggerated transients"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dance_pop",
+   "family": "pop",
+   "name": "Dance pop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "acoustic_piano"
+   ],
+   "genre": "dance pop",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "chorus harmonies",
+   "sound": [
+    "four-on-the-floor kick",
+    "syncopated bass",
+    "luminous production"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_pop",
+   "family": "pop",
+   "name": "Acoustic pop",
+   "instruments": [
+    "acoustic_guitar",
+    "acoustic_piano",
+    "acoustic_bass_guitar",
+    "shaker"
+   ],
+   "genre": "acoustic pop",
+   "delivery": "close",
+   "noun": "vocal",
+   "backing": "warm harmonies",
+   "sound": [
+    "gentle pulse",
+    "natural attacks",
+    "small-room acoustic"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chamber_pop",
+   "family": "pop",
+   "name": "Chamber pop",
+   "instruments": [
+    "acoustic_piano",
+    "string_quartet",
+    "acoustic_guitar",
+    "clarinet"
+   ],
+   "genre": "chamber pop",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "restrained pulse",
+    "acoustic detail",
+    "chamber space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "energetic_j_pop",
+   "family": "jpop",
+   "name": "Energetic J-pop",
+   "instruments": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_piano",
+    "lead_synthesizer"
+   ],
+   "genre": "energetic J-pop",
+   "delivery": "agile",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "brisk tempo",
+    "mobile bass",
+    "clean bright production"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "city_pop",
+   "family": "jpop",
+   "name": "City pop",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_drum_kit",
+    "saxophone"
+   ],
+   "genre": "city pop",
+   "delivery": "relaxed",
+   "noun": "vocal",
+   "backing": "chorus harmonies",
+   "sound": [
+    "supple groove",
+    "syncopated chords",
+    "polished warm keyboards"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "theatrical_j_rock",
+   "family": "jpop",
+   "name": "Theatrical J-rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "combo_organ"
+   ],
+   "genre": "theatrical J-rock",
+   "delivery": "highly expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated riffs",
+    "restless drums",
+    "sharp contrasts"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "j_pop_band_pop",
+   "family": "jpop",
+   "name": "J-pop band pop",
+   "instruments": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_piano",
+    "synth_pad"
+   ],
+   "genre": "J-pop band pop",
+   "delivery": "clear melodic",
+   "noun": "vocal",
+   "backing": "layered chorus harmonies",
+   "sound": [
+    "driving drums",
+    "guitar-piano interplay",
+    "crisp attacks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "j_pop_electropop",
+   "family": "jpop",
+   "name": "J-pop electropop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "pluck_synth",
+    "acoustic_piano"
+   ],
+   "genre": "J-pop electropop",
+   "delivery": "agile melodic",
+   "noun": "vocal",
+   "backing": "precise vocal doubles",
+   "sound": [
+    "programmed beat",
+    "bright arpeggios",
+    "syncopated synth bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "orchestral_j_pop",
+   "family": "jpop",
+   "name": "Orchestral J-pop",
+   "instruments": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "acoustic_piano",
+    "string_ensemble",
+    "french_horns",
+    "concert_harp"
+   ],
+   "genre": "orchestral J-pop",
+   "delivery": "expansive",
+   "noun": "vocal",
+   "backing": "full chorus harmonies",
+   "sound": [
+    "pop rhythm section with strings",
+    "wide ensemble",
+    "distinct vocal"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "jazz_influenced_j_pop",
+   "family": "jpop",
+   "name": "Jazz-influenced J-pop",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "saxophone",
+    "vibraphone"
+   ],
+   "genre": "jazz-influenced J-pop",
+   "delivery": "rhythmically flexible",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated bass and drums",
+    "colorful keyboard voicings",
+    "clean horn accents"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "anisong_with_a_rock_band",
+   "family": "jpop",
+   "name": "Anisong with a rock band",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "string_ensemble"
+   ],
+   "genre": "anisong rock",
+   "delivery": "energetic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "driving band",
+    "active drum fills",
+    "dynamic transitions"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "j_pop_piano_ballad",
+   "family": "jpop",
+   "name": "J-pop piano ballad",
+   "instruments": [
+    "acoustic_piano",
+    "cello",
+    "string_ensemble",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "celesta"
+   ],
+   "genre": "J-pop piano ballad",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "piano-led",
+    "gradual build",
+    "widening space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "theatrical_circus_j_pop",
+   "family": "jpop",
+   "name": "Theatrical circus J-pop",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "fairground_organ",
+    "accordion",
+    "clarinet",
+    "acoustic_piano"
+   ],
+   "genre": "theatrical circus J-pop",
+   "delivery": "dramatic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated rock pulse",
+    "march and waltz breaks",
+    "sharp contrasts"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "shibuya_kei_inspired_pop",
+   "family": "jpop",
+   "name": "Shibuya-kei-inspired pop",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "drum_machine",
+    "clean_electric_guitar",
+    "vibraphone",
+    "concert_flute"
+   ],
+   "genre": "Shibuya-kei pop",
+   "delivery": "stylized playful",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "light lounge groove",
+    "jazzy details",
+    "open stereo space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "hybrid_k_pop",
+   "family": "kpop",
+   "name": "Hybrid K-pop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "sampler"
+   ],
+   "genre": "K-pop",
+   "delivery": "bright",
+   "noun": "vocal",
+   "backing": "rap verses and ensemble harmonies",
+   "sound": [
+    "contrasting sections",
+    "precise production",
+    "vocal effects"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_dance_pop",
+   "family": "kpop",
+   "name": "K-pop dance pop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "pluck_synth",
+    "sampler"
+   ],
+   "genre": "K-pop dance pop",
+   "delivery": "clear",
+   "noun": "vocal",
+   "backing": "layered group hook vocals",
+   "sound": [
+    "firm programmed beat",
+    "syncopated bass",
+    "precise transients"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_r_b",
+   "family": "kpop",
+   "name": "K-pop R&B",
+   "instruments": [
+    "electric_piano",
+    "synth_bass",
+    "drum_machine",
+    "clean_electric_guitar",
+    "synth_pad"
+   ],
+   "genre": "K-pop R&B",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "close harmonies and runs",
+   "sound": [
+    "supple programmed drums",
+    "rounded bass",
+    "soft keys"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_hip_hop",
+   "family": "kpop",
+   "name": "K-pop hip-hop",
+   "instruments": [
+    "drum_machine",
+    "808_style_bass",
+    "sampler",
+    "lead_synthesizer"
+   ],
+   "genre": "K-pop hip-hop",
+   "delivery": "rhythmic",
+   "noun": "rap",
+   "backing": "melodic hooks and group chants",
+   "sound": [
+    "sparse punchy beat",
+    "dry drums",
+    "firm sub-bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_synthpop",
+   "family": "kpop",
+   "name": "K-pop synthpop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "arpeggiated_synth"
+   ],
+   "genre": "K-pop synthpop",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "broad chorus harmonies",
+   "sound": [
+    "melodic synth bass",
+    "glossy synth layers",
+    "clear vocals"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_rock_crossover",
+   "family": "kpop",
+   "name": "K-pop rock crossover",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "lead_synthesizer",
+    "drum_machine"
+   ],
+   "genre": "K-pop rock crossover",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "group shouts",
+   "sound": [
+    "driving drums",
+    "rhythmic guitars",
+    "electronic accents"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_vocal_ballad",
+   "family": "kpop",
+   "name": "K-pop vocal ballad",
+   "instruments": [
+    "acoustic_piano",
+    "cello",
+    "string_ensemble",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "K-pop ballad",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "staged harmonies",
+   "sound": [
+    "piano-led",
+    "orchestral build",
+    "broad dynamics"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "k_pop_funk_and_disco",
+   "family": "kpop",
+   "name": "K-pop funk and disco",
+   "instruments": [
+    "electric_bass",
+    "clean_electric_guitar",
+    "clavinet",
+    "drum_machine",
+    "horn_section"
+   ],
+   "genre": "K-pop funk disco",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "bright harmonies",
+   "sound": [
+    "dance groove",
+    "clipped guitar",
+    "tight low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "classic_rock",
+   "family": "rock",
+   "name": "Classic rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ"
+   ],
+   "genre": "classic rock",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "riff-driven",
+    "amp grain",
+    "full-band sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "psychedelic_rock",
+   "family": "rock",
+   "name": "Psychedelic rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "synth_pad"
+   ],
+   "genre": "psychedelic rock",
+   "delivery": "floating",
+   "noun": "vocal",
+   "backing": "echoed phrase endings",
+   "sound": [
+    "hypnotic groove",
+    "delay and phaser",
+    "swirling stereo"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "garage_rock",
+   "family": "rock",
+   "name": "Garage rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "combo_organ"
+   ],
+   "genre": "garage rock",
+   "delivery": "biting",
+   "noun": "vocal",
+   "backing": "gang vocals",
+   "sound": [
+    "raw energy",
+    "rough saturation",
+    "close band sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "alternative_rock",
+   "family": "rock",
+   "name": "Alternative rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "alternative rock",
+   "delivery": "distinctive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "quiet verses and loud choruses",
+    "layered guitars",
+    "tense groove"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "indie_rock",
+   "family": "rock",
+   "name": "Indie rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "electric_piano"
+   ],
+   "genre": "indie rock",
+   "delivery": "natural",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "live-feeling rhythm",
+    "answering guitars",
+    "rehearsal-room sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "post_punk",
+   "family": "rock",
+   "name": "Post-punk",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "polyphonic_synthesizer"
+   ],
+   "genre": "post-punk",
+   "delivery": "low detached",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "driving foreground bass",
+    "angular guitar",
+    "cold reverb"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "new_wave",
+   "family": "rock",
+   "name": "New wave",
+   "instruments": [
+    "electric_bass",
+    "clean_electric_guitar",
+    "drum_machine",
+    "polyphonic_synthesizer"
+   ],
+   "genre": "new wave",
+   "delivery": "stylized",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "danceable pulse",
+    "springy bass",
+    "electronic accents"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "shoegaze",
+   "family": "rock",
+   "name": "Shoegaze",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "synth_pad"
+   ],
+   "genre": "shoegaze",
+   "delivery": "blurred",
+   "noun": "vocal",
+   "backing": "layered harmonies",
+   "sound": [
+    "walls of distorted guitar",
+    "dense reverb",
+    "long sustain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "post_rock",
+   "family": "rock",
+   "name": "Post-rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "cello"
+   ],
+   "genre": "post-rock",
+   "delivery": "distant sustained",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "progressive build",
+    "wide dynamics",
+    "expansive delays"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "progressive_rock",
+   "family": "rock",
+   "name": "Progressive rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "lead_synthesizer"
+   ],
+   "genre": "progressive rock",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "meter changes",
+    "detailed instruments",
+    "expressive synths"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "math_rock",
+   "family": "rock",
+   "name": "Math rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "math rock",
+   "delivery": "sparse",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "odd time signatures",
+    "interlocking guitar figures",
+    "precise stops"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "funk_rock",
+   "family": "rock",
+   "name": "Funk rock",
+   "instruments": [
+    "electric_bass",
+    "clean_electric_guitar",
+    "distorted_electric_guitar",
+    "acoustic_drum_kit"
+   ],
+   "genre": "funk rock",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "shouted choruses",
+   "sound": [
+    "syncopated bass",
+    "percussive guitar",
+    "live-band energy"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "grunge",
+   "family": "rock",
+   "name": "Grunge",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "grunge",
+   "delivery": "raspy",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "heavy groove",
+    "rough riffs",
+    "uneven saturation"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "hard_rock",
+   "family": "rock",
+   "name": "Hard rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "hard rock",
+   "delivery": "powerful",
+   "noun": "vocal",
+   "backing": "gang chorus",
+   "sound": [
+    "driving riffs",
+    "biting amps",
+    "stage energy"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "surf_rock",
+   "family": "rock",
+   "name": "Surf rock",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "combo_organ"
+   ],
+   "genre": "surf rock",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "spring reverb guitar",
+    "driving drums",
+    "bright attacks"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "stoner_rock",
+   "family": "rock",
+   "name": "Stoner rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ"
+   ],
+   "genre": "stoner rock",
+   "delivery": "grainy",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "heavy repeating riffs",
+    "thick fuzz",
+    "weighty bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "punk_rock",
+   "family": "punk",
+   "name": "Punk rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "punk rock",
+   "delivery": "frank",
+   "noun": "vocal",
+   "backing": "shouted gang vocals",
+   "sound": [
+    "fast beat",
+    "compact distortion",
+    "raw recording"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "pop_punk",
+   "family": "punk",
+   "name": "Pop punk",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "pop punk",
+   "delivery": "energetic",
+   "noun": "vocal",
+   "backing": "backing vocals",
+   "sound": [
+    "palm-muted verses",
+    "open chorus chords",
+    "thick guitars"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "hardcore_punk",
+   "family": "punk",
+   "name": "Hardcore punk",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "hardcore punk",
+   "delivery": "shouted",
+   "noun": "vocal",
+   "backing": "gang shouts",
+   "sound": [
+    "fast bursts",
+    "abrupt stops",
+    "raw attacks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "post_hardcore",
+   "family": "punk",
+   "name": "Post-hardcore",
+   "instruments": [
+    "distorted_electric_guitar",
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "post-hardcore",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "clean and harsh vocals",
+   "sound": [
+    "angular riffs",
+    "tension and release",
+    "quiet and heavy contrast"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "heavy_metal",
+   "family": "metal",
+   "name": "Heavy metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "heavy metal",
+   "delivery": "powerful",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "articulated riffs",
+    "dense guitars",
+    "massive accents"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "thrash_metal",
+   "family": "metal",
+   "name": "Thrash metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "thrash metal",
+   "delivery": "aggressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fast tight riffs",
+    "palm-muted guitars",
+    "cutting drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "progressive_metal",
+   "family": "metal",
+   "name": "Progressive metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "lead_synthesizer",
+    "acoustic_piano"
+   ],
+   "genre": "progressive metal",
+   "delivery": "clean",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "complex riffs",
+    "meter changes",
+    "dynamic contrast"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "symphonic_metal",
+   "family": "metal",
+   "name": "Symphonic metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "string_ensemble",
+    "orchestral_brass",
+    "orchestral_timpani"
+   ],
+   "genre": "symphonic metal",
+   "delivery": "lyrical",
+   "noun": "vocal",
+   "backing": "broad harmonies",
+   "sound": [
+    "orchestral ostinatos",
+    "heavy riffs",
+    "spacious reverb"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "industrial_metal",
+   "family": "metal",
+   "name": "Industrial metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "synth_bass",
+    "drum_machine",
+    "metal_percussion",
+    "lead_synthesizer"
+   ],
+   "genre": "industrial metal",
+   "delivery": "processed rough",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "mechanical pulse",
+    "repetitive riffs",
+    "metallic textures"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "doom_metal",
+   "family": "metal",
+   "name": "Doom metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ"
+   ],
+   "genre": "doom metal",
+   "delivery": "low ceremonial",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "slow heavy riffs",
+    "massive low end",
+    "long sustain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "metalcore",
+   "family": "metal",
+   "name": "Metalcore",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "synth_pad"
+   ],
+   "genre": "metalcore",
+   "delivery": "screamed and clean",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "tight riffs",
+    "half-time breakdowns",
+    "compact drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "atmospheric_black_metal",
+   "family": "metal",
+   "name": "Atmospheric black metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "synth_pad"
+   ],
+   "genre": "atmospheric black metal",
+   "delivery": "distant screamed",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "tremolo-picked guitars",
+    "blast beats",
+    "grainy wall of sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "death_metal",
+   "family": "metal",
+   "name": "Death metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "death metal",
+   "delivery": "low growled",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "heavy riffs",
+    "rapid double-kick drums",
+    "dense distortion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "power_metal",
+   "family": "metal",
+   "name": "Power metal",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "lead_synthesizer",
+    "string_ensemble"
+   ],
+   "genre": "power metal",
+   "delivery": "soaring",
+   "noun": "vocal",
+   "backing": "ensemble harmonies",
+   "sound": [
+    "fast guitar runs",
+    "galloping drums",
+    "bright layered melody"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "boom_bap",
+   "family": "hiphop",
+   "name": "Boom bap",
+   "instruments": [
+    "sampler",
+    "drum_machine",
+    "double_bass",
+    "acoustic_piano"
+   ],
+   "genre": "boom bap",
+   "delivery": "articulate",
+   "noun": "rap",
+   "backing": "",
+   "sound": [
+    "swung drum loop",
+    "sample grain",
+    "punchy kick and snare"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "jazz_rap",
+   "family": "hiphop",
+   "name": "Jazz rap",
+   "instruments": [
+    "sampler",
+    "double_bass",
+    "electric_piano",
+    "saxophone",
+    "drum_machine"
+   ],
+   "genre": "jazz rap",
+   "delivery": "relaxed",
+   "noun": "rap",
+   "backing": "sung hook",
+   "sound": [
+    "jazzy sample loop",
+    "warm grain",
+    "laid-back groove"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "trap",
+   "family": "hiphop",
+   "name": "Trap",
+   "instruments": [
+    "drum_machine",
+    "808_style_bass",
+    "pluck_synth",
+    "synth_pad"
+   ],
+   "genre": "trap",
+   "delivery": "melodic",
+   "noun": "rap",
+   "backing": "ad-libs",
+   "sound": [
+    "rapid hi-hats",
+    "808 sub-bass",
+    "crisp percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "uk_drill",
+   "family": "hiphop",
+   "name": "UK drill",
+   "instruments": [
+    "808_style_bass",
+    "drum_machine",
+    "sampler",
+    "acoustic_piano"
+   ],
+   "genre": "UK drill",
+   "delivery": "precise",
+   "noun": "rap",
+   "backing": "",
+   "sound": [
+    "sliding 808 bass",
+    "syncopated hi-hats",
+    "dry drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "lo_fi_hip_hop",
+   "family": "hiphop",
+   "name": "Lo-fi hip-hop",
+   "instruments": [
+    "electric_piano",
+    "sampler",
+    "electric_bass",
+    "drum_machine"
+   ],
+   "genre": "lo-fi hip-hop",
+   "delivery": "soft",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "relaxed swung beat",
+    "tape grain",
+    "soft highs"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "dark_phonk",
+   "family": "hiphop",
+   "name": "Dark phonk",
+   "instruments": [
+    "drum_machine",
+    "808_style_bass",
+    "sampler",
+    "cowbell"
+   ],
+   "genre": "dark phonk",
+   "delivery": "dark",
+   "noun": "rap",
+   "backing": "chopped vocal samples",
+   "sound": [
+    "cowbell hook",
+    "heavy bass",
+    "grainy saturation"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "industrial_hip_hop",
+   "family": "hiphop",
+   "name": "Industrial hip-hop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "metal_percussion",
+    "sampler"
+   ],
+   "genre": "industrial hip-hop",
+   "delivery": "incisive",
+   "noun": "rap",
+   "backing": "distorted vocal",
+   "sound": [
+    "jagged rhythm",
+    "metallic accents",
+    "abrasive grain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "grime",
+   "family": "hiphop",
+   "name": "Grime",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "sampler"
+   ],
+   "genre": "grime",
+   "delivery": "rapid",
+   "noun": "rap",
+   "backing": "",
+   "sound": [
+    "angular electronic beat",
+    "clipped bass",
+    "dry synthetic edge"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "alternative_hip_hop",
+   "family": "hiphop",
+   "name": "Alternative hip-hop",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "electric_bass",
+    "prepared_piano",
+    "bass_clarinet"
+   ],
+   "genre": "alternative hip-hop",
+   "delivery": "distinctive",
+   "noun": "rap",
+   "backing": "",
+   "sound": [
+    "unusual textures",
+    "acoustic and electronic contrast",
+    "inventive beat"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "contemporary_r_b",
+   "family": "rnb",
+   "name": "Contemporary R&B",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "synth_pad"
+   ],
+   "genre": "contemporary R&B",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "layered harmonies",
+   "sound": [
+    "deep low end",
+    "spaced percussion",
+    "nocturnal atmosphere"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "alternative_r_b",
+   "family": "rnb",
+   "name": "Alternative R&B",
+   "instruments": [
+    "sampler",
+    "synth_bass",
+    "electric_piano",
+    "synth_pad"
+   ],
+   "genre": "alternative R&B",
+   "delivery": "fragile",
+   "noun": "vocal",
+   "backing": "unusual harmonies",
+   "sound": [
+    "fragmented groove",
+    "processed textures",
+    "spacious silence"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "neo_soul",
+   "family": "rnb",
+   "name": "Neo-soul",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar"
+   ],
+   "genre": "neo-soul",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "melismatic runs",
+   "sound": [
+    "laid-back drums",
+    "extended chords",
+    "soft grain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_r_b",
+   "family": "rnb",
+   "name": "Acoustic R&B",
+   "instruments": [
+    "nylon_string_guitar",
+    "electric_piano",
+    "electric_bass",
+    "shaker",
+    "acoustic_drum_kit"
+   ],
+   "genre": "acoustic R&B",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "close harmony",
+   "sound": [
+    "fingerpicked guitar",
+    "understated percussion",
+    "warm low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "new_jack_swing",
+   "family": "rnb",
+   "name": "New jack swing",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "fm_synthesizer",
+    "polyphonic_synthesizer"
+   ],
+   "genre": "new jack swing",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "tight backing vocals",
+   "sound": [
+    "swung programmed beat",
+    "punchy electronic drums",
+    "bright keys"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "soul",
+   "family": "soul",
+   "name": "Soul",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "horn_section"
+   ],
+   "genre": "soul",
+   "delivery": "soulful",
+   "noun": "vocal",
+   "backing": "choir responses",
+   "sound": [
+    "singing bass",
+    "warm timbres",
+    "human dynamics"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "contemporary_gospel",
+   "family": "soul",
+   "name": "Contemporary gospel",
+   "instruments": [
+    "acoustic_piano",
+    "tonewheel_organ",
+    "electric_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "contemporary gospel",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "gospel choir answers",
+   "sound": [
+    "warm room sound",
+    "building intensity",
+    "responsive band"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "southern_soul_direction",
+   "family": "soul",
+   "name": "Southern soul direction",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ",
+    "clean_electric_guitar",
+    "horn_section"
+   ],
+   "genre": "Southern soul",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "answering backing vocals",
+   "sound": [
+    "unhurried band groove",
+    "warm organ",
+    "restrained polish"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_gospel_ensemble",
+   "family": "soul",
+   "name": "Acoustic gospel ensemble",
+   "instruments": [
+    "acoustic_piano",
+    "tonewheel_organ",
+    "double_bass",
+    "tambourine"
+   ],
+   "genre": "acoustic gospel",
+   "delivery": "soulful",
+   "noun": "vocal",
+   "backing": "call-and-response choir",
+   "sound": [
+    "piano-led",
+    "natural dynamics",
+    "warm room"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "funk",
+   "family": "funk",
+   "name": "Funk",
+   "instruments": [
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_drum_kit",
+    "clavinet",
+    "horn_section"
+   ],
+   "genre": "funk",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "call-and-response",
+   "sound": [
+    "syncopated bass",
+    "percussive guitar",
+    "short brass stabs"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "disco",
+   "family": "funk",
+   "name": "Disco",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "string_ensemble",
+    "electric_piano"
+   ],
+   "genre": "disco",
+   "delivery": "open",
+   "noun": "vocal",
+   "backing": "catchy backing vocals",
+   "sound": [
+    "four-on-the-floor kick",
+    "octave bass",
+    "bright dance-floor sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "p_funk_direction",
+   "family": "funk",
+   "name": "P-funk direction",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clavinet",
+    "lead_synthesizer",
+    "clean_electric_guitar",
+    "horn_section"
+   ],
+   "genre": "P-funk",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "collective chants",
+   "sound": [
+    "elastic bass",
+    "playful synths",
+    "thick low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "boogie",
+   "family": "funk",
+   "name": "Boogie",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "polyphonic_synthesizer",
+    "clean_electric_guitar"
+   ],
+   "genre": "boogie",
+   "delivery": "warm",
+   "noun": "vocal",
+   "backing": "layered chorus harmonies",
+   "sound": [
+    "syncopated synth bass",
+    "clipped chords",
+    "polished sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "nu_disco",
+   "family": "funk",
+   "name": "Nu-disco",
+   "instruments": [
+    "drum_machine",
+    "electric_bass",
+    "clean_electric_guitar",
+    "polyphonic_synthesizer",
+    "string_ensemble"
+   ],
+   "genre": "nu-disco",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "disco bass",
+    "crisp offbeat hi-hats",
+    "modern low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "house",
+   "family": "dance",
+   "name": "House",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "acoustic_piano",
+    "polyphonic_synthesizer"
+   ],
+   "genre": "house",
+   "delivery": "soulful",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "four-on-the-floor kick",
+    "offbeat hi-hats",
+    "club atmosphere"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "deep_house",
+   "family": "dance",
+   "name": "Deep house",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "synth_pad"
+   ],
+   "genre": "deep house",
+   "delivery": "warm",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "rounded bass",
+    "supple percussion",
+    "enveloping space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "tech_house",
+   "family": "dance",
+   "name": "Tech house",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "metal_percussion",
+    "sampler"
+   ],
+   "genre": "tech house",
+   "delivery": "chopped",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "firm kick",
+    "short bass notes",
+    "dry focused production"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "techno",
+   "family": "dance",
+   "name": "Techno",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "sequenced_synth",
+    "metal_percussion"
+   ],
+   "genre": "techno",
+   "delivery": "processed",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "repetitive pulse",
+    "percussive layers",
+    "continuous energy"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "trance",
+   "family": "dance",
+   "name": "Trance",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "arpeggiated_synth",
+    "lead_synthesizer",
+    "synth_pad"
+   ],
+   "genre": "trance",
+   "delivery": "soaring",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fast arpeggios",
+    "broad pads",
+    "euphoric build"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "uk_garage",
+   "family": "dance",
+   "name": "UK garage",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "sampler"
+   ],
+   "genre": "UK garage",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "chopped vocal samples",
+   "sound": [
+    "shuffled 2-step rhythm",
+    "syncopated bass",
+    "precise drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "drum_and_bass",
+   "family": "dance",
+   "name": "Drum and bass",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "synth_bass",
+    "synth_pad"
+   ],
+   "genre": "drum and bass",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fast breakbeat",
+    "deep rolling bass",
+    "clean transients"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "liquid_drum_and_bass",
+   "family": "dance",
+   "name": "Liquid drum and bass",
+   "instruments": [
+    "sampler",
+    "synth_bass",
+    "electric_piano",
+    "synth_pad"
+   ],
+   "genre": "liquid drum and bass",
+   "delivery": "soft",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "flowing breakbeat",
+    "rounded bass",
+    "soft reverb"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "jungle",
+   "family": "dance",
+   "name": "Jungle",
+   "instruments": [
+    "sampler",
+    "drum_machine",
+    "synth_bass",
+    "combo_organ"
+   ],
+   "genre": "jungle",
+   "delivery": "short",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "chopped breakbeats",
+    "deep sub-bass",
+    "breakbeat grain"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "half_time_dubstep",
+   "family": "dance",
+   "name": "Half-time dubstep",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "metal_percussion"
+   ],
+   "genre": "half-time dubstep",
+   "delivery": "sparse",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "half-time snare",
+    "heavy sub-bass",
+    "echoes"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "electro_swing",
+   "family": "dance",
+   "name": "Electro swing",
+   "instruments": [
+    "drum_machine",
+    "double_bass",
+    "acoustic_piano",
+    "clarinet",
+    "horn_section"
+   ],
+   "genre": "electro swing",
+   "delivery": "cabaret",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "swing rhythm over a dance beat",
+    "retro grain",
+    "modern low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acid_house",
+   "family": "dance",
+   "name": "Acid house",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "sequenced_synth",
+    "synth_pad"
+   ],
+   "genre": "acid house",
+   "delivery": "sparse",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "squelchy acid bassline",
+    "four-on-the-floor kick",
+    "raw electronic grain"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "hard_techno",
+   "family": "dance",
+   "name": "Hard techno",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "metal_percussion",
+    "sequenced_synth"
+   ],
+   "genre": "hard techno",
+   "delivery": "processed",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "pounding kick",
+    "dense percussion",
+    "controlled distortion"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "progressive_house",
+   "family": "dance",
+   "name": "Progressive house",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "arpeggiated_synth",
+    "synth_pad",
+    "lead_synthesizer"
+   ],
+   "genre": "progressive house",
+   "delivery": "sustained",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "steady dance pulse",
+    "evolving filters",
+    "broad space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "breakbeat",
+   "family": "dance",
+   "name": "Breakbeat",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "synth_bass",
+    "lead_synthesizer"
+   ],
+   "genre": "breakbeat",
+   "delivery": "catchy",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "broken beats",
+    "punchy drums",
+    "syncopated bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "footwork",
+   "family": "dance",
+   "name": "Footwork",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "synth_bass"
+   ],
+   "genre": "footwork",
+   "delivery": "chopped",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "rapid syncopated drums",
+    "repeated vocal chops",
+    "compact low end"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "electro",
+   "family": "dance",
+   "name": "Electro",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "fm_synthesizer",
+    "polyphonic_synthesizer"
+   ],
+   "genre": "electro",
+   "delivery": "vocoded",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated drum machine",
+    "synthetic bass",
+    "crisp electronic attacks"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "ambient",
+   "family": "ambient",
+   "name": "Ambient",
+   "instruments": [
+    "synth_pad",
+    "granular_synthesizer",
+    "felt_piano",
+    "drone_synthesizer"
+   ],
+   "genre": "ambient",
+   "delivery": "wordless",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "beatless",
+    "sustained textures",
+    "broad space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "downtempo",
+   "family": "ambient",
+   "name": "Downtempo",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "sampler"
+   ],
+   "genre": "downtempo",
+   "delivery": "restrained",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "unhurried beat",
+    "soft grain",
+    "discreet echoes"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "trip_hop",
+   "family": "ambient",
+   "name": "Trip-hop",
+   "instruments": [
+    "sampler",
+    "electric_bass",
+    "electric_piano",
+    "clean_electric_guitar",
+    "drum_machine"
+   ],
+   "genre": "trip-hop",
+   "delivery": "detached",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "slow breakbeat",
+    "heavy bass",
+    "dark cinematic atmosphere"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dark_ambient",
+   "family": "ambient",
+   "name": "Dark ambient",
+   "instruments": [
+    "drone_synthesizer",
+    "granular_synthesizer",
+    "metal_percussion",
+    "double_bass"
+   ],
+   "genre": "dark ambient",
+   "delivery": "distant",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "dark drones",
+    "low rumble",
+    "deep space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "acoustic_drone",
+   "family": "ambient",
+   "name": "Acoustic drone",
+   "instruments": [
+    "harmonium",
+    "tanpura",
+    "double_bass",
+    "cello"
+   ],
+   "genre": "acoustic drone",
+   "delivery": "sustained wordless",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "long sustained tones",
+    "slow evolution",
+    "acoustic grain"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "ambient_pop",
+   "family": "ambient",
+   "name": "Ambient pop",
+   "instruments": [
+    "synth_pad",
+    "felt_piano",
+    "clean_electric_guitar",
+    "synth_bass",
+    "drum_machine"
+   ],
+   "genre": "ambient pop",
+   "delivery": "soft",
+   "noun": "vocal",
+   "backing": "open harmonies",
+   "sound": [
+    "slow pulse",
+    "sustained harmonic textures",
+    "soft attacks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "piano_ambient",
+   "family": "ambient",
+   "name": "Piano ambient",
+   "instruments": [
+    "felt_piano",
+    "granular_synthesizer",
+    "cello",
+    "synth_pad"
+   ],
+   "genre": "ambient piano",
+   "delivery": "wordless",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "gentle repeated piano figures",
+    "long decay",
+    "evolving background"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "swing_jazz",
+   "family": "jazz",
+   "name": "Swing jazz",
+   "instruments": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "saxophone",
+    "trumpet"
+   ],
+   "genre": "swing jazz",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "swung rhythm",
+    "walking bass",
+    "ride cymbal"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "bebop",
+   "family": "jazz",
+   "name": "Bebop",
+   "instruments": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "saxophone",
+    "trumpet"
+   ],
+   "genre": "bebop",
+   "delivery": "scat",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fast tempo",
+    "rapid melodic lines",
+    "clear acoustic sound"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "modal_jazz",
+   "family": "jazz",
+   "name": "Modal jazz",
+   "instruments": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "saxophone"
+   ],
+   "genre": "modal jazz",
+   "delivery": "sparse",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "modal vamp",
+    "open space",
+    "flexible phrasing"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "jazz_fusion",
+   "family": "jazz",
+   "name": "Jazz fusion",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "electric_piano",
+    "clean_electric_guitar",
+    "lead_synthesizer"
+   ],
+   "genre": "jazz fusion",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated electric groove",
+    "complex accents",
+    "electric timbres"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "bossa_nova",
+   "family": "jazz",
+   "name": "Bossa nova",
+   "instruments": [
+    "nylon_string_guitar",
+    "double_bass",
+    "acoustic_drum_kit",
+    "shaker",
+    "concert_flute"
+   ],
+   "genre": "bossa nova",
+   "delivery": "intimate soft",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "bossa guitar rhythm",
+    "understated bass",
+    "soft low density"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "afro_cuban_latin_jazz",
+   "family": "jazz",
+   "name": "Afro-Cuban Latin jazz",
+   "instruments": [
+    "acoustic_piano",
+    "double_bass",
+    "congas",
+    "bongos",
+    "latin_timbales",
+    "horn_section"
+   ],
+   "genre": "Afro-Cuban Latin jazz",
+   "delivery": "call-and-response",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "clave rhythm",
+    "syncopated piano montuno",
+    "vivid percussion"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "gypsy_jazz",
+   "family": "jazz",
+   "name": "Gypsy jazz",
+   "instruments": [
+    "acoustic_guitar",
+    "double_bass",
+    "violin",
+    "clarinet"
+   ],
+   "genre": "gypsy jazz",
+   "delivery": "light",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "la pompe rhythm guitar",
+    "agile lead lines",
+    "small-ensemble acoustic"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "cool_jazz_direction",
+   "family": "jazz",
+   "name": "Cool jazz direction",
+   "instruments": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "flugelhorn",
+    "saxophone"
+   ],
+   "genre": "cool jazz",
+   "delivery": "soft",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "restrained swing",
+    "gentle attacks",
+    "spacious ensemble"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "hard_bop",
+   "family": "jazz",
+   "name": "Hard bop",
+   "instruments": [
+    "double_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "trumpet",
+    "saxophone"
+   ],
+   "genre": "hard bop",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "hard-swinging rhythm section",
+    "assertive horns",
+    "warm acoustic sound"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "contemporary_nu_jazz",
+   "family": "jazz",
+   "name": "Contemporary nu jazz",
+   "instruments": [
+    "electric_piano",
+    "electric_bass",
+    "drum_machine",
+    "saxophone",
+    "sampler"
+   ],
+   "genre": "nu jazz",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "jazz interplay over programmed beats",
+    "acoustic and electronic contrast",
+    "precise rhythm"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "electric_blues",
+   "family": "blues",
+   "name": "Electric blues",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "harmonica",
+    "acoustic_piano"
+   ],
+   "genre": "electric blues",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "shuffle feel",
+    "lightly driven amp",
+    "band sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_blues",
+   "family": "blues",
+   "name": "Acoustic blues",
+   "instruments": [
+    "acoustic_guitar",
+    "resonator_guitar",
+    "harmonica",
+    "double_bass"
+   ],
+   "genre": "acoustic blues",
+   "delivery": "gritty narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "thumb-picked guitar",
+    "woody resonance",
+    "close recording"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chicago_blues_direction",
+   "family": "blues",
+   "name": "Chicago blues direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "harmonica",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano"
+   ],
+   "genre": "Chicago blues",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "amplified shuffle",
+    "driven amps",
+    "close ensemble energy"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "delta_blues_direction",
+   "family": "blues",
+   "name": "Delta blues direction",
+   "instruments": [
+    "acoustic_guitar",
+    "resonator_guitar",
+    "harmonica"
+   ],
+   "genre": "Delta blues",
+   "delivery": "raw",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "solo guitar",
+    "repeating bass figures",
+    "intimate acoustic recording"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "blues_rock",
+   "family": "blues",
+   "name": "Blues rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "tonewheel_organ"
+   ],
+   "genre": "blues rock",
+   "delivery": "gritty",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "blues riffs",
+    "firm rock drums",
+    "amp grain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "intimate_folk",
+   "family": "folk",
+   "name": "Intimate folk",
+   "instruments": [
+    "acoustic_guitar",
+    "double_bass",
+    "violin",
+    "harmonium"
+   ],
+   "genre": "intimate folk",
+   "delivery": "close storytelling",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fingerpicked strings",
+    "woody sound",
+    "intimate space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_french_chanson",
+   "family": "folk",
+   "name": "Acoustic French chanson",
+   "instruments": [
+    "acoustic_piano",
+    "acoustic_guitar",
+    "double_bass",
+    "accordion"
+   ],
+   "genre": "French chanson",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "diction-led phrasing",
+    "forward voice",
+    "warm acoustic ensemble"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "theatrical_cabaret",
+   "family": "folk",
+   "name": "Theatrical cabaret",
+   "instruments": [
+    "acoustic_piano",
+    "accordion",
+    "double_bass",
+    "clarinet",
+    "acoustic_drum_kit"
+   ],
+   "genre": "theatrical cabaret",
+   "delivery": "spoken-sung theatrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "march and waltz rhythms",
+    "small-stage sound",
+    "sudden contrasts"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "contemporary_singer_songwriter",
+   "family": "folk",
+   "name": "Contemporary singer-songwriter",
+   "instruments": [
+    "acoustic_guitar",
+    "acoustic_piano",
+    "cello",
+    "double_bass"
+   ],
+   "genre": "singer-songwriter",
+   "delivery": "close narrative",
+   "noun": "vocal",
+   "backing": "subtle harmonies",
+   "sound": [
+    "flexible pulse",
+    "natural timbre",
+    "moderate room sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "folktronica",
+   "family": "folk",
+   "name": "Folktronica",
+   "instruments": [
+    "acoustic_guitar",
+    "kalimba",
+    "sampler",
+    "synth_bass",
+    "granular_synthesizer"
+   ],
+   "genre": "folktronica",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "acoustic fingerpicking",
+    "light programmed percussion",
+    "discreet electronic texture"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "country",
+   "family": "country",
+   "name": "Country",
+   "instruments": [
+    "acoustic_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "pedal_steel_guitar",
+    "violin"
+   ],
+   "genre": "country",
+   "delivery": "warm narrative",
+   "noun": "vocal",
+   "backing": "warm harmonies",
+   "sound": [
+    "steady rhythm guitar",
+    "supple drums",
+    "clear sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "bluegrass",
+   "family": "country",
+   "name": "Bluegrass",
+   "instruments": [
+    "acoustic_guitar",
+    "banjo",
+    "mandolin",
+    "violin",
+    "double_bass"
+   ],
+   "genre": "bluegrass",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "close harmonies",
+   "sound": [
+    "brisk acoustic pulse",
+    "offbeat mandolin chops",
+    "natural recording"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "honky_tonk_direction",
+   "family": "country",
+   "name": "Honky-tonk direction",
+   "instruments": [
+    "acoustic_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "acoustic_piano",
+    "pedal_steel_guitar",
+    "violin"
+   ],
+   "genre": "honky-tonk",
+   "delivery": "direct storytelling",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "two-beat rhythm",
+    "short instrumental fills",
+    "lively band"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "outlaw_country_direction",
+   "family": "country",
+   "name": "Outlaw country direction",
+   "instruments": [
+    "acoustic_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "pedal_steel_guitar"
+   ],
+   "genre": "outlaw country",
+   "delivery": "rough low",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "unhurried band groove",
+    "dry rhythm",
+    "lightly driven amps"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "country_pop",
+   "family": "country",
+   "name": "Country pop",
+   "instruments": [
+    "acoustic_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "pedal_steel_guitar",
+    "synth_pad"
+   ],
+   "genre": "country pop",
+   "delivery": "clear",
+   "noun": "vocal",
+   "backing": "broad chorus harmonies",
+   "sound": [
+    "acoustic strumming",
+    "polished vocal",
+    "bright string detail"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "progressive_bluegrass",
+   "family": "country",
+   "name": "Progressive bluegrass",
+   "instruments": [
+    "banjo",
+    "mandolin",
+    "violin",
+    "acoustic_guitar",
+    "double_bass"
+   ],
+   "genre": "progressive bluegrass",
+   "delivery": "clear",
+   "noun": "vocal",
+   "backing": "close harmonies",
+   "sound": [
+    "interlocking picked lines",
+    "acoustic drive",
+    "separated string attacks"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "lyrical_chamber_music",
+   "family": "classical",
+   "name": "Lyrical chamber music",
+   "instruments": [
+    "string_quartet",
+    "acoustic_piano",
+    "clarinet"
+   ],
+   "genre": "lyrical chamber music",
+   "delivery": "lyrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "instrumental dialogue",
+    "breathing phrases",
+    "small-ensemble balance"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "chamber_baroque",
+   "family": "classical",
+   "name": "Chamber baroque",
+   "instruments": [
+    "harpsichord",
+    "violin",
+    "cello",
+    "recorder"
+   ],
+   "genre": "baroque chamber music",
+   "delivery": "lyrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "continuo bass",
+    "lively articulation",
+    "measured natural reverb"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "chamber_waltz",
+   "family": "classical",
+   "name": "Chamber waltz",
+   "instruments": [
+    "acoustic_piano",
+    "violin",
+    "accordion",
+    "double_bass"
+   ],
+   "genre": "chamber waltz",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "triple meter",
+    "swaying chords",
+    "salon acoustic"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "classical_period_ensemble_direction",
+   "family": "classical",
+   "name": "Classical-period ensemble direction",
+   "instruments": [
+    "string_quartet",
+    "acoustic_piano",
+    "concert_flute",
+    "oboe",
+    "french_horns"
+   ],
+   "genre": "classical-period ensemble",
+   "delivery": "lyrical concert",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "balanced phrases",
+    "clear articulation",
+    "dynamic shading"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "romantic_orchestral_direction",
+   "family": "classical",
+   "name": "Romantic orchestral direction",
+   "instruments": [
+    "string_ensemble",
+    "french_horns",
+    "orchestral_brass",
+    "oboe",
+    "concert_harp",
+    "orchestral_timpani"
+   ],
+   "genre": "romantic orchestral",
+   "delivery": "sustained lyrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "broad melodic arcs",
+    "blended orchestral colors",
+    "hall resonance"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "impressionist_chamber_direction",
+   "family": "classical",
+   "name": "Impressionist chamber direction",
+   "instruments": [
+    "acoustic_piano",
+    "concert_flute",
+    "clarinet",
+    "concert_harp",
+    "string_quartet"
+   ],
+   "genre": "impressionist chamber music",
+   "delivery": "delicate",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fluid pulse",
+    "color-led harmony",
+    "transparent layers"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "epic_orchestral",
+   "family": "screen",
+   "name": "Epic orchestral",
+   "instruments": [
+    "string_ensemble",
+    "orchestral_brass",
+    "orchestral_timpani",
+    "orchestral_bass_drum",
+    "french_horns"
+   ],
+   "genre": "epic orchestral",
+   "delivery": "choral",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "string ostinatos",
+    "massive brass",
+    "hall reverb"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "intimate_neoclassical",
+   "family": "screen",
+   "name": "Intimate neoclassical",
+   "instruments": [
+    "felt_piano",
+    "cello",
+    "violin",
+    "synth_pad"
+   ],
+   "genre": "neoclassical",
+   "delivery": "wordless",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "gentle repeated figure",
+    "close detail",
+    "natural resonance"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "minimalist_cinematic",
+   "family": "screen",
+   "name": "Minimalist cinematic",
+   "instruments": [
+    "acoustic_piano",
+    "string_ensemble",
+    "marimba",
+    "synth_pad"
+   ],
+   "genre": "minimalist cinematic score",
+   "delivery": "sustained",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "short ostinato",
+    "gradual build",
+    "broad space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "chamber_horror_score",
+   "family": "screen",
+   "name": "Chamber horror score",
+   "instruments": [
+    "violin",
+    "cello",
+    "prepared_piano",
+    "metal_percussion",
+    "drone_synthesizer"
+   ],
+   "genre": "horror score",
+   "delivery": "breathy",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "irregular pulse",
+    "scraping strings",
+    "unsettling silence"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "musical_theatre",
+   "family": "screen",
+   "name": "Musical theatre",
+   "instruments": [
+    "acoustic_piano",
+    "string_ensemble",
+    "horn_section",
+    "acoustic_drum_kit",
+    "double_bass"
+   ],
+   "genre": "musical theatre",
+   "delivery": "theatrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "clear diction",
+    "stage ensemble",
+    "expressive dynamics"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dark_circus_rock",
+   "family": "screen",
+   "name": "Dark circus rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "accordion",
+    "fairground_organ"
+   ],
+   "genre": "dark circus rock",
+   "delivery": "cabaret",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "distorted march rhythm",
+    "creaking keyboards",
+    "theatrical breaks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chiptune_game_score",
+   "family": "screen",
+   "name": "Chiptune game score",
+   "instruments": [
+    "chiptune_synthesizer",
+    "drum_machine",
+    "synth_bass",
+    "glockenspiel"
+   ],
+   "genre": "chiptune game music",
+   "delivery": "short",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "simple waveforms",
+    "compact 8-bit drums",
+    "clear melody"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "cinematic_jazz_noir",
+   "family": "screen",
+   "name": "Cinematic jazz noir",
+   "instruments": [
+    "double_bass",
+    "acoustic_piano",
+    "acoustic_drum_kit",
+    "trumpet",
+    "bass_clarinet",
+    "vibraphone"
+   ],
+   "genre": "noir jazz",
+   "delivery": "intimate restrained",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "slow brushed swing",
+    "spacious bass",
+    "smoky atmosphere"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "roots_reggae",
+   "family": "caribbean",
+   "name": "Roots reggae",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "combo_organ",
+    "hand_percussion"
+   ],
+   "genre": "roots reggae",
+   "delivery": "warm",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "offbeat skank chords",
+    "melodic bass",
+    "rounded low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dub",
+   "family": "caribbean",
+   "name": "Dub",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "combo_organ",
+    "sampler"
+   ],
+   "genre": "dub",
+   "delivery": "distant",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "bass and drums",
+    "tape echo",
+    "spring reverb"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "ska",
+   "family": "caribbean",
+   "name": "Ska",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "trumpet",
+    "trombone",
+    "saxophone"
+   ],
+   "genre": "ska",
+   "delivery": "energetic",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "fast offbeat guitar",
+    "lively brass",
+    "driving drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "dancehall",
+   "family": "caribbean",
+   "name": "Dancehall",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "pluck_synth",
+    "sampler"
+   ],
+   "genre": "dancehall",
+   "delivery": "rhythmic spoken-sung",
+   "noun": "vocal",
+   "backing": "short hooks",
+   "sound": [
+    "riddim",
+    "firm low end",
+    "dry drums"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "rocksteady",
+   "family": "caribbean",
+   "name": "Rocksteady",
+   "instruments": [
+    "electric_bass",
+    "acoustic_drum_kit",
+    "clean_electric_guitar",
+    "combo_organ",
+    "horn_section"
+   ],
+   "genre": "rocksteady",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "close group harmony",
+   "sound": [
+    "offbeat accompaniment",
+    "melodic bass line",
+    "warm bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "soca",
+   "family": "caribbean",
+   "name": "Soca",
+   "instruments": [
+    "drum_machine",
+    "electric_bass",
+    "hand_percussion",
+    "horn_section",
+    "lead_synthesizer"
+   ],
+   "genre": "soca",
+   "delivery": "rhythmic projected",
+   "noun": "vocal",
+   "backing": "crowd responses",
+   "sound": [
+    "energetic dance pulse",
+    "bright percussion",
+    "driving low end"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "calypso_direction",
+   "family": "caribbean",
+   "name": "Calypso direction",
+   "instruments": [
+    "acoustic_guitar",
+    "electric_bass",
+    "hand_percussion",
+    "trumpet",
+    "clarinet"
+   ],
+   "genre": "calypso",
+   "delivery": "narrative rhythmic",
+   "noun": "vocal",
+   "backing": "call-and-response",
+   "sound": [
+    "buoyant rhythm",
+    "brass and woodwind answers",
+    "lively ensemble"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "reggaeton",
+   "family": "latin",
+   "name": "Reggaeton",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "pluck_synth",
+    "nylon_string_guitar"
+   ],
+   "genre": "reggaeton",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "repeated hook",
+   "sound": [
+    "dembow rhythm",
+    "firm bass",
+    "clear percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "salsa",
+   "family": "latin",
+   "name": "Salsa",
+   "instruments": [
+    "acoustic_piano",
+    "electric_bass",
+    "congas",
+    "bongos",
+    "latin_timbales",
+    "horn_section"
+   ],
+   "genre": "salsa",
+   "delivery": "energetic",
+   "noun": "vocal",
+   "backing": "coro responses",
+   "sound": [
+    "clave rhythm",
+    "piano montuno",
+    "biting brass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "cumbia",
+   "family": "latin",
+   "name": "Cumbia",
+   "instruments": [
+    "accordion",
+    "electric_bass",
+    "guiro",
+    "congas",
+    "clean_electric_guitar"
+   ],
+   "genre": "cumbia",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "cyclical dance rhythm",
+    "swaying percussion",
+    "warm texture"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "bachata",
+   "family": "latin",
+   "name": "Bachata",
+   "instruments": [
+    "clean_electric_guitar",
+    "acoustic_guitar",
+    "electric_bass",
+    "bongos",
+    "guira"
+   ],
+   "genre": "bachata",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "syncopated guitar",
+    "light percussion",
+    "close vocal"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chamber_tango",
+   "family": "latin",
+   "name": "Chamber tango",
+   "instruments": [
+    "bandoneon",
+    "acoustic_piano",
+    "violin",
+    "double_bass"
+   ],
+   "genre": "tango",
+   "delivery": "dramatic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "tense accents",
+    "dramatic silences",
+    "bowed-string grain"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "bolero_ensemble",
+   "family": "latin",
+   "name": "Bolero ensemble",
+   "instruments": [
+    "nylon_string_guitar",
+    "double_bass",
+    "bongos",
+    "acoustic_piano",
+    "trumpet"
+   ],
+   "genre": "bolero",
+   "delivery": "sustained expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "unhurried pulse",
+    "gentle accompaniment",
+    "warm acoustic timbre"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "son_cubano_direction",
+   "family": "latin",
+   "name": "Son cubano direction",
+   "instruments": [
+    "cuban_tres",
+    "double_bass",
+    "bongos",
+    "claves",
+    "trumpet",
+    "maracas"
+   ],
+   "genre": "son cubano",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "clave percussion",
+    "interlocking strings",
+    "anticipated bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "merengue_ensemble",
+   "family": "latin",
+   "name": "Merengue ensemble",
+   "instruments": [
+    "guira",
+    "tambora",
+    "electric_bass",
+    "accordion",
+    "saxophone"
+   ],
+   "genre": "merengue",
+   "delivery": "direct rhythmic",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "brisk rhythm",
+    "scraped percussion",
+    "energetic ensemble"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "mariachi_ensemble_direction",
+   "family": "latin",
+   "name": "Mariachi ensemble direction",
+   "instruments": [
+    "violin",
+    "trumpet",
+    "vihuela_mexicana",
+    "guitarron",
+    "acoustic_guitar"
+   ],
+   "genre": "mariachi",
+   "delivery": "projected lyrical",
+   "noun": "vocal",
+   "backing": "ensemble responses",
+   "sound": [
+    "strummed rhythm",
+    "violin and trumpet answers",
+    "acoustic projection"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "andean_folk_ensemble_direction",
+   "family": "latin",
+   "name": "Andean folk ensemble direction",
+   "instruments": [
+    "charango",
+    "quena",
+    "zampona",
+    "acoustic_guitar",
+    "bombo_leguero"
+   ],
+   "genre": "Andean folk",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "collective responses",
+   "sound": [
+    "plucked-string rhythm",
+    "breathy wind melody",
+    "acoustic ensemble depth"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "samba",
+   "family": "brazil",
+   "name": "Samba",
+   "instruments": [
+    "cavaquinho",
+    "nylon_string_guitar",
+    "surdo",
+    "pandeiro",
+    "tamborim"
+   ],
+   "genre": "samba",
+   "delivery": "lively",
+   "noun": "vocal",
+   "backing": "collective responses",
+   "sound": [
+    "interlocking percussion",
+    "syncopated strings",
+    "animated acoustic sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "bossa_nova_song",
+   "family": "brazil",
+   "name": "Bossa nova song",
+   "instruments": [
+    "nylon_string_guitar",
+    "double_bass",
+    "acoustic_drum_kit",
+    "shaker",
+    "concert_flute"
+   ],
+   "genre": "bossa nova",
+   "delivery": "intimate",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "relaxed syncopated guitar",
+    "gentle percussion",
+    "soft close sound"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "mpb_acoustic_direction",
+   "family": "brazil",
+   "name": "MPB acoustic direction",
+   "instruments": [
+    "nylon_string_guitar",
+    "acoustic_piano",
+    "electric_bass",
+    "hand_percussion",
+    "concert_flute"
+   ],
+   "genre": "MPB",
+   "delivery": "expressive narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "flexible guitar phrasing",
+    "independent bass",
+    "natural detail"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "choro_ensemble_direction",
+   "family": "brazil",
+   "name": "Choro ensemble direction",
+   "instruments": [
+    "cavaquinho",
+    "seven_string_guitar",
+    "mandolin",
+    "concert_flute",
+    "pandeiro"
+   ],
+   "genre": "choro",
+   "delivery": "light",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "interlocking plucked strings",
+    "agile melodies",
+    "detailed interplay"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "forro_ensemble_direction",
+   "family": "brazil",
+   "name": "Forro ensemble direction",
+   "instruments": [
+    "accordion",
+    "zabumba",
+    "triangle",
+    "acoustic_guitar"
+   ],
+   "genre": "forró",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "cyclical dance groove",
+    "bright metal accents",
+    "warm accordion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "samba_reggae_direction",
+   "family": "brazil",
+   "name": "Samba-reggae direction",
+   "instruments": [
+    "surdo",
+    "snare_drum",
+    "tamborim",
+    "hand_percussion",
+    "electric_bass",
+    "clean_electric_guitar"
+   ],
+   "genre": "samba-reggae",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "collective responses",
+   "sound": [
+    "interlocking low drums",
+    "strong collective pulse",
+    "energetic ensemble"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "baile_funk_direction",
+   "family": "brazil",
+   "name": "Baile funk direction",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "synth_bass",
+    "metal_percussion"
+   ],
+   "genre": "baile funk",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "repeated chants",
+   "sound": [
+    "programmed percussion",
+    "sharp repeated figures",
+    "firm bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "afrobeat",
+   "family": "westafrica",
+   "name": "Afrobeat",
+   "instruments": [
+    "acoustic_drum_kit",
+    "electric_bass",
+    "clean_electric_guitar",
+    "congas",
+    "horn_section",
+    "combo_organ"
+   ],
+   "genre": "afrobeat",
+   "delivery": "chanted",
+   "noun": "vocal",
+   "backing": "call-and-response",
+   "sound": [
+    "interlocking grooves",
+    "long ostinatos",
+    "brass accents"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "afrobeats_pop",
+   "family": "westafrica",
+   "name": "Afrobeats pop",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "clean_electric_guitar",
+    "shaker",
+    "pluck_synth"
+   ],
+   "genre": "Afrobeats",
+   "delivery": "smooth rhythmic",
+   "noun": "vocal",
+   "backing": "hooks and responses",
+   "sound": [
+    "syncopated percussion",
+    "melodic bass",
+    "light groove"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "guitar_highlife",
+   "family": "westafrica",
+   "name": "Guitar highlife",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "hand_percussion",
+    "horn_section"
+   ],
+   "genre": "highlife",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "interlocking guitars",
+    "dancing bass",
+    "lively percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "mande_kora_ensemble_direction",
+   "family": "westafrica",
+   "name": "Mande kora ensemble direction",
+   "instruments": [
+    "kora",
+    "ngoni",
+    "balafon",
+    "calabash_percussion"
+   ],
+   "genre": "Mande kora music",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "interlocking plucked patterns",
+    "resonant wood",
+    "acoustic space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "mbalax_direction",
+   "family": "westafrica",
+   "name": "Mbalax direction",
+   "instruments": [
+    "sabar_drums",
+    "talking_drum",
+    "electric_bass",
+    "clean_electric_guitar",
+    "acoustic_drum_kit",
+    "synthesizer_brass"
+   ],
+   "genre": "mbalax",
+   "delivery": "agile projected",
+   "noun": "vocal",
+   "backing": "collective responses",
+   "sound": [
+    "sabar drum dialogue",
+    "syncopated groove",
+    "lively band"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "juju_band_direction",
+   "family": "westafrica",
+   "name": "Juju band direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "talking_drum",
+    "shekere",
+    "acoustic_drum_kit"
+   ],
+   "genre": "jùjú",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "interwoven guitars",
+    "talking-drum responses",
+    "warm electric band"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "congolese_rumba_direction",
+   "family": "centraleast",
+   "name": "Congolese rumba direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "congas",
+    "horn_section"
+   ],
+   "genre": "Congolese rumba",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "interlocking guitars",
+    "melodic bass",
+    "lively band"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "soukous_direction",
+   "family": "centraleast",
+   "name": "Soukous direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "congas",
+    "shaker"
+   ],
+   "genre": "soukous",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "collective answers",
+   "sound": [
+    "fast interlocking guitars",
+    "continuous dance pulse",
+    "layered percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "benga_direction",
+   "family": "centraleast",
+   "name": "Benga direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "shaker"
+   ],
+   "genre": "benga",
+   "delivery": "direct",
+   "noun": "vocal",
+   "backing": "concise responses",
+   "sound": [
+    "brisk cyclical groove",
+    "high guitar figures",
+    "active bass"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "taarab_ensemble_direction",
+   "family": "centraleast",
+   "name": "Taarab ensemble direction",
+   "instruments": [
+    "oud",
+    "violin",
+    "qanun",
+    "accordion",
+    "hand_percussion",
+    "double_bass"
+   ],
+   "genre": "taarab",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "lyrical phrasing",
+    "layered melodic colors",
+    "foreground vocal"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "amapiano",
+   "family": "southernafrica",
+   "name": "Amapiano",
+   "instruments": [
+    "drum_machine",
+    "log_drum_synth_bass",
+    "acoustic_piano",
+    "synth_pad",
+    "shaker"
+   ],
+   "genre": "amapiano",
+   "delivery": "smooth",
+   "noun": "vocal",
+   "backing": "repeated phrases",
+   "sound": [
+    "log drum bass",
+    "shakers",
+    "airy pads"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "kwaito_direction",
+   "family": "southernafrica",
+   "name": "Kwaito direction",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "electric_piano",
+    "sampler"
+   ],
+   "genre": "kwaito",
+   "delivery": "rhythmic spoken-sung",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "slow house pulse",
+    "repeated bass",
+    "open space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "gqom_direction",
+   "family": "southernafrica",
+   "name": "Gqom direction",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "metal_percussion",
+    "sampler"
+   ],
+   "genre": "gqom",
+   "delivery": "short chanted",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "sparse broken kick patterns",
+    "tense percussion",
+    "dark heavy low end"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "mbaqanga_direction",
+   "family": "southernafrica",
+   "name": "Mbaqanga direction",
+   "instruments": [
+    "clean_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "combo_organ",
+    "saxophone"
+   ],
+   "genre": "mbaqanga",
+   "delivery": "rhythmic",
+   "noun": "vocal",
+   "backing": "collective vocal responses",
+   "sound": [
+    "cyclical electric-band groove",
+    "interlocking guitar and bass",
+    "warm ensemble"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "isicathamiya_inspired_vocal_arrangement",
+   "family": "southernafrica",
+   "name": "Isicathamiya-inspired vocal arrangement",
+   "instruments": [
+    "vocal_ensemble"
+   ],
+   "genre": "isicathamiya-inspired a cappella",
+   "delivery": "soft",
+   "noun": "vocal",
+   "backing": "soft ensemble harmonies",
+   "sound": [
+    "vocal-led pulse",
+    "close vocal blend",
+    "restrained dynamics"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "rai_pop",
+   "family": "northafrica",
+   "name": "Raï pop",
+   "instruments": [
+    "darbuka",
+    "electric_bass",
+    "lead_synthesizer",
+    "accordion",
+    "drum_machine"
+   ],
+   "genre": "raï pop",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "dance groove",
+    "lively percussion",
+    "acoustic-electronic blend"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "gnawa_ensemble_direction",
+   "family": "northafrica",
+   "name": "Gnawa ensemble direction",
+   "instruments": [
+    "guembri",
+    "qraqeb",
+    "hand_percussion"
+   ],
+   "genre": "Gnawa",
+   "delivery": "chanted",
+   "noun": "vocal",
+   "backing": "collective call-and-response",
+   "sound": [
+    "cyclical guembri bass",
+    "metal castanets",
+    "hypnotic groove"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chaabi_ensemble_direction",
+   "family": "northafrica",
+   "name": "Chaabi ensemble direction",
+   "instruments": [
+    "oud",
+    "violin",
+    "banjo",
+    "darbuka",
+    "accordion"
+   ],
+   "genre": "chaabi",
+   "delivery": "expressive narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "ornamented melodies",
+    "woody strings",
+    "responsive percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "north_african_electronic_fusion",
+   "family": "northafrica",
+   "name": "North African electronic fusion",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "guembri",
+    "qraqeb",
+    "lead_synthesizer"
+   ],
+   "genre": "North African electronic fusion",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "programmed bass pulse",
+    "acoustic percussion",
+    "metallic string detail"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "modal_oud_ensemble",
+   "family": "arabic",
+   "name": "Modal oud ensemble",
+   "instruments": [
+    "oud",
+    "qanun",
+    "ney",
+    "riq",
+    "darbuka"
+   ],
+   "genre": "Arabic modal oud music",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "maqam phrasing",
+    "detailed plucked strings",
+    "light percussion"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "arabic_orchestral_song_direction",
+   "family": "arabic",
+   "name": "Arabic orchestral song direction",
+   "instruments": [
+    "oud",
+    "qanun",
+    "ney",
+    "violin",
+    "string_ensemble",
+    "riq",
+    "double_bass"
+   ],
+   "genre": "Arabic orchestral song",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "long expressive phrases",
+    "responsive ensemble",
+    "rich acoustic colors"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "arabic_contemporary_pop_direction",
+   "family": "arabic",
+   "name": "Arabic contemporary pop direction",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "oud",
+    "qanun",
+    "darbuka",
+    "string_ensemble"
+   ],
+   "genre": "Arabic pop",
+   "delivery": "clear",
+   "noun": "vocal",
+   "backing": "layered chorus answers",
+   "sound": [
+    "programmed pop beat",
+    "hand percussion",
+    "ornamented melodies"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "ney_led_modal_chamber_direction",
+   "family": "arabic",
+   "name": "Ney-led modal chamber direction",
+   "instruments": [
+    "ney",
+    "oud",
+    "qanun",
+    "riq"
+   ],
+   "genre": "ney-led modal chamber music",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "free melodic opening",
+    "breathy detail",
+    "intimate acoustic space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "turkish_makam_chamber_direction",
+   "family": "turkishiranian",
+   "name": "Turkish makam chamber direction",
+   "instruments": [
+    "oud",
+    "saz_baglama",
+    "kanun",
+    "ney",
+    "frame_drum"
+   ],
+   "genre": "Turkish makam chamber music",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "ornamented modal phrases",
+    "detailed articulation",
+    "natural ensemble balance"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "anatolian_rock_direction",
+   "family": "turkishiranian",
+   "name": "Anatolian rock direction",
+   "instruments": [
+    "saz_baglama",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "distorted_electric_guitar",
+    "combo_organ"
+   ],
+   "genre": "Anatolian rock",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "modal melodies",
+    "electric-band groove",
+    "warm electric grain"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "persian_chamber_direction",
+   "family": "turkishiranian",
+   "name": "Persian chamber direction",
+   "instruments": [
+    "tar",
+    "setar",
+    "kamancheh",
+    "santur",
+    "tombak",
+    "daf"
+   ],
+   "genre": "Persian classical chamber music",
+   "delivery": "ornamented lyrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "flexible modal phrasing",
+    "fine plucked detail",
+    "bowed resonance"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "persian_electronic_chamber_fusion",
+   "family": "turkishiranian",
+   "name": "Persian electronic chamber fusion",
+   "instruments": [
+    "setar",
+    "santur",
+    "kamancheh",
+    "tombak",
+    "synth_bass",
+    "synth_pad"
+   ],
+   "genre": "Persian electronic fusion",
+   "delivery": "intimate ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "sparse electronic pulse",
+    "modal phrasing",
+    "restrained electronic depth"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "sitar_electronic_fusion",
+   "family": "southasia",
+   "name": "Sitar electronic fusion",
+   "instruments": [
+    "sitar",
+    "tabla",
+    "tanpura",
+    "synth_bass",
+    "drum_machine"
+   ],
+   "genre": "sitar electronic fusion",
+   "delivery": "ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "electronic ostinato",
+    "tabla responses",
+    "resonant strings"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "hindustani_instrumental_direction",
+   "family": "southasia",
+   "name": "Hindustani instrumental direction",
+   "instruments": [
+    "sitar",
+    "sarod",
+    "bansuri",
+    "tabla",
+    "tanpura"
+   ],
+   "genre": "Hindustani classical",
+   "delivery": "classical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "raga development",
+    "free alap opening",
+    "resonant strings"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "carnatic_ensemble_direction",
+   "family": "southasia",
+   "name": "Carnatic ensemble direction",
+   "instruments": [
+    "saraswati_veena",
+    "violin",
+    "mridangam",
+    "ghatam",
+    "tanpura"
+   ],
+   "genre": "Carnatic",
+   "delivery": "classical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "articulated melodic phrases",
+    "responsive percussion",
+    "clear pitch detail"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "qawwali_ensemble_direction",
+   "family": "southasia",
+   "name": "Qawwali ensemble direction",
+   "instruments": [
+    "harmonium",
+    "dholak",
+    "tabla",
+    "handclaps",
+    "vocal_ensemble"
+   ],
+   "genre": "qawwali",
+   "delivery": "devotional",
+   "noun": "vocal",
+   "backing": "group responses",
+   "sound": [
+    "steady handclaps",
+    "hypnotic repetition",
+    "present voices"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "punjabi_bhangra_pop_direction",
+   "family": "southasia",
+   "name": "Punjabi bhangra-pop direction",
+   "instruments": [
+    "dhol",
+    "tumbi",
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer"
+   ],
+   "genre": "Punjabi bhangra pop",
+   "delivery": "projected rhythmic",
+   "noun": "vocal",
+   "backing": "collective responses",
+   "sound": [
+    "dhol-driven beat",
+    "punchy drums",
+    "bright plucked hooks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "filmi_orchestral_pop_direction",
+   "family": "southasia",
+   "name": "Filmi orchestral pop direction",
+   "instruments": [
+    "acoustic_piano",
+    "string_ensemble",
+    "bansuri",
+    "tabla",
+    "dholak",
+    "electric_bass",
+    "drum_machine"
+   ],
+   "genre": "filmi orchestral pop",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "chorus responses",
+   "sound": [
+    "wide orchestration",
+    "acoustic and electronic colors",
+    "clear lead"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "ghazal_chamber_direction",
+   "family": "southasia",
+   "name": "Ghazal chamber direction",
+   "instruments": [
+    "harmonium",
+    "tabla",
+    "sarangi",
+    "acoustic_guitar"
+   ],
+   "genre": "ghazal",
+   "delivery": "intimate poetic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "restrained accompaniment",
+    "soft percussion",
+    "close voice"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "contemporary_japanese_folk_fusion",
+   "family": "eastasia",
+   "name": "Contemporary Japanese folk fusion",
+   "instruments": [
+    "shamisen",
+    "koto",
+    "shakuhachi",
+    "taiko_drums",
+    "electric_bass"
+   ],
+   "genre": "contemporary Japanese folk fusion",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "sparse percussion accents",
+    "dry attacks",
+    "natural resonance"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chinese_chamber_ensemble",
+   "family": "eastasia",
+   "name": "Chinese chamber ensemble",
+   "instruments": [
+    "erhu",
+    "pipa",
+    "guzheng",
+    "dizi",
+    "hand_percussion"
+   ],
+   "genre": "Chinese chamber music",
+   "delivery": "light lyrical",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "ornamented melody",
+    "bowed and plucked strings",
+    "small-room acoustic"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "japanese_minyo_inspired_acoustic_direction",
+   "family": "eastasia",
+   "name": "Japanese minyo-inspired acoustic direction",
+   "instruments": [
+    "shamisen",
+    "shakuhachi",
+    "taiko_drums",
+    "hand_percussion"
+   ],
+   "genre": "Japanese min'yō folk",
+   "delivery": "projected folk",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "dry plucked strings",
+    "breath detail",
+    "natural dynamics"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chinese_silk_and_bamboo_inspired_ensemble",
+   "family": "eastasia",
+   "name": "Chinese silk-and-bamboo-inspired ensemble",
+   "instruments": [
+    "dizi",
+    "erhu",
+    "pipa",
+    "yangqin",
+    "sheng"
+   ],
+   "genre": "Chinese silk-and-bamboo music",
+   "delivery": "regional folk",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "heterophonic interplay",
+    "ornamented melody",
+    "clear wind and string colors"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "korean_gugak_chamber_fusion",
+   "family": "eastasia",
+   "name": "Korean gugak chamber fusion",
+   "instruments": [
+    "gayageum",
+    "haegeum",
+    "daegeum",
+    "janggu",
+    "synth_pad"
+   ],
+   "genre": "Korean gugak fusion",
+   "delivery": "traditional",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "plucked and bowed dialogue",
+    "traditional rhythmic cycle",
+    "restrained synthetic space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "javanese_gamelan_ensemble_direction",
+   "family": "southeastasia",
+   "name": "Javanese gamelan ensemble direction",
+   "instruments": [
+    "gamelan_metallophones",
+    "gong_chime_ensemble",
+    "gamelan_gongs",
+    "kendang",
+    "suling",
+    "rebab"
+   ],
+   "genre": "Javanese gamelan",
+   "delivery": "traditional",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "cyclical gongs",
+    "layered metallophones",
+    "natural metal resonance"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "balinese_gamelan_ensemble_direction",
+   "family": "southeastasia",
+   "name": "Balinese gamelan ensemble direction",
+   "instruments": [
+    "gamelan_metallophones",
+    "gong_chime_ensemble",
+    "gamelan_gongs",
+    "kendang",
+    "cymbals"
+   ],
+   "genre": "Balinese gamelan",
+   "delivery": "traditional",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "interlocking figures",
+    "bright metal attacks",
+    "sudden ensemble accents"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "angklung_ensemble_direction",
+   "family": "southeastasia",
+   "name": "Angklung ensemble direction",
+   "instruments": [
+    "angklung_ensemble",
+    "bamboo_flute",
+    "hand_percussion"
+   ],
+   "genre": "angklung ensemble",
+   "delivery": "light",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "bamboo tones",
+    "coordinated melodic patterns",
+    "woody resonance"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "gamelan_electronic_fusion",
+   "family": "southeastasia",
+   "name": "Gamelan electronic fusion",
+   "instruments": [
+    "gamelan_metallophones",
+    "gamelan_gongs",
+    "kendang",
+    "synth_bass",
+    "drum_machine",
+    "synth_pad"
+   ],
+   "genre": "gamelan electronic fusion",
+   "delivery": "chopped",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "gamelan cycle",
+    "electronic pulse",
+    "separated electronic bass"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "celtic_folk",
+   "family": "europe",
+   "name": "Celtic folk",
+   "instruments": [
+    "violin",
+    "tin_whistle",
+    "acoustic_guitar",
+    "bodhran",
+    "celtic_harp"
+   ],
+   "genre": "Celtic folk",
+   "delivery": "narrative",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "lively dance rhythm",
+    "audible breath",
+    "collective energy"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "acoustic_flamenco",
+   "family": "europe",
+   "name": "Acoustic flamenco",
+   "instruments": [
+    "flamenco_guitar",
+    "cajon",
+    "flamenco_handclaps"
+   ],
+   "genre": "flamenco",
+   "delivery": "intense ornamented",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "palmas handclaps",
+    "marked compás accents",
+    "close string attacks"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "nordic_fiddle_direction",
+   "family": "europe",
+   "name": "Nordic fiddle direction",
+   "instruments": [
+    "violin",
+    "nyckelharpa",
+    "double_bass",
+    "acoustic_guitar"
+   ],
+   "genre": "Nordic fiddle music",
+   "delivery": "folk",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "dance-led pulse",
+    "bowed ornament",
+    "natural room"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "balkan_brass_dance_direction",
+   "family": "europe",
+   "name": "Balkan brass dance direction",
+   "instruments": [
+    "trumpet",
+    "trombone",
+    "tuba",
+    "clarinet",
+    "snare_drum",
+    "bass_drum"
+   ],
+   "genre": "Balkan brass",
+   "delivery": "projected",
+   "noun": "vocal",
+   "backing": "ensemble shouts",
+   "sound": [
+    "odd-meter dance rhythm",
+    "bright brass projection",
+    "punchy bass drum accents"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "klezmer_ensemble_direction",
+   "family": "europe",
+   "name": "Klezmer ensemble direction",
+   "instruments": [
+    "clarinet",
+    "violin",
+    "accordion",
+    "double_bass",
+    "acoustic_drum_kit"
+   ],
+   "genre": "klezmer",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "ornamented melodies",
+    "dance rhythm",
+    "responsive ensemble dynamics"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "greek_rebetiko_direction",
+   "family": "europe",
+   "name": "Greek rebetiko direction",
+   "instruments": [
+    "bouzouki",
+    "acoustic_guitar",
+    "baglamas",
+    "double_bass"
+   ],
+   "genre": "rebetiko",
+   "delivery": "direct expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "repeating plucked accompaniment",
+    "close string grain",
+    "restrained acoustic space"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "fado_ensemble_direction",
+   "family": "europe",
+   "name": "Fado ensemble direction",
+   "instruments": [
+    "portuguese_guitar",
+    "nylon_string_guitar",
+    "acoustic_bass_guitar"
+   ],
+   "genre": "fado",
+   "delivery": "expressive",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "rubato phrasing",
+    "restrained accompaniment",
+    "vocal proximity"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "melodic_idm",
+   "family": "experimental",
+   "name": "Melodic IDM",
+   "instruments": [
+    "drum_machine",
+    "fm_synthesizer",
+    "granular_synthesizer",
+    "pluck_synth"
+   ],
+   "genre": "melodic IDM",
+   "delivery": "chopped",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fragmented percussion",
+    "shifting melodic patterns",
+    "precise digital detail"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "glitch_pop",
+   "family": "experimental",
+   "name": "Glitch pop",
+   "instruments": [
+    "drum_machine",
+    "sampler",
+    "granular_synthesizer",
+    "electric_piano"
+   ],
+   "genre": "glitch pop",
+   "delivery": "melodic",
+   "noun": "vocal",
+   "backing": "chopped vocal answers",
+   "sound": [
+    "micro-edits",
+    "digital glitches",
+    "legible hook"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "chiptune",
+   "family": "experimental",
+   "name": "Chiptune",
+   "instruments": [
+    "chiptune_synthesizer",
+    "drum_machine",
+    "synth_bass"
+   ],
+   "genre": "chiptune",
+   "delivery": "clear",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "fast arpeggios",
+    "simple waveforms",
+    "noise percussion"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "dungeon_synth",
+   "family": "experimental",
+   "name": "Dungeon synth",
+   "instruments": [
+    "polyphonic_synthesizer",
+    "combo_organ",
+    "synth_pad",
+    "metal_percussion"
+   ],
+   "genre": "dungeon synth",
+   "delivery": "distant",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "modal figures",
+    "repeating pads",
+    "weathered synths"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "textural_electroacoustic",
+   "family": "experimental",
+   "name": "Textural electroacoustic",
+   "instruments": [
+    "prepared_piano",
+    "metal_percussion",
+    "sampler",
+    "granular_synthesizer"
+   ],
+   "genre": "electroacoustic",
+   "delivery": "treated",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "free pulse",
+    "field-recording detail",
+    "digital transformation"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "synthwave",
+   "family": "experimental",
+   "name": "Synthwave",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "polyphonic_synthesizer",
+    "arpeggiated_synth",
+    "clean_electric_guitar"
+   ],
+   "genre": "synthwave",
+   "delivery": "sustained melodic",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "retro electronic drums",
+    "repeating bass sequence",
+    "reverberant snare"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "darksynth",
+   "family": "experimental",
+   "name": "Darksynth",
+   "instruments": [
+    "drum_machine",
+    "synth_bass",
+    "lead_synthesizer",
+    "sequenced_synth"
+   ],
+   "genre": "darksynth",
+   "delivery": "dark processed",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "heavy pulse",
+    "tense sequences",
+    "electronic distortion"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "noise_rock",
+   "family": "experimental",
+   "name": "Noise rock",
+   "instruments": [
+    "distorted_electric_guitar",
+    "electric_bass",
+    "acoustic_drum_kit",
+    "metal_percussion"
+   ],
+   "genre": "noise rock",
+   "delivery": "shouted",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "abrasive guitars",
+    "insistent riffs",
+    "deliberate feedback"
+   ],
+   "default": "vocal"
+  },
+  {
+   "id": "musique_concrete_direction",
+   "family": "experimental",
+   "name": "Musique concrete direction",
+   "instruments": [
+    "sampler",
+    "granular_synthesizer",
+    "metal_percussion",
+    "prepared_piano"
+   ],
+   "genre": "musique concrète",
+   "delivery": "treated",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "recorded sound collage",
+    "gestural rhythm",
+    "shaped sonic space"
+   ],
+   "default": "instrumental"
+  },
+  {
+   "id": "free_improvisation_direction",
+   "family": "experimental",
+   "name": "Free improvisation direction",
+   "instruments": [
+    "bass_clarinet",
+    "cello",
+    "prepared_piano",
+    "metal_percussion"
+   ],
+   "genre": "free improvisation",
+   "delivery": "wordless extended",
+   "noun": "vocal",
+   "backing": "",
+   "sound": [
+    "shifting pulse",
+    "ensemble interaction",
+    "wide dynamic freedom"
+   ],
+   "default": "instrumental"
+  }
+ ],
+ "instruments": [
+  {
+   "id": "acoustic_guitar",
+   "term": "acoustic guitar",
+   "label": "Acoustic guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Woody, bright strings and resonant body"
+  },
+  {
+   "id": "nylon_string_guitar",
+   "term": "nylon-string guitar",
+   "label": "Nylon-string guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Rounded, gentle and articulate"
+  },
+  {
+   "id": "flamenco_guitar",
+   "term": "flamenco guitar",
+   "label": "Flamenco guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Dry, percussive and incisive"
+  },
+  {
+   "id": "clean_electric_guitar",
+   "term": "clean electric guitar",
+   "label": "Clean electric guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Precise, bright or rounded depending on the playing"
+  },
+  {
+   "id": "distorted_electric_guitar",
+   "term": "distorted electric guitar",
+   "label": "Distorted electric guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Dense, grainy and sustained"
+  },
+  {
+   "id": "resonator_guitar",
+   "term": "resonator guitar",
+   "label": "Resonator guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Metallic, nasal and projecting"
+  },
+  {
+   "id": "pedal_steel_guitar",
+   "term": "pedal steel guitar",
+   "label": "Pedal steel guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Fluid, bright and gliding"
+  },
+  {
+   "id": "lap_steel_guitar",
+   "term": "lap steel guitar",
+   "label": "Lap steel guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Singing, sustained and sliding"
+  },
+  {
+   "id": "twelve_string_guitar",
+   "term": "twelve-string guitar",
+   "label": "Twelve-string guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Shimmering, with natural doubled-string richness"
+  },
+  {
+   "id": "ukulele",
+   "term": "ukulele",
+   "label": "Ukulele",
+   "group": "Plucked strings and guitars",
+   "hint": "Light, short and woody"
+  },
+  {
+   "id": "banjo",
+   "term": "banjo",
+   "label": "Banjo",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, snapping and resonant"
+  },
+  {
+   "id": "mandolin",
+   "term": "mandolin",
+   "label": "Mandolin",
+   "group": "Plucked strings and guitars",
+   "hint": "High, clear and short"
+  },
+  {
+   "id": "bouzouki",
+   "term": "bouzouki",
+   "label": "Bouzouki",
+   "group": "Plucked strings and guitars",
+   "hint": "Metallic, resonant and articulate"
+  },
+  {
+   "id": "oud",
+   "term": "oud",
+   "label": "Oud",
+   "group": "Plucked strings and guitars",
+   "hint": "Woody, rounded and expressive"
+  },
+  {
+   "id": "saz_baglama",
+   "term": "bağlama",
+   "label": "Saz / baglama",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, buzzing and precise"
+  },
+  {
+   "id": "sitar",
+   "term": "sitar",
+   "label": "Sitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Metallic, rich in sympathetic resonance"
+  },
+  {
+   "id": "shamisen",
+   "term": "shamisen",
+   "label": "Shamisen",
+   "group": "Plucked strings and guitars",
+   "hint": "Dry, snapping and woody"
+  },
+  {
+   "id": "pipa",
+   "term": "pipa",
+   "label": "Pipa",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, articulate and percussive"
+  },
+  {
+   "id": "koto",
+   "term": "koto",
+   "label": "Koto",
+   "group": "Plucked strings and guitars",
+   "hint": "Crystalline, woody and resonant"
+  },
+  {
+   "id": "guzheng",
+   "term": "guzheng",
+   "label": "Guzheng",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, broad and resonant"
+  },
+  {
+   "id": "qanun",
+   "term": "qanun",
+   "label": "Qanun",
+   "group": "Plucked strings and guitars",
+   "hint": "Metallic, shimmering and precise"
+  },
+  {
+   "id": "concert_harp",
+   "term": "concert harp",
+   "label": "Concert harp",
+   "group": "Plucked strings and guitars",
+   "hint": "Clear, broad and resonant"
+  },
+  {
+   "id": "celtic_harp",
+   "term": "Celtic harp",
+   "label": "Celtic harp",
+   "group": "Plucked strings and guitars",
+   "hint": "Woody, clear and intimate"
+  },
+  {
+   "id": "hammered_dulcimer",
+   "term": "hammered dulcimer",
+   "label": "Hammered dulcimer",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, percussive and resonant"
+  },
+  {
+   "id": "cavaquinho",
+   "term": "cavaquinho",
+   "label": "Cavaquinho",
+   "group": "Plucked strings and guitars",
+   "hint": "Short, high and snapping"
+  },
+  {
+   "id": "tanpura",
+   "term": "tanpura",
+   "label": "Tanpura",
+   "group": "Plucked strings and guitars",
+   "hint": "Droning, rich in overtones and continuous"
+  },
+  {
+   "id": "electric_bass",
+   "term": "electric bass",
+   "label": "Electric bass",
+   "group": "Basses",
+   "hint": "Rounded or biting depending on the attack"
+  },
+  {
+   "id": "fretless_bass",
+   "term": "fretless bass",
+   "label": "Fretless bass",
+   "group": "Basses",
+   "hint": "Fluid, singing and supple"
+  },
+  {
+   "id": "acoustic_bass_guitar",
+   "term": "acoustic bass guitar",
+   "label": "Acoustic bass guitar",
+   "group": "Basses",
+   "hint": "Woody, rounded and resonant"
+  },
+  {
+   "id": "double_bass",
+   "term": "double bass",
+   "label": "Double bass",
+   "group": "Basses",
+   "hint": "Woody, deep and slightly grainy"
+  },
+  {
+   "id": "synth_bass",
+   "term": "synth bass",
+   "label": "Synth bass",
+   "group": "Basses",
+   "hint": "Variable, from pure sub to aggressive grain"
+  },
+  {
+   "id": "808_style_bass",
+   "term": "808 bass",
+   "label": "808-style bass",
+   "group": "Basses",
+   "hint": "Prolonged sub-bass with a percussive attack"
+  },
+  {
+   "id": "log_drum_synth_bass",
+   "term": "log drum synth bass",
+   "label": "Log drum synth bass",
+   "group": "Basses",
+   "hint": "Low, percussive, hollow and pitched"
+  },
+  {
+   "id": "acoustic_piano",
+   "term": "acoustic piano",
+   "label": "Acoustic piano",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Clear attack, rich resonance and wide range"
+  },
+  {
+   "id": "felt_piano",
+   "term": "felt piano",
+   "label": "Felt piano",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Muted, intimate and gently voiced"
+  },
+  {
+   "id": "prepared_piano",
+   "term": "prepared piano",
+   "label": "Prepared piano",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Unusual, percussive or metallic depending on preparation"
+  },
+  {
+   "id": "electric_piano",
+   "term": "electric piano",
+   "label": "Electric piano",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Rounded, bell-like or biting depending on the attack"
+  },
+  {
+   "id": "clavinet",
+   "term": "clavinet",
+   "label": "Clavinet",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Dry, plucked and nervous"
+  },
+  {
+   "id": "harpsichord",
+   "term": "harpsichord",
+   "label": "Harpsichord",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Plucked, bright and short"
+  },
+  {
+   "id": "celesta",
+   "term": "celesta",
+   "label": "Celesta",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Crystalline, gentle and bell-like"
+  },
+  {
+   "id": "tonewheel_organ",
+   "term": "tonewheel organ",
+   "label": "Tonewheel organ",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Warm, sustained and grainy"
+  },
+  {
+   "id": "combo_organ",
+   "term": "combo organ",
+   "label": "Combo organ",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Electric, nasal and incisive"
+  },
+  {
+   "id": "fairground_organ",
+   "term": "fairground organ",
+   "label": "Fairground organ",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Projecting, mechanical and theatrical"
+  },
+  {
+   "id": "pipe_organ",
+   "term": "pipe organ",
+   "label": "Pipe organ",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Broad, sustained and varied in registration"
+  },
+  {
+   "id": "harmonium",
+   "term": "harmonium",
+   "label": "Harmonium",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Breathy, woody and sustained"
+  },
+  {
+   "id": "accordion",
+   "term": "accordion",
+   "label": "Accordion",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Breathy, rich and expressive"
+  },
+  {
+   "id": "bandoneon",
+   "term": "bandoneon",
+   "label": "Bandoneon",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Dense, breathy and tense"
+  },
+  {
+   "id": "melodica",
+   "term": "melodica",
+   "label": "Melodica",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Breathy, small and slightly nasal"
+  },
+  {
+   "id": "polyphonic_synthesizer",
+   "term": "polyphonic synth",
+   "label": "Polyphonic synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Variable, with rich or simple chords"
+  },
+  {
+   "id": "lead_synthesizer",
+   "term": "lead synth",
+   "label": "Lead synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Prominent, expressive and modulatable"
+  },
+  {
+   "id": "synth_pad",
+   "term": "synth pad",
+   "label": "Synth pad",
+   "group": "Synthesis and electronic sources",
+   "hint": "Sustained, enveloping and evolving"
+  },
+  {
+   "id": "arpeggiated_synth",
+   "term": "arpeggiated synth",
+   "label": "Arpeggiated synth",
+   "group": "Synthesis and electronic sources",
+   "hint": "Articulate, repetitive and cyclical"
+  },
+  {
+   "id": "sequenced_synth",
+   "term": "sequenced synth",
+   "label": "Sequenced synth",
+   "group": "Synthesis and electronic sources",
+   "hint": "Repetitive, precise and modulatable"
+  },
+  {
+   "id": "pluck_synth",
+   "term": "pluck synth",
+   "label": "Pluck synth",
+   "group": "Synthesis and electronic sources",
+   "hint": "Clear attack and rapid decay"
+  },
+  {
+   "id": "fm_synthesizer",
+   "term": "FM synth",
+   "label": "FM synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Clear, bell-like or metallic"
+  },
+  {
+   "id": "granular_synthesizer",
+   "term": "granular synth",
+   "label": "Granular synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Fragmented, cloud-like or stretched"
+  },
+  {
+   "id": "drone_synthesizer",
+   "term": "drone synth",
+   "label": "Drone synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Sustained, low or rich in overtones"
+  },
+  {
+   "id": "chiptune_synthesizer",
+   "term": "chiptune synth",
+   "label": "Chiptune synthesizer",
+   "group": "Synthesis and electronic sources",
+   "hint": "Simple waves, bleeps and short noise"
+  },
+  {
+   "id": "theremin",
+   "term": "theremin",
+   "label": "Theremin",
+   "group": "Synthesis and electronic sources",
+   "hint": "Continuous, sliding and without a sharp attack"
+  },
+  {
+   "id": "sampler",
+   "term": "sampler",
+   "label": "Sampler",
+   "group": "Synthesis and electronic sources",
+   "hint": "Depends on the original or authorized source material"
+  },
+  {
+   "id": "violin",
+   "term": "violin",
+   "label": "Violin",
+   "group": "Bowed strings",
+   "hint": "High, singing and expressive"
+  },
+  {
+   "id": "viola",
+   "term": "viola",
+   "label": "Viola",
+   "group": "Bowed strings",
+   "hint": "Midrange, woody and dark"
+  },
+  {
+   "id": "cello",
+   "term": "cello",
+   "label": "Cello",
+   "group": "Bowed strings",
+   "hint": "Low to middle range, rich and singing"
+  },
+  {
+   "id": "string_quartet",
+   "term": "string quartet",
+   "label": "String quartet",
+   "group": "Bowed strings",
+   "hint": "Four acoustic voices in complementary registers"
+  },
+  {
+   "id": "string_ensemble",
+   "term": "string ensemble",
+   "label": "String ensemble",
+   "group": "Bowed strings",
+   "hint": "Broad, homogeneous or shimmering"
+  },
+  {
+   "id": "erhu",
+   "term": "erhu",
+   "label": "Erhu",
+   "group": "Bowed strings",
+   "hint": "Fine, nasal and highly expressive"
+  },
+  {
+   "id": "nyckelharpa",
+   "term": "nyckelharpa",
+   "label": "Nyckelharpa",
+   "group": "Bowed strings",
+   "hint": "Woody, bowed and rich in resonance"
+  },
+  {
+   "id": "hurdy_gurdy",
+   "term": "hurdy-gurdy",
+   "label": "Hurdy-gurdy",
+   "group": "Bowed strings",
+   "hint": "Continuous, droning and rasping"
+  },
+  {
+   "id": "concert_flute",
+   "term": "concert flute",
+   "label": "Concert flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy, clear and supple"
+  },
+  {
+   "id": "piccolo",
+   "term": "piccolo",
+   "label": "Piccolo",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Very high, penetrating and bright"
+  },
+  {
+   "id": "recorder",
+   "term": "recorder",
+   "label": "Recorder",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Pure, breathy and woody"
+  },
+  {
+   "id": "tin_whistle",
+   "term": "tin whistle",
+   "label": "Tin whistle",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Clear, high and direct"
+  },
+  {
+   "id": "shakuhachi",
+   "term": "shakuhachi",
+   "label": "Shakuhachi",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy, woody and changeable"
+  },
+  {
+   "id": "dizi",
+   "term": "dizi",
+   "label": "Dizi",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Bright, breathy and buzzing"
+  },
+  {
+   "id": "ney",
+   "term": "ney",
+   "label": "Ney",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy, veiled and supple"
+  },
+  {
+   "id": "clarinet",
+   "term": "clarinet",
+   "label": "Clarinet",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Rounded in the low register, brilliant in the high"
+  },
+  {
+   "id": "bass_clarinet",
+   "term": "bass clarinet",
+   "label": "Bass clarinet",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Low, woody and resonant"
+  },
+  {
+   "id": "oboe",
+   "term": "oboe",
+   "label": "Oboe",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Nasal, focused and penetrating"
+  },
+  {
+   "id": "english_horn",
+   "term": "English horn",
+   "label": "English horn",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Veiled, warm and plaintive"
+  },
+  {
+   "id": "bassoon",
+   "term": "bassoon",
+   "label": "Bassoon",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Low, woody and articulate"
+  },
+  {
+   "id": "saxophone",
+   "term": "saxophone",
+   "label": "Saxophone",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy, rich and expressive; specify register when useful"
+  },
+  {
+   "id": "harmonica",
+   "term": "harmonica",
+   "label": "Harmonica",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Small, breathy and biting"
+  },
+  {
+   "id": "bagpipes",
+   "term": "bagpipes",
+   "label": "Bagpipes",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Continuous, powerful and droning"
+  },
+  {
+   "id": "trumpet",
+   "term": "trumpet",
+   "label": "Trumpet",
+   "group": "Brass and ensembles",
+   "hint": "Bright, precise and projecting"
+  },
+  {
+   "id": "flugelhorn",
+   "term": "flugelhorn",
+   "label": "Flugelhorn",
+   "group": "Brass and ensembles",
+   "hint": "Rounded, velvety and less incisive"
+  },
+  {
+   "id": "trombone",
+   "term": "trombone",
+   "label": "Trombone",
+   "group": "Brass and ensembles",
+   "hint": "Full, brassy and sliding"
+  },
+  {
+   "id": "french_horns",
+   "term": "French horns",
+   "label": "French horns",
+   "group": "Brass and ensembles",
+   "hint": "Rounded and broad, capable of warmth or tension"
+  },
+  {
+   "id": "tuba",
+   "term": "tuba",
+   "label": "Tuba",
+   "group": "Brass and ensembles",
+   "hint": "Deep, rounded and massive"
+  },
+  {
+   "id": "horn_section",
+   "term": "horn section",
+   "label": "Horn section",
+   "group": "Brass and ensembles",
+   "hint": "Collective attacks, brilliance and density"
+  },
+  {
+   "id": "orchestral_brass",
+   "term": "orchestral brass",
+   "label": "Orchestral brass",
+   "group": "Brass and ensembles",
+   "hint": "Wide register palette, powerful or gentle"
+  },
+  {
+   "id": "acoustic_drum_kit",
+   "term": "acoustic drums",
+   "label": "Acoustic drum kit",
+   "group": "Drums and electronic percussion",
+   "hint": "Skins, metal and human dynamics"
+  },
+  {
+   "id": "drum_machine",
+   "term": "drum machine",
+   "label": "Drum machine",
+   "group": "Drums and electronic percussion",
+   "hint": "Percussive, synthetic or sampled"
+  },
+  {
+   "id": "acoustic_kick_drum",
+   "term": "acoustic kick drum",
+   "label": "Acoustic kick drum",
+   "group": "Drums and electronic percussion",
+   "hint": "Low, muted or clicking"
+  },
+  {
+   "id": "snare_drum",
+   "term": "snare drum",
+   "label": "Snare drum",
+   "group": "Drums and electronic percussion",
+   "hint": "Dry, snapping and noisy"
+  },
+  {
+   "id": "hi_hat",
+   "term": "hi-hat",
+   "label": "Hi-hat",
+   "group": "Drums and electronic percussion",
+   "hint": "Metallic, short and variable"
+  },
+  {
+   "id": "tom_toms",
+   "term": "tom-toms",
+   "label": "Tom-toms",
+   "group": "Drums and electronic percussion",
+   "hint": "Rounded, low to midrange and resonant"
+  },
+  {
+   "id": "ride_cymbal",
+   "term": "ride cymbal",
+   "label": "Ride cymbal",
+   "group": "Drums and electronic percussion",
+   "hint": "Metallic, articulated and resonant"
+  },
+  {
+   "id": "crash_cymbal",
+   "term": "crash cymbal",
+   "label": "Crash cymbal",
+   "group": "Drums and electronic percussion",
+   "hint": "Broad, bright and diffuse"
+  },
+  {
+   "id": "hand_percussion",
+   "term": "hand percussion",
+   "label": "Hand percussion",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Skins, wood or metal; specify the desired palette"
+  },
+  {
+   "id": "shaker",
+   "term": "shaker",
+   "label": "Shaker",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Grainy, light and continuous"
+  },
+  {
+   "id": "tambourine",
+   "term": "tambourine",
+   "label": "Tambourine",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Bright, jingling and percussive"
+  },
+  {
+   "id": "claves",
+   "term": "claves",
+   "label": "Claves",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Woody, short and precise"
+  },
+  {
+   "id": "cowbell",
+   "term": "cowbell",
+   "label": "Cowbell",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Metallic, hollow and prominent"
+  },
+  {
+   "id": "guiro",
+   "term": "guiro",
+   "label": "Guiro",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Scraped, woody and short"
+  },
+  {
+   "id": "guira",
+   "term": "guira",
+   "label": "Guira",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Metallic, scraped and bright"
+  },
+  {
+   "id": "congas",
+   "term": "congas",
+   "label": "Congas",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rounded, warm and articulate"
+  },
+  {
+   "id": "bongos",
+   "term": "bongos",
+   "label": "Bongos",
+   "group": "Hand percussion and selected traditions",
+   "hint": "High, dry and restless"
+  },
+  {
+   "id": "latin_timbales",
+   "term": "timbales",
+   "label": "Latin timbales",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Metallic, dry and projecting"
+  },
+  {
+   "id": "cajon",
+   "term": "cajon",
+   "label": "Cajon",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Woody, low at the center and snapping at the edges"
+  },
+  {
+   "id": "darbuka",
+   "term": "darbuka",
+   "label": "Darbuka",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rounded low tones and crisp high tones"
+  },
+  {
+   "id": "riq",
+   "term": "riq",
+   "label": "Riq",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Skin and jingles, lively and ornamented"
+  },
+  {
+   "id": "tabla",
+   "term": "tabla",
+   "label": "Tabla",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Pitched, resonant and highly articulate"
+  },
+  {
+   "id": "mridangam",
+   "term": "mridangam",
+   "label": "Mridangam",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Pitched, woody and deep"
+  },
+  {
+   "id": "djembe",
+   "term": "djembe",
+   "label": "Djembe",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Broad bass and high slaps"
+  },
+  {
+   "id": "talking_drum",
+   "term": "talking drum",
+   "label": "Talking drum",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Pitched, taut and pitch-variable"
+  },
+  {
+   "id": "bodhran",
+   "term": "bodhran",
+   "label": "Bodhran",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rounded, muted and variable"
+  },
+  {
+   "id": "pandeiro",
+   "term": "pandeiro",
+   "label": "Pandeiro",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Skin bass and fine jingles"
+  },
+  {
+   "id": "surdo",
+   "term": "surdo",
+   "label": "Surdo",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Deep, rounded and resonant"
+  },
+  {
+   "id": "tamborim",
+   "term": "tamborim",
+   "label": "Tamborim",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Small, high and dry"
+  },
+  {
+   "id": "taiko_drums",
+   "term": "taiko drums",
+   "label": "Taiko drums",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Powerful, woody and broad, depending on the drum"
+  },
+  {
+   "id": "flamenco_handclaps",
+   "term": "flamenco handclaps",
+   "label": "Flamenco handclaps",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Snapping or muted, depending on the clap"
+  },
+  {
+   "id": "orchestral_timpani",
+   "term": "orchestral timpani",
+   "label": "Orchestral timpani",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Low, pitched and resonant"
+  },
+  {
+   "id": "orchestral_bass_drum",
+   "term": "orchestral bass drum",
+   "label": "Orchestral bass drum",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Very low, broad and diffuse"
+  },
+  {
+   "id": "gong",
+   "term": "gong",
+   "label": "Gong",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Metallic, broad and evolving"
+  },
+  {
+   "id": "orchestral_tam_tam",
+   "term": "orchestral tam-tam",
+   "label": "Orchestral tam-tam",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Diffuse metallic mass without a precise pitch"
+  },
+  {
+   "id": "triangle",
+   "term": "triangle",
+   "label": "Triangle",
+   "group": "Orchestral and pitched percussion",
+   "hint": "High, clear and resonant"
+  },
+  {
+   "id": "glockenspiel",
+   "term": "glockenspiel",
+   "label": "Glockenspiel",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Very high, crystalline and ringing"
+  },
+  {
+   "id": "xylophone",
+   "term": "xylophone",
+   "label": "Xylophone",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Woody, high and dry"
+  },
+  {
+   "id": "marimba",
+   "term": "marimba",
+   "label": "Marimba",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Woody, rounded and resonant"
+  },
+  {
+   "id": "vibraphone",
+   "term": "vibraphone",
+   "label": "Vibraphone",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Metallic, gentle and sustained"
+  },
+  {
+   "id": "tubular_bells",
+   "term": "tubular bells",
+   "label": "Tubular bells",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Solemn, metallic and resonant"
+  },
+  {
+   "id": "kalimba",
+   "term": "kalimba",
+   "label": "Kalimba",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Plucked, small and gentle"
+  },
+  {
+   "id": "mbira",
+   "term": "mbira",
+   "label": "Mbira",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Metallic, resonant and sometimes buzzing"
+  },
+  {
+   "id": "steelpan",
+   "term": "steelpan",
+   "label": "Steelpan",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Metallic, rounded and pitched"
+  },
+  {
+   "id": "handpan",
+   "term": "handpan",
+   "label": "Handpan",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Gentle, metallic and enveloping"
+  },
+  {
+   "id": "metal_percussion",
+   "term": "metal percussion",
+   "label": "Metal percussion",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Ringing, impacts and resonances; specify the palette"
+  },
+  {
+   "id": "kora",
+   "term": "kora",
+   "label": "Kora",
+   "group": "Plucked strings and guitars",
+   "hint": "Clear, ringing harp-lute strings"
+  },
+  {
+   "id": "ngoni",
+   "term": "ngoni",
+   "label": "Ngoni",
+   "group": "Plucked strings and guitars",
+   "hint": "Dry, woody and buzzing"
+  },
+  {
+   "id": "balafon",
+   "term": "balafon",
+   "label": "Balafon",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Woody, pitched and resonant"
+  },
+  {
+   "id": "calabash_percussion",
+   "term": "calabash percussion",
+   "label": "Calabash percussion",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Hollow, woody and percussive"
+  },
+  {
+   "id": "sabar_drums",
+   "term": "sabar drums",
+   "label": "Sabar drums",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting skin tones with sharp accents"
+  },
+  {
+   "id": "shekere",
+   "term": "shekere",
+   "label": "Shekere",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Beaded, grainy and rattling"
+  },
+  {
+   "id": "synthesizer_brass",
+   "term": "synth brass",
+   "label": "Synthesizer brass",
+   "group": "Synthesis and electronic sources",
+   "hint": "Synthetic brass-like attacks and sustain"
+  },
+  {
+   "id": "guembri",
+   "term": "guembri",
+   "label": "Guembri",
+   "group": "Basses",
+   "hint": "Low, woody and percussive plucked strings"
+  },
+  {
+   "id": "qraqeb",
+   "term": "qraqeb",
+   "label": "Qraqeb",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Bright clacking metal castanets"
+  },
+  {
+   "id": "kanun",
+   "term": "kanun",
+   "label": "Kanun",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, ringing and precisely articulated"
+  },
+  {
+   "id": "frame_drum",
+   "term": "frame drum",
+   "label": "Frame drum",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Skin resonance, dry taps and optional jingles"
+  },
+  {
+   "id": "tar",
+   "term": "tar",
+   "label": "Tar",
+   "group": "Plucked strings and guitars",
+   "hint": "Focused, ringing and textured"
+  },
+  {
+   "id": "setar",
+   "term": "setar",
+   "label": "Setar",
+   "group": "Plucked strings and guitars",
+   "hint": "Fine, intimate and resonant"
+  },
+  {
+   "id": "kamancheh",
+   "term": "kamancheh",
+   "label": "Kamancheh",
+   "group": "Bowed strings",
+   "hint": "Focused, nasal and expressive"
+  },
+  {
+   "id": "santur",
+   "term": "santur",
+   "label": "Santur",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, hammered and ringing"
+  },
+  {
+   "id": "tombak",
+   "term": "tombak",
+   "label": "Tombak",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rounded bass and fine articulated taps"
+  },
+  {
+   "id": "daf",
+   "term": "daf",
+   "label": "Daf",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Broad skin tone with ringing frame detail"
+  },
+  {
+   "id": "sarod",
+   "term": "sarod",
+   "label": "Sarod",
+   "group": "Plucked strings and guitars",
+   "hint": "Metallic, deep and sustained"
+  },
+  {
+   "id": "bansuri",
+   "term": "bansuri",
+   "label": "Bansuri",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy, warm bamboo flute tone"
+  },
+  {
+   "id": "saraswati_veena",
+   "term": "Saraswati veena",
+   "label": "Saraswati veena",
+   "group": "Plucked strings and guitars",
+   "hint": "Rich, buzzing and resonant"
+  },
+  {
+   "id": "ghatam",
+   "term": "ghatam",
+   "label": "Ghatam",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Clay resonance with sharp hand attacks"
+  },
+  {
+   "id": "dholak",
+   "term": "dholak",
+   "label": "Dholak",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting rounded and crisp drumhead tones"
+  },
+  {
+   "id": "dhol",
+   "term": "dhol",
+   "label": "Dhol",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Strong low and high double-headed drum tones"
+  },
+  {
+   "id": "tumbi",
+   "term": "tumbi",
+   "label": "Tumbi",
+   "group": "Plucked strings and guitars",
+   "hint": "High, dry and concise single-string tone"
+  },
+  {
+   "id": "sarangi",
+   "term": "sarangi",
+   "label": "Sarangi",
+   "group": "Bowed strings",
+   "hint": "Rich, singing and finely inflected"
+  },
+  {
+   "id": "handclaps",
+   "term": "handclaps",
+   "label": "Handclaps",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Dry collective hand attacks"
+  },
+  {
+   "id": "vocal_ensemble",
+   "term": "vocal ensemble",
+   "label": "Vocal ensemble",
+   "group": "Voices and vocal ensembles",
+   "hint": "Layered human voices across registers"
+  },
+  {
+   "id": "yangqin",
+   "term": "yangqin",
+   "label": "Yangqin",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, hammered and ringing"
+  },
+  {
+   "id": "sheng",
+   "term": "sheng",
+   "label": "Sheng",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Reedy sustained mouth-organ tones"
+  },
+  {
+   "id": "gayageum",
+   "term": "gayageum",
+   "label": "Gayageum",
+   "group": "Plucked strings and guitars",
+   "hint": "Woody, ringing and pitch-flexible"
+  },
+  {
+   "id": "haegeum",
+   "term": "haegeum",
+   "label": "Haegeum",
+   "group": "Bowed strings",
+   "hint": "Focused, nasal and expressive"
+  },
+  {
+   "id": "daegeum",
+   "term": "daegeum",
+   "label": "Daegeum",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy bamboo flute tone with a buzzing edge"
+  },
+  {
+   "id": "janggu",
+   "term": "janggu",
+   "label": "Janggu",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting drumhead tones"
+  },
+  {
+   "id": "gamelan_metallophones",
+   "term": "gamelan metallophones",
+   "label": "Gamelan metallophones",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Tuned metallic bars with long resonance"
+  },
+  {
+   "id": "gong_chime_ensemble",
+   "term": "gong-chime ensemble",
+   "label": "Gong-chime ensemble",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Pitched bronze kettle-gong tones"
+  },
+  {
+   "id": "gamelan_gongs",
+   "term": "gamelan gongs",
+   "label": "Gamelan gongs",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Deep tuned bronze resonance"
+  },
+  {
+   "id": "kendang",
+   "term": "kendang",
+   "label": "Kendang",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting drum tones with articulated attacks"
+  },
+  {
+   "id": "suling",
+   "term": "suling",
+   "label": "Suling",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy bamboo flute tone"
+  },
+  {
+   "id": "rebab",
+   "term": "rebab",
+   "label": "Rebab",
+   "group": "Bowed strings",
+   "hint": "Fine, nasal bowed-string tone"
+  },
+  {
+   "id": "cymbals",
+   "term": "cymbals",
+   "label": "Cymbals",
+   "group": "Drums and electronic percussion",
+   "hint": "Metallic clash or sustained shimmer"
+  },
+  {
+   "id": "angklung_ensemble",
+   "term": "angklung ensemble",
+   "label": "Angklung ensemble",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Rattling pitched bamboo resonance"
+  },
+  {
+   "id": "bamboo_flute",
+   "term": "bamboo flute",
+   "label": "Bamboo flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy wooden flute color; specify the instrument for a local tradition"
+  },
+  {
+   "id": "cuban_tres",
+   "term": "Cuban tres",
+   "label": "Cuban tres",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, ringing and rhythmically precise"
+  },
+  {
+   "id": "maracas",
+   "term": "maracas",
+   "label": "Maracas",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Dry, grainy shaken percussion"
+  },
+  {
+   "id": "tambora",
+   "term": "tambora",
+   "label": "Tambora",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting skin and rim attacks"
+  },
+  {
+   "id": "vihuela_mexicana",
+   "term": "vihuela mexicana",
+   "label": "Vihuela mexicana",
+   "group": "Plucked strings and guitars",
+   "hint": "Short, bright strummed resonance"
+  },
+  {
+   "id": "guitarron",
+   "term": "guitarron",
+   "label": "Guitarron",
+   "group": "Basses",
+   "hint": "Deep, rounded acoustic bass attacks"
+  },
+  {
+   "id": "charango",
+   "term": "charango",
+   "label": "Charango",
+   "group": "Plucked strings and guitars",
+   "hint": "High, bright and doubled-string shimmer"
+  },
+  {
+   "id": "quena",
+   "term": "quena",
+   "label": "Quena",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy, focused flute tone"
+  },
+  {
+   "id": "zampona",
+   "term": "zampona",
+   "label": "Zampona",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy panpipe tones"
+  },
+  {
+   "id": "bombo_leguero",
+   "term": "bombo leguero",
+   "label": "Bombo leguero",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Deep, resonant drum tone"
+  },
+  {
+   "id": "seven_string_guitar",
+   "term": "seven-string guitar",
+   "label": "Seven-string guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Woody guitar tone with an extended low range"
+  },
+  {
+   "id": "zabumba",
+   "term": "zabumba",
+   "label": "Zabumba",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Low skin impact with contrasting bright accents"
+  },
+  {
+   "id": "baglamas",
+   "term": "baglamas",
+   "label": "Baglamas",
+   "group": "Plucked strings and guitars",
+   "hint": "Small, bright and concise plucked tone"
+  },
+  {
+   "id": "portuguese_guitar",
+   "term": "Portuguese guitar",
+   "label": "Portuguese guitar",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, ringing doubled-string color"
+  },
+  {
+   "id": "bass_drum",
+   "term": "bass drum",
+   "label": "Bass drum",
+   "group": "Drums and electronic percussion",
+   "hint": "Low, resonant drum impact"
+  },
+  {
+   "id": "didgeridoo",
+   "term": "didgeridoo",
+   "label": "Didgeridoo",
+   "group": "Other wind instruments and drones",
+   "hint": "Low, buzzing lip-driven drone with changing resonances and breath accents"
+  },
+  {
+   "id": "pan_flute",
+   "term": "pan flute",
+   "label": "Pan flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy tones from a set of graduated pipes; color depends on instrument and playing"
+  },
+  {
+   "id": "nai_pan_flute",
+   "term": "nai pan flute",
+   "label": "Nai pan flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Airy, focused panpipe tone with expressive pitch shading"
+  },
+  {
+   "id": "ocarina",
+   "term": "ocarina",
+   "label": "Ocarina",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Rounded, hollow vessel-flute tone"
+  },
+  {
+   "id": "duduk",
+   "term": "duduk",
+   "label": "Duduk",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Warm, veiled double-reed tone with a strong vocal quality"
+  },
+  {
+   "id": "alto_flute",
+   "term": "alto flute",
+   "label": "Alto flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Low, airy flute color with a soft edge"
+  },
+  {
+   "id": "bass_flute",
+   "term": "bass flute",
+   "label": "Bass flute",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Low, hollow and breath-rich flute tone"
+  },
+  {
+   "id": "soprano_saxophone",
+   "term": "soprano saxophone",
+   "label": "Soprano saxophone",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "High, focused reed tone, clear or penetrating according to the player"
+  },
+  {
+   "id": "alto_saxophone",
+   "term": "alto saxophone",
+   "label": "Alto saxophone",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Centered mid-to-high reed tone, rounded or biting"
+  },
+  {
+   "id": "tenor_saxophone",
+   "term": "tenor saxophone",
+   "label": "Tenor saxophone",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Rich, breathy mid-to-low reed tone with a flexible edge"
+  },
+  {
+   "id": "baritone_saxophone",
+   "term": "baritone saxophone",
+   "label": "Baritone saxophone",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Low, woody reed tone with weight and rhythmic bite"
+  },
+  {
+   "id": "contrabassoon",
+   "term": "contrabassoon",
+   "label": "Contrabassoon",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Very low, woody and grainy double-reed tone"
+  },
+  {
+   "id": "oboe_d_amore",
+   "term": "oboe d'amore",
+   "label": "Oboe d'amore",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Rounded, veiled double-reed tone between oboe and English horn"
+  },
+  {
+   "id": "shawm",
+   "term": "shawm",
+   "label": "Shawm",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Strong, bright double-reed projection"
+  },
+  {
+   "id": "zurna",
+   "term": "zurna",
+   "label": "Zurna",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "High-energy, penetrating double-reed tone"
+  },
+  {
+   "id": "suona",
+   "term": "suona",
+   "label": "Suona",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Brilliant, penetrating double-reed tone with strong expressive accents"
+  },
+  {
+   "id": "whistle",
+   "term": "whistle",
+   "label": "Whistle",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Pure, clear whistle tone; specify the instrument or human source when needed"
+  },
+  {
+   "id": "slide_whistle",
+   "term": "slide whistle",
+   "label": "Slide whistle",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Clear whistle tone with continuous pitch movement"
+  },
+  {
+   "id": "conch_shell_trumpet",
+   "term": "conch-shell trumpet",
+   "label": "Conch-shell trumpet",
+   "group": "Other wind instruments and drones",
+   "hint": "Broad, resonant lip-driven shell tone"
+  },
+  {
+   "id": "shofar",
+   "term": "shofar",
+   "label": "Shofar",
+   "group": "Other wind instruments and drones",
+   "hint": "Raw, resonant lip-driven horn tone"
+  },
+  {
+   "id": "jaw_harp",
+   "term": "jaw harp",
+   "label": "Jaw harp",
+   "group": "Resonant objects and idiophones",
+   "hint": "Metallic or bamboo twang shaped by mouth resonances"
+  },
+  {
+   "id": "kazoo",
+   "term": "kazoo",
+   "label": "Kazoo",
+   "group": "Other wind instruments and drones",
+   "hint": "Buzzing voice-colored membrane tone"
+  },
+  {
+   "id": "cornet",
+   "term": "cornet",
+   "label": "Cornet",
+   "group": "Brass and ensembles",
+   "hint": "Rounded, compact brass tone with clear projection"
+  },
+  {
+   "id": "euphonium",
+   "term": "euphonium",
+   "label": "Euphonium",
+   "group": "Brass and ensembles",
+   "hint": "Warm, round low brass tone with a singing quality"
+  },
+  {
+   "id": "baritone_horn",
+   "term": "baritone horn",
+   "label": "Baritone horn",
+   "group": "Brass and ensembles",
+   "hint": "Low-to-mid brass tone with a comparatively focused profile"
+  },
+  {
+   "id": "bass_trombone",
+   "term": "bass trombone",
+   "label": "Bass trombone",
+   "group": "Brass and ensembles",
+   "hint": "Broad, weighty low brass tone, soft or incisive"
+  },
+  {
+   "id": "concertina",
+   "term": "concertina",
+   "label": "Concertina",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Compact free-reed tone with bellows-shaped phrasing"
+  },
+  {
+   "id": "toy_piano",
+   "term": "toy piano",
+   "label": "Toy piano",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Small, bright, sometimes unevenly tuned percussive tones"
+  },
+  {
+   "id": "tape_keyboard",
+   "term": "tape keyboard",
+   "label": "Tape keyboard",
+   "group": "Acoustic and electric keyboards",
+   "hint": "Recorded instrumental tones reproduced through tape-keyboard articulation"
+  },
+  {
+   "id": "harmonica_diatonic",
+   "term": "diatonic harmonica",
+   "label": "Harmonica, diatonic",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Breathy, reedy mouth-harp tone, often with pronounced note inflections"
+  },
+  {
+   "id": "harmonica_chromatic",
+   "term": "chromatic harmonica",
+   "label": "Harmonica, chromatic",
+   "group": "Woodwinds, reeds and flutes",
+   "hint": "Smooth, reedy mouth-harp tone with chromatic pitch access"
+  },
+  {
+   "id": "lute",
+   "term": "lute",
+   "label": "Lute",
+   "group": "Plucked strings and guitars",
+   "hint": "Rounded, clear plucked resonance; instrument type affects register and sustain"
+  },
+  {
+   "id": "theorbo",
+   "term": "theorbo",
+   "label": "Theorbo",
+   "group": "Plucked strings and guitars",
+   "hint": "Deep plucked bass strings with clear upper-register detail"
+  },
+  {
+   "id": "lyre",
+   "term": "lyre",
+   "label": "Lyre",
+   "group": "Plucked strings and guitars",
+   "hint": "Clear, ringing open-string color, varying by instrument"
+  },
+  {
+   "id": "autoharp",
+   "term": "autoharp",
+   "label": "Autoharp",
+   "group": "Plucked strings and guitars",
+   "hint": "Broad, shimmering chordal resonance"
+  },
+  {
+   "id": "mountain_dulcimer",
+   "term": "mountain dulcimer",
+   "label": "Mountain dulcimer",
+   "group": "Plucked strings and guitars",
+   "hint": "Gentle, woody plucked resonance with available drone strings"
+  },
+  {
+   "id": "mandola",
+   "term": "mandola",
+   "label": "Mandola",
+   "group": "Plucked strings and guitars",
+   "hint": "Warm, plucked middle-register color"
+  },
+  {
+   "id": "octave_mandolin",
+   "term": "octave mandolin",
+   "label": "Octave mandolin",
+   "group": "Plucked strings and guitars",
+   "hint": "Low, ringing doubled-string tone"
+  },
+  {
+   "id": "balalaika",
+   "term": "balalaika",
+   "label": "Balalaika",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, dry plucked tone with a sharply articulated edge"
+  },
+  {
+   "id": "domra",
+   "term": "domra",
+   "label": "Domra",
+   "group": "Plucked strings and guitars",
+   "hint": "Clear, ringing plectrum tone"
+  },
+  {
+   "id": "bandura",
+   "term": "bandura",
+   "label": "Bandura",
+   "group": "Plucked strings and guitars",
+   "hint": "Broad, bright plucked-string resonance across registers"
+  },
+  {
+   "id": "kantele",
+   "term": "kantele",
+   "label": "Kantele",
+   "group": "Plucked strings and guitars",
+   "hint": "Clear, delicate zither resonance"
+  },
+  {
+   "id": "guqin",
+   "term": "guqin",
+   "label": "Guqin",
+   "group": "Plucked strings and guitars",
+   "hint": "Quiet, woody zither tone with sliding and harmonic colors"
+  },
+  {
+   "id": "cuatro",
+   "term": "cuatro",
+   "label": "Cuatro",
+   "group": "Plucked strings and guitars",
+   "hint": "Bright, short-to-ringing strummed-string color; specify the regional type"
+  },
+  {
+   "id": "ronroco",
+   "term": "ronroco",
+   "label": "Ronroco",
+   "group": "Plucked strings and guitars",
+   "hint": "Rounded, ringing low charango-family color"
+  },
+  {
+   "id": "berimbau",
+   "term": "berimbau",
+   "label": "Berimbau",
+   "group": "Plucked strings and guitars",
+   "hint": "Twangy struck musical-bow tone shaped by a gourd resonator"
+  },
+  {
+   "id": "hardanger_fiddle",
+   "term": "Hardanger fiddle",
+   "label": "Hardanger fiddle",
+   "group": "Bowed strings",
+   "hint": "Bright bowed-string tone with sympathetic resonance"
+  },
+  {
+   "id": "morin_khuur",
+   "term": "morin khuur",
+   "label": "Morin khuur",
+   "group": "Bowed strings",
+   "hint": "Rich, grainy bowed-string tone with a strong sustained character"
+  },
+  {
+   "id": "viola_da_gamba",
+   "term": "viola da gamba",
+   "label": "Viola da gamba",
+   "group": "Bowed strings",
+   "hint": "Soft, woody bowed resonance; register depends on the instrument"
+  },
+  {
+   "id": "udu",
+   "term": "udu",
+   "label": "Udu",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Hollow clay-vessel bass and crisp hand taps"
+  },
+  {
+   "id": "cabasa",
+   "term": "cabasa",
+   "label": "Cabasa",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Dry metallic bead scrape and rattle"
+  },
+  {
+   "id": "agogo_bells",
+   "term": "agogo bells",
+   "label": "Agogo bells",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Contrasting metallic bell pitches"
+  },
+  {
+   "id": "castanets",
+   "term": "castanets",
+   "label": "Castanets",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Dry, sharp paired clicks"
+  },
+  {
+   "id": "woodblock",
+   "term": "woodblock",
+   "label": "Woodblock",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Short, hollow wooden click"
+  },
+  {
+   "id": "temple_blocks",
+   "term": "temple blocks",
+   "label": "Temple blocks",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Several hollow wooden tones with contrasting pitches"
+  },
+  {
+   "id": "clapper_slapstick",
+   "term": "clapper",
+   "label": "Clapper / slapstick",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Sharp, dry cracking impact"
+  },
+  {
+   "id": "ratchet",
+   "term": "ratchet",
+   "label": "Ratchet",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rapid dry mechanical rattle"
+  },
+  {
+   "id": "vibraslap",
+   "term": "vibraslap",
+   "label": "Vibraslap",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Dry, rattling decay after a single impact"
+  },
+  {
+   "id": "reco_reco",
+   "term": "reco-reco",
+   "label": "Reco-reco",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Scraped rhythmic texture, wooden or metallic depending on the instrument"
+  },
+  {
+   "id": "cuica",
+   "term": "cuica",
+   "label": "Cuica",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Squeaking, friction-driven skin tone with changing pitch"
+  },
+  {
+   "id": "rainstick",
+   "term": "rainstick",
+   "label": "Rainstick",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Fine, cascading rattling texture"
+  },
+  {
+   "id": "ocean_drum",
+   "term": "ocean drum",
+   "label": "Ocean drum",
+   "group": "Hand percussion and selected traditions",
+   "hint": "Rolling grain-like sound with broad soft waves"
+  },
+  {
+   "id": "steel_tongue_drum",
+   "term": "steel tongue drum",
+   "label": "Steel tongue drum",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Rounded, sustained metallic tongue tones"
+  },
+  {
+   "id": "singing_bowl",
+   "term": "singing bowl",
+   "label": "Singing bowl",
+   "group": "Resonant objects and idiophones",
+   "hint": "Sustained metallic resonance with prominent overtones"
+  },
+  {
+   "id": "crystal_singing_bowl",
+   "term": "crystal singing bowl",
+   "label": "Crystal singing bowl",
+   "group": "Resonant objects and idiophones",
+   "hint": "Clear, sustained resonances with strong beating between tones"
+  },
+  {
+   "id": "musical_saw",
+   "term": "musical saw",
+   "label": "Musical saw",
+   "group": "Resonant objects and idiophones",
+   "hint": "Thin, singing continuous tone with smooth pitch curves"
+  },
+  {
+   "id": "waterphone",
+   "term": "waterphone",
+   "label": "Waterphone",
+   "group": "Resonant objects and idiophones",
+   "hint": "Unstable metallic resonances and fluid pitch-like shifts"
+  },
+  {
+   "id": "flexatone",
+   "term": "flexatone",
+   "label": "Flexatone",
+   "group": "Resonant objects and idiophones",
+   "hint": "Metallic, wavering pitched tone"
+  },
+  {
+   "id": "crotales",
+   "term": "crotales",
+   "label": "Crotales",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Very high, clear metallic discs with long resonance"
+  },
+  {
+   "id": "wind_chimes",
+   "term": "wind chimes",
+   "label": "Wind chimes",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Irregular or gently triggered ringing tubes or objects"
+  },
+  {
+   "id": "bar_chimes",
+   "term": "bar chimes",
+   "label": "Bar chimes",
+   "group": "Orchestral and pitched percussion",
+   "hint": "A clustered cascade of small metallic bars"
+  },
+  {
+   "id": "carillon",
+   "term": "carillon",
+   "label": "Carillon",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Large tuned bells with strong overtones and long decay"
+  },
+  {
+   "id": "church_bell",
+   "term": "church bell",
+   "label": "Church bell",
+   "group": "Orchestral and pitched percussion",
+   "hint": "Large resonant bell tone with a complex overtone field"
+  },
+  {
+   "id": "electronic_drum_kit",
+   "term": "electronic drums",
+   "label": "Electronic drum kit",
+   "group": "Drums and electronic percussion",
+   "hint": "Triggered drum and percussion sounds with live-played dynamics"
+  },
+  {
+   "id": "clap_sound",
+   "term": "claps",
+   "label": "Clap sound",
+   "group": "Drums and electronic percussion",
+   "hint": "Short synthesized or sampled clap-like impact"
+  },
+  {
+   "id": "beatboxing",
+   "term": "beatboxing",
+   "label": "Beatboxing",
+   "group": "Voices and vocal ensembles",
+   "hint": "Percussive mouth, breath and vocal sounds"
+  }
+ ],
+ "genders": [
+  {
+   "id": "female",
+   "label": "Female",
+   "term": "female"
+  },
+  {
+   "id": "male",
+   "label": "Male",
+   "term": "male"
+  },
+  {
+   "id": "duet",
+   "label": "Duet",
+   "term": "male and female duet"
+  },
+  {
+   "id": "choir",
+   "label": "Choir",
+   "term": "choir"
+  },
+  {
+   "id": "instrumental",
+   "label": "Instrumental",
+   "term": ""
+  }
+ ],
+ "deliveries": [
+  {
+   "label": "Close intimate vocal",
+   "term": "close intimate",
+   "hint": "Light projection, breath detail and nuanced diction."
+  },
+  {
+   "label": "Clear direct vocal",
+   "term": "clear",
+   "hint": "Intelligible diction with the melodic line in the foreground."
+  },
+  {
+   "label": "Breathy vocal",
+   "term": "breathy",
+   "hint": "Audible breath and gentle attacks."
+  },
+  {
+   "label": "Raspy vocal",
+   "term": "raspy",
+   "hint": "Pronounced vocal grain; specify the desired intensity."
+  },
+  {
+   "label": "Theatrical vocal delivery",
+   "term": "theatrical",
+   "hint": "Changing intentions, accents and expressive breaks."
+  },
+  {
+   "label": "Declamatory vocal",
+   "term": "spoken-sung",
+   "hint": "Chanted or spoken-sung words, prioritizing diction."
+  },
+  {
+   "label": "Ethereal vocal",
+   "term": "ethereal",
+   "hint": "Long phrases, soft attacks and space around the voice."
+  },
+  {
+   "label": "Powerful projected vocal",
+   "term": "powerful",
+   "hint": "Decisive attacks and sustained intensity."
+  },
+  {
+   "label": "Melismatic vocal",
+   "term": "melismatic",
+   "hint": "Several notes on a syllable, with selected ornaments."
+  },
+  {
+   "label": "Rhythmic percussive vocal",
+   "term": "percussive",
+   "hint": "Consonants and rhythmic placement contribute to the groove."
+  },
+  {
+   "label": "Detached vocal delivery",
+   "term": "detached",
+   "hint": "Contained expression with steady or distant phrasing."
+  },
+  {
+   "label": "Screamed vocal",
+   "term": "screamed",
+   "hint": "Screamed delivery; choose the texture and proportion for the piece."
+  }
+ ],
+ "backings": [
+  {
+   "label": "Close vocal harmonies",
+   "term": "close vocal harmonies",
+   "hint": "Closely spaced vocal lines supporting the melody."
+  },
+  {
+   "label": "Call-and-response choir",
+   "term": "call-and-response choir",
+   "hint": "A collective answer to a solo line."
+  },
+  {
+   "label": "Wordless choir",
+   "term": "wordless choir",
+   "hint": "Sustained vowels or vocal figures without lyrics."
+  },
+  {
+   "label": "Processed vocal fragments",
+   "term": "chopped vocal fragments",
+   "hint": "Short original vocal fragments, chopped or transformed."
+  }
+ ],
+ "moods": [
+  "uplifting",
+  "joyful",
+  "romantic",
+  "nostalgic",
+  "melancholic",
+  "bittersweet",
+  "dreamy",
+  "peaceful",
+  "energetic",
+  "defiant",
+  "dark",
+  "tense",
+  "epic",
+  "playful",
+  "sensual",
+  "haunting"
+ ],
+ "textures": [
+  {
+   "label": "Dry and close",
+   "term": "dry close sound",
+   "hint": "Clear attacks, little reverb and a sense of proximity."
+  },
+  {
+   "label": "Warm and tape-textured",
+   "term": "warm tape texture",
+   "hint": "Softened highs, gentle saturation and a consistent grain."
+  },
+  {
+   "label": "Bright and detailed",
+   "term": "bright detailed production",
+   "hint": "Clean attacks, high-frequency detail and separated registers."
+  },
+  {
+   "label": "Airy and diffuse",
+   "term": "airy diffuse texture",
+   "hint": "Gentle attacks, broad space and loosely packed textures."
+  },
+  {
+   "label": "Raw and gritty",
+   "term": "raw gritty sound",
+   "hint": "Audible grain, uneven attacks and saturation."
+  },
+  {
+   "label": "Metallic and cold",
+   "term": "cold metallic tone",
+   "hint": "High resonances, hollow sounds and clear contrasts."
+  },
+  {
+   "label": "Woody and organic",
+   "term": "woody organic sound",
+   "hint": "Acoustic resonance and audible variations in the playing."
+  },
+  {
+   "label": "Dense and enveloping",
+   "term": "dense enveloping layers",
+   "hint": "Connected layers, sustain and a sense of mass."
+  },
+  {
+   "label": "Sparse and spacious",
+   "term": "sparse spacious arrangement",
+   "hint": "Few simultaneous sources, with exposed silences and resonances."
+  },
+  {
+   "label": "Mechanical and repetitive",
+   "term": "mechanical repetitive patterns",
+   "hint": "Regular attacks, stable patterns and timbral variation."
+  },
+  {
+   "label": "Unstable and wavering",
+   "term": "wavering unstable pitch",
+   "hint": "Small fluctuations of pitch, texture or rhythm."
+  },
+  {
+   "label": "Intimate chamber acoustics",
+   "term": "intimate chamber acoustics",
+   "hint": "Small ensemble, natural space and fine dynamic shading."
+  }
+ ],
+ "effects": [
+  {
+   "label": "Palm-muted playing",
+   "term": "palm-muted guitar",
+   "hint": "Damp guitar strings with the hand to create short notes."
+  },
+  {
+   "label": "Pizzicato",
+   "term": "pizzicato strings",
+   "hint": "Pluck the strings of an instrument usually played with a bow."
+  },
+  {
+   "label": "Instrumental tremolo",
+   "term": "tremolo picking",
+   "hint": "Repeat a note rapidly or alternate notes; distinct from the volume effect."
+  },
+  {
+   "label": "Harmonics",
+   "term": "harmonics",
+   "hint": "Bring out clear partials, often thinner than the ordinary note."
+  },
+  {
+   "label": "Glissando",
+   "term": "glissando slides",
+   "hint": "Connect pitches with a continuous slide or rapid traversal."
+  },
+  {
+   "label": "Ghost notes",
+   "term": "ghost notes",
+   "hint": "Place discreet attacks between the main accents."
+  },
+  {
+   "label": "Brush playing",
+   "term": "brushed drums",
+   "hint": "Use brushes for a softer, brushed drum texture."
+  },
+  {
+   "label": "Drone",
+   "term": "drone",
+   "hint": "Sustain or repeat a tonal foundation beneath other lines."
+  },
+  {
+   "label": "Ostinato",
+   "term": "ostinato",
+   "hint": "Repeat a figure that anchors the music."
+  },
+  {
+   "label": "Call and response",
+   "term": "call and response",
+   "hint": "Let a voice or instrument answer another phrase."
+  },
+  {
+   "label": "Unison doubling",
+   "term": "unison doubling",
+   "hint": "Give the same line to two timbres to create a shared signature."
+  },
+  {
+   "label": "Countermelody",
+   "term": "countermelody",
+   "hint": "Add an independent line that complements the main melody."
+  },
+  {
+   "label": "Delay",
+   "term": "echo delay",
+   "hint": "Create audible repetitions; specify their rhythmic placement when helpful."
+  },
+  {
+   "label": "Reverb",
+   "term": "lush reverb",
+   "hint": "Extend a sound through a sense of acoustic space."
+  },
+  {
+   "label": "Chorus effect",
+   "term": "chorus effect",
+   "hint": "Widen a timbre through small pitch and timing differences."
+  },
+  {
+   "label": "Phaser",
+   "term": "phaser",
+   "hint": "Create a rotating spectral movement."
+  },
+  {
+   "label": "Flanger",
+   "term": "flanger",
+   "hint": "Create moving spectral notches with a very short delayed copy."
+  },
+  {
+   "label": "Tremolo effect",
+   "term": "tremolo effect",
+   "hint": "Vary volume periodically."
+  },
+  {
+   "label": "Wah-wah",
+   "term": "wah-wah guitar",
+   "hint": "Move a resonant filter to articulate the timbre."
+  },
+  {
+   "label": "Soft saturation",
+   "term": "soft saturation",
+   "hint": "Add grain and thicken the attacks."
+  },
+  {
+   "label": "Fuzz distortion",
+   "term": "fuzz distortion",
+   "hint": "Create dense, buzzing and compressed distortion."
+  },
+  {
+   "label": "Filter movement",
+   "term": "filter sweeps",
+   "hint": "Gradually brighten or darken the sound with a moving filter."
+  },
+  {
+   "label": "Sample chopping",
+   "term": "chopped samples",
+   "hint": "Turn original or authorized source material into rhythmic fragments."
+  },
+  {
+   "label": "Sidechain-style pumping",
+   "term": "sidechain pumping",
+   "hint": "Make a layer breathe in level around the pulse."
+  }
+ ]
+}

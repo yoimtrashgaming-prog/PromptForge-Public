@@ -1,0 +1,19 @@
+{
+  "15": { "class_type": "CheckpointLoaderSimple", "_meta": { "title": "Load YuE2" },
+          "inputs": { "ckpt_name": "yue2_3b_int8_convrot.safetensors" } },
+  "24": { "class_type": "YuE2GenerateABC", "_meta": { "title": "Write the score" },
+          "inputs": { "clip": ["15", 1], "style": "", "lyrics": "", "seed": 0, "mode": "full",
+                      "max_abc_tokens": 8192, "temperature": 0.7, "top_p": 0.9, "top_k": 30,
+                      "repetition_penalty": 1.005, "penalty_window": 100 } },
+  "25": { "class_type": "YuE2GenerateMusic", "_meta": { "title": "Write the music" },
+          "inputs": { "clip": ["15", 1], "style": "", "lyrics": "", "abc": ["24", 0], "seed": 0, "mode": "full",
+                      "max_duration": 360, "temperature": 1.0, "top_p": 0.95, "top_k": 100,
+                      "repetition_penalty": 1.2, "cfg_scale": 1.0 } },
+  "18": { "class_type": "ConditioningZeroOut", "inputs": { "conditioning": ["25", 0] } },
+  "5":  { "class_type": "EmptyYuE2LatentAudio", "inputs": { "seconds": ["25", 1], "batch_size": 1 } },
+  "8":  { "class_type": "KSampler", "_meta": { "title": "Render the audio" },
+          "inputs": { "model": ["15", 0], "positive": ["25", 0], "negative": ["18", 0], "latent_image": ["5", 0],
+                      "seed": 0, "steps": 32, "cfg": 1, "sampler_name": "dpm_2", "scheduler": "sgm_uniform", "denoise": 1 } },
+  "9":  { "class_type": "VAEDecodeAudio", "_meta": { "title": "Decode" }, "inputs": { "samples": ["8", 0], "vae": ["15", 2] } },
+  "10": { "class_type": "SaveAudio", "inputs": { "audio": ["9", 0], "filename_prefix": "promptforge/yue2" } }
+}

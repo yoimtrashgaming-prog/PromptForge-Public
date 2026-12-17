@@ -138,6 +138,7 @@
     <div class="seg-toggle" id="type-toggle">
       <button data-type="image" class="active">Image Models</button>
       <button data-type="video">Video Models</button>
+      <button data-type="audio">Audio Models</button>
     </div>
     <label class="field" style="min-width:220px">
       <select id="model-select"></select>
@@ -298,6 +299,34 @@
               <button class="ghost" id="btn-render-pin" type="button">Pin to pinboard</button>
               <button class="ghost" id="btn-render-again" type="button">Render again (seed +1)</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Render a song from the generated Style and Lyrics (YuE2). Same
+           compact pattern as the picture render above: shown only for a
+           model whose render is kind 'audio', only to someone allowed to
+           render, disabled until a Style exists, cleared on model switch. -->
+      <div class="render audio-render" id="audio-render-section" hidden>
+        <div class="render-head">
+          <span class="title">Render song</span>
+          <label class="field-inline">Planning <select id="audio-render-mode"><option value="full">Full (melody + chords)</option><option value="melody">Melody only</option><option value="off">Off</option></select></label>
+          <label class="field-inline">Max length <input type="number" id="audio-render-duration" min="10" max="360" step="10" value="180"> s</label>
+          <label class="field-inline">Seed <input type="number" id="audio-render-seed" min="0" placeholder="random"></label>
+          <button class="primary" id="btn-audio-render" type="button" disabled>Render song</button>
+        </div>
+        <div class="field" id="audio-render-progress" hidden>
+          <span>Rendering</span>
+          <div class="render-bar"><i id="audio-render-bar"></i></div>
+          <div class="render-progress-line"><span class="field-note" id="audio-render-status"></span>
+            <button class="ghost" id="btn-audio-render-cancel" type="button">Cancel</button></div>
+        </div>
+        <div class="audio-render-result" id="audio-render-result" hidden>
+          <audio id="audio-render-player" controls preload="metadata"></audio>
+          <div class="render-meta" id="audio-render-meta"></div>
+          <div class="render-actions">
+            <a class="ghost button-link" id="btn-audio-render-download" download>Download FLAC</a>
+            <button class="ghost" id="btn-audio-render-again" type="button">Render again (new seed)</button>
           </div>
         </div>
       </div>
@@ -797,6 +826,13 @@
         <button class="chat-search-toggle chat-prompt-gear" id="chat-prompt-settings-btn" type="button"
                 aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-prompt-settings"
                 title="Prompt settings: detail and format">⚙</button>
+        <!-- Render settings for chat's pictures (30 Nov 2026): the Render
+             pop-out, for any model that renders — checkpoint, preset, LoRAs,
+             workflow, size. The same settings the Prompt tab keeps. Hidden
+             for anyone who may not render. openChatRender in app.js. -->
+        <button class="chat-search-toggle" id="chat-render-settings" type="button" hidden
+                aria-haspopup="dialog"
+                title="Render settings for pictures chat draws: checkpoint, LoRAs, preset, size">Render ⚙</button>
         <div class="chat-prompt-settings" id="chat-prompt-settings" role="dialog" aria-label="Prompt settings" hidden>
           <h4>Prompt settings</h4>
           <p class="field-note">Used when chat writes a prompt with a model's own prompt writer. Auto lets chat decide.</p>
@@ -1813,6 +1849,12 @@
     </div>
     <p class="field-note">Saved per model and workflow as you change them. A
       preset fills these in one click; anything here can still be changed.</p>
+    <!-- Only when opened from chat: which model's settings these are. -->
+    <div class="render-chat-only">
+      <label class="field"><span>Settings for</span><select id="render-chat-model"></select></label>
+      <p class="field-note">Pictures chat draws with this model use these settings. They are
+        the same ones the Prompt tab's Render uses. A size you name in chat wins.</p>
+    </div>
     <p class="field-note warn" id="render-workflow-note" hidden></p>
     <div class="render-grid3">
       <label class="field"><span>Workflow</span><select id="render-workflow"></select></label>
@@ -1931,6 +1973,20 @@
         program ComfyUI runs on this box: check the node types are ones you
         know before approving. Refuse deletes it.</p>
       <div id="render-pending-body"></div>
+    </div>
+    <div id="render-upload-wrap" hidden>
+      <div class="panel-title" style="margin:6px 0 6px">Add files from your PC</div>
+      <div class="render-drop" id="render-drop" tabindex="0" role="button">
+        <div>Drop .safetensors files here, or click to pick them.</div>
+        <div class="field-note" id="render-drop-free"></div>
+      </div>
+      <p class="field-note" id="render-upload-off" hidden>PromptForge only knows
+        ComfyUI's address, not the folder it is in, so it cannot put files
+        there. In Setup, under ComfyUI, paste the folder ComfyUI is in and
+        press Connect; then files you drop here go straight into its models
+        folders.</p>
+      <input type="file" id="render-drop-input" accept=".safetensors" multiple hidden>
+      <div id="render-upload-list"></div>
     </div>
     <div id="render-models-body"></div>
     <div class="panel-title" style="margin:18px 0 6px">LoRAs</div>
@@ -2114,6 +2170,16 @@
       <input type="text" id="gpu-keepalive-custom" placeholder="or type: 90s, 20m, 2h"
              autocomplete="off" maxlength="12">
       <p class="gpu-keepalive-note" id="gpu-keepalive-note"></p>
+    </div>
+
+    <!-- Reserve a card. Owner only, enforced on /api/admin/cards (absent from
+         ADMIN_GRANTS). Shown only when the LLM server sits behind the card
+         router, which is what places models on cards and keeps the
+         reservations; the server says `available: false` otherwise. -->
+    <div class="gpu-cards" id="gpu-cards" hidden>
+      <div class="gpu-keepalive-label">Reserve card</div>
+      <div id="gpu-cards-list"></div>
+      <p class="gpu-keepalive-note" id="gpu-cards-note">A reserved card keeps what it holds and loads nothing else. Free cards take whatever is asked for next.</p>
     </div>
 
     <!-- The waiting line, and the owner's controls for it. Everyone sees the

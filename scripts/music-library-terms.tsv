@@ -1,0 +1,236 @@
+# YuE2 Style terms for each style in the Music Style Explorer.
+# One row per style id. Tab-separated:
+#   id  genre  delivery  noun  backing  sound terms (;)  default (vocal|instrumental)
+# genre, delivery+noun, backing and the sound terms are the slots of the Style
+# line in prompts/audio/yue2.md: language, genre, voice, BPM, instruments,
+# mood/groove/production. The Explorer's arrangement sentences ("build the
+# pre-chorus...") are over-time directions and have no slot in a Style line.
+contemporary_pop	contemporary pop	close	vocal	occasional vocal doubles	forward vocal; controlled low end; bright details	vocal
+synthpop	synthpop	precise	vocal		melodic synth bass; chorus effect; measured reverb	vocal
+dream_pop	dream pop	airy	vocal	diffuse harmonies	modulated guitars; spacious reverb; soft attacks	vocal
+indie_pop	indie pop	natural	vocal		light groove; intimate sound; light grain	vocal
+art_pop	art pop	expressive	vocal		unexpected breaks; contrasting space; distinctive sonic details	vocal
+hyperpop	hyperpop	processed high-pitched	vocal	chopped vocal fragments	digital distortion; bright timbres; exaggerated transients	vocal
+dance_pop	dance pop	direct	vocal	chorus harmonies	four-on-the-floor kick; syncopated bass; luminous production	vocal
+acoustic_pop	acoustic pop	close	vocal	warm harmonies	gentle pulse; natural attacks; small-room acoustic	vocal
+chamber_pop	chamber pop	intimate	vocal		restrained pulse; acoustic detail; chamber space	vocal
+energetic_j_pop	energetic J-pop	agile	vocal		brisk tempo; mobile bass; clean bright production	vocal
+city_pop	city pop	relaxed	vocal	chorus harmonies	supple groove; syncopated chords; polished warm keyboards	vocal
+theatrical_j_rock	theatrical J-rock	highly expressive	vocal		syncopated riffs; restless drums; sharp contrasts	vocal
+j_pop_band_pop	J-pop band pop	clear melodic	vocal	layered chorus harmonies	driving drums; guitar-piano interplay; crisp attacks	vocal
+j_pop_electropop	J-pop electropop	agile melodic	vocal	precise vocal doubles	programmed beat; bright arpeggios; syncopated synth bass	vocal
+orchestral_j_pop	orchestral J-pop	expansive	vocal	full chorus harmonies	pop rhythm section with strings; wide ensemble; distinct vocal	vocal
+jazz_influenced_j_pop	jazz-influenced J-pop	rhythmically flexible	vocal		syncopated bass and drums; colorful keyboard voicings; clean horn accents	vocal
+anisong_with_a_rock_band	anisong rock	energetic	vocal		driving band; active drum fills; dynamic transitions	vocal
+j_pop_piano_ballad	J-pop piano ballad	intimate	vocal		piano-led; gradual build; widening space	vocal
+theatrical_circus_j_pop	theatrical circus J-pop	dramatic	vocal		syncopated rock pulse; march and waltz breaks; sharp contrasts	vocal
+shibuya_kei_inspired_pop	Shibuya-kei pop	stylized playful	vocal		light lounge groove; jazzy details; open stereo space	vocal
+hybrid_k_pop	K-pop	bright	vocal	rap verses and ensemble harmonies	contrasting sections; precise production; vocal effects	vocal
+k_pop_dance_pop	K-pop dance pop	clear	vocal	layered group hook vocals	firm programmed beat; syncopated bass; precise transients	vocal
+k_pop_r_b	K-pop R&B	smooth	vocal	close harmonies and runs	supple programmed drums; rounded bass; soft keys	vocal
+k_pop_hip_hop	K-pop hip-hop	rhythmic	rap	melodic hooks and group chants	sparse punchy beat; dry drums; firm sub-bass	vocal
+k_pop_synthpop	K-pop synthpop	melodic	vocal	broad chorus harmonies	melodic synth bass; glossy synth layers; clear vocals	vocal
+k_pop_rock_crossover	K-pop rock crossover	projected	vocal	group shouts	driving drums; rhythmic guitars; electronic accents	vocal
+k_pop_vocal_ballad	K-pop ballad	expressive	vocal	staged harmonies	piano-led; orchestral build; broad dynamics	vocal
+k_pop_funk_and_disco	K-pop funk disco	rhythmic	vocal	bright harmonies	dance groove; clipped guitar; tight low end	vocal
+classic_rock	classic rock	projected	vocal		riff-driven; amp grain; full-band sound	vocal
+psychedelic_rock	psychedelic rock	floating	vocal	echoed phrase endings	hypnotic groove; delay and phaser; swirling stereo	vocal
+garage_rock	garage rock	biting	vocal	gang vocals	raw energy; rough saturation; close band sound	vocal
+alternative_rock	alternative rock	distinctive	vocal		quiet verses and loud choruses; layered guitars; tense groove	vocal
+indie_rock	indie rock	natural	vocal		live-feeling rhythm; answering guitars; rehearsal-room sound	vocal
+post_punk	post-punk	low detached	vocal		driving foreground bass; angular guitar; cold reverb	vocal
+new_wave	new wave	stylized	vocal		danceable pulse; springy bass; electronic accents	vocal
+shoegaze	shoegaze	blurred	vocal	layered harmonies	walls of distorted guitar; dense reverb; long sustain	vocal
+post_rock	post-rock	distant sustained	vocal		progressive build; wide dynamics; expansive delays	instrumental
+progressive_rock	progressive rock	narrative	vocal		meter changes; detailed instruments; expressive synths	vocal
+math_rock	math rock	sparse	vocal		odd time signatures; interlocking guitar figures; precise stops	vocal
+funk_rock	funk rock	rhythmic	vocal	shouted choruses	syncopated bass; percussive guitar; live-band energy	vocal
+grunge	grunge	raspy	vocal		heavy groove; rough riffs; uneven saturation	vocal
+hard_rock	hard rock	powerful	vocal	gang chorus	driving riffs; biting amps; stage energy	vocal
+surf_rock	surf rock	direct	vocal		spring reverb guitar; driving drums; bright attacks	instrumental
+stoner_rock	stoner rock	grainy	vocal		heavy repeating riffs; thick fuzz; weighty bass	vocal
+punk_rock	punk rock	frank	vocal	shouted gang vocals	fast beat; compact distortion; raw recording	vocal
+pop_punk	pop punk	energetic	vocal	backing vocals	palm-muted verses; open chorus chords; thick guitars	vocal
+hardcore_punk	hardcore punk	shouted	vocal	gang shouts	fast bursts; abrupt stops; raw attacks	vocal
+post_hardcore	post-hardcore	expressive	vocal	clean and harsh vocals	angular riffs; tension and release; quiet and heavy contrast	vocal
+heavy_metal	heavy metal	powerful	vocal		articulated riffs; dense guitars; massive accents	vocal
+thrash_metal	thrash metal	aggressive	vocal		fast tight riffs; palm-muted guitars; cutting drums	vocal
+progressive_metal	progressive metal	clean	vocal		complex riffs; meter changes; dynamic contrast	vocal
+symphonic_metal	symphonic metal	lyrical	vocal	broad harmonies	orchestral ostinatos; heavy riffs; spacious reverb	vocal
+industrial_metal	industrial metal	processed rough	vocal		mechanical pulse; repetitive riffs; metallic textures	vocal
+doom_metal	doom metal	low ceremonial	vocal		slow heavy riffs; massive low end; long sustain	vocal
+metalcore	metalcore	screamed and clean	vocal		tight riffs; half-time breakdowns; compact drums	vocal
+atmospheric_black_metal	atmospheric black metal	distant screamed	vocal		tremolo-picked guitars; blast beats; grainy wall of sound	vocal
+death_metal	death metal	low growled	vocal		heavy riffs; rapid double-kick drums; dense distortion	vocal
+power_metal	power metal	soaring	vocal	ensemble harmonies	fast guitar runs; galloping drums; bright layered melody	vocal
+boom_bap	boom bap	articulate	rap		swung drum loop; sample grain; punchy kick and snare	vocal
+jazz_rap	jazz rap	relaxed	rap	sung hook	jazzy sample loop; warm grain; laid-back groove	vocal
+trap	trap	melodic	rap	ad-libs	rapid hi-hats; 808 sub-bass; crisp percussion	vocal
+uk_drill	UK drill	precise	rap		sliding 808 bass; syncopated hi-hats; dry drums	vocal
+lo_fi_hip_hop	lo-fi hip-hop	soft	vocal		relaxed swung beat; tape grain; soft highs	instrumental
+dark_phonk	dark phonk	dark	rap	chopped vocal samples	cowbell hook; heavy bass; grainy saturation	vocal
+industrial_hip_hop	industrial hip-hop	incisive	rap	distorted vocal	jagged rhythm; metallic accents; abrasive grain	vocal
+grime	grime	rapid	rap		angular electronic beat; clipped bass; dry synthetic edge	vocal
+alternative_hip_hop	alternative hip-hop	distinctive	rap		unusual textures; acoustic and electronic contrast; inventive beat	vocal
+contemporary_r_b	contemporary R&B	smooth	vocal	layered harmonies	deep low end; spaced percussion; nocturnal atmosphere	vocal
+alternative_r_b	alternative R&B	fragile	vocal	unusual harmonies	fragmented groove; processed textures; spacious silence	vocal
+neo_soul	neo-soul	intimate	vocal	melismatic runs	laid-back drums; extended chords; soft grain	vocal
+acoustic_r_b	acoustic R&B	intimate	vocal	close harmony	fingerpicked guitar; understated percussion; warm low end	vocal
+new_jack_swing	new jack swing	rhythmic	vocal	tight backing vocals	swung programmed beat; punchy electronic drums; bright keys	vocal
+soul	soul	soulful	vocal	choir responses	singing bass; warm timbres; human dynamics	vocal
+contemporary_gospel	contemporary gospel	expressive	vocal	gospel choir answers	warm room sound; building intensity; responsive band	vocal
+southern_soul_direction	Southern soul	expressive	vocal	answering backing vocals	unhurried band groove; warm organ; restrained polish	vocal
+acoustic_gospel_ensemble	acoustic gospel	soulful	vocal	call-and-response choir	piano-led; natural dynamics; warm room	vocal
+funk	funk	rhythmic	vocal	call-and-response	syncopated bass; percussive guitar; short brass stabs	vocal
+disco	disco	open	vocal	catchy backing vocals	four-on-the-floor kick; octave bass; bright dance-floor sound	vocal
+p_funk_direction	P-funk	rhythmic	vocal	collective chants	elastic bass; playful synths; thick low end	vocal
+boogie	boogie	warm	vocal	layered chorus harmonies	syncopated synth bass; clipped chords; polished sound	vocal
+nu_disco	nu-disco	melodic	vocal		disco bass; crisp offbeat hi-hats; modern low end	vocal
+house	house	soulful	vocal		four-on-the-floor kick; offbeat hi-hats; club atmosphere	vocal
+deep_house	deep house	warm	vocal		rounded bass; supple percussion; enveloping space	vocal
+tech_house	tech house	chopped	vocal		firm kick; short bass notes; dry focused production	instrumental
+techno	techno	processed	vocal		repetitive pulse; percussive layers; continuous energy	instrumental
+trance	trance	soaring	vocal		fast arpeggios; broad pads; euphoric build	vocal
+uk_garage	UK garage	smooth	vocal	chopped vocal samples	shuffled 2-step rhythm; syncopated bass; precise drums	vocal
+drum_and_bass	drum and bass	melodic	vocal		fast breakbeat; deep rolling bass; clean transients	vocal
+liquid_drum_and_bass	liquid drum and bass	soft	vocal		flowing breakbeat; rounded bass; soft reverb	vocal
+jungle	jungle	short	vocal		chopped breakbeats; deep sub-bass; breakbeat grain	instrumental
+half_time_dubstep	half-time dubstep	sparse	vocal		half-time snare; heavy sub-bass; echoes	instrumental
+electro_swing	electro swing	cabaret	vocal		swing rhythm over a dance beat; retro grain; modern low end	vocal
+acid_house	acid house	sparse	vocal		squelchy acid bassline; four-on-the-floor kick; raw electronic grain	instrumental
+hard_techno	hard techno	processed	vocal		pounding kick; dense percussion; controlled distortion	instrumental
+progressive_house	progressive house	sustained	vocal		steady dance pulse; evolving filters; broad space	vocal
+breakbeat	breakbeat	catchy	vocal		broken beats; punchy drums; syncopated bass	vocal
+footwork	footwork	chopped	vocal		rapid syncopated drums; repeated vocal chops; compact low end	instrumental
+electro	electro	vocoded	vocal		syncopated drum machine; synthetic bass; crisp electronic attacks	instrumental
+ambient	ambient	wordless	vocal		beatless; sustained textures; broad space	instrumental
+downtempo	downtempo	restrained	vocal		unhurried beat; soft grain; discreet echoes	vocal
+trip_hop	trip-hop	detached	vocal		slow breakbeat; heavy bass; dark cinematic atmosphere	vocal
+dark_ambient	dark ambient	distant	vocal		dark drones; low rumble; deep space	instrumental
+acoustic_drone	acoustic drone	sustained wordless	vocal		long sustained tones; slow evolution; acoustic grain	instrumental
+ambient_pop	ambient pop	soft	vocal	open harmonies	slow pulse; sustained harmonic textures; soft attacks	vocal
+piano_ambient	ambient piano	wordless	vocal		gentle repeated piano figures; long decay; evolving background	instrumental
+swing_jazz	swing jazz	smooth	vocal		swung rhythm; walking bass; ride cymbal	vocal
+bebop	bebop	scat	vocal		fast tempo; rapid melodic lines; clear acoustic sound	instrumental
+modal_jazz	modal jazz	sparse	vocal		modal vamp; open space; flexible phrasing	instrumental
+jazz_fusion	jazz fusion	smooth	vocal		syncopated electric groove; complex accents; electric timbres	instrumental
+bossa_nova	bossa nova	intimate soft	vocal		bossa guitar rhythm; understated bass; soft low density	vocal
+afro_cuban_latin_jazz	Afro-Cuban Latin jazz	call-and-response	vocal		clave rhythm; syncopated piano montuno; vivid percussion	instrumental
+gypsy_jazz	gypsy jazz	light	vocal		la pompe rhythm guitar; agile lead lines; small-ensemble acoustic	instrumental
+cool_jazz_direction	cool jazz	soft	vocal		restrained swing; gentle attacks; spacious ensemble	instrumental
+hard_bop	hard bop	direct	vocal		hard-swinging rhythm section; assertive horns; warm acoustic sound	instrumental
+contemporary_nu_jazz	nu jazz	smooth	vocal		jazz interplay over programmed beats; acoustic and electronic contrast; precise rhythm	instrumental
+electric_blues	electric blues	expressive	vocal		shuffle feel; lightly driven amp; band sound	vocal
+acoustic_blues	acoustic blues	gritty narrative	vocal		thumb-picked guitar; woody resonance; close recording	vocal
+chicago_blues_direction	Chicago blues	expressive	vocal		amplified shuffle; driven amps; close ensemble energy	vocal
+delta_blues_direction	Delta blues	raw	vocal		solo guitar; repeating bass figures; intimate acoustic recording	vocal
+blues_rock	blues rock	gritty	vocal		blues riffs; firm rock drums; amp grain	vocal
+intimate_folk	intimate folk	close storytelling	vocal		fingerpicked strings; woody sound; intimate space	vocal
+acoustic_french_chanson	French chanson	narrative	vocal		diction-led phrasing; forward voice; warm acoustic ensemble	vocal
+theatrical_cabaret	theatrical cabaret	spoken-sung theatrical	vocal		march and waltz rhythms; small-stage sound; sudden contrasts	vocal
+contemporary_singer_songwriter	singer-songwriter	close narrative	vocal	subtle harmonies	flexible pulse; natural timbre; moderate room sound	vocal
+folktronica	folktronica	intimate	vocal		acoustic fingerpicking; light programmed percussion; discreet electronic texture	vocal
+country	country	warm narrative	vocal	warm harmonies	steady rhythm guitar; supple drums; clear sound	vocal
+bluegrass	bluegrass	projected	vocal	close harmonies	brisk acoustic pulse; offbeat mandolin chops; natural recording	vocal
+honky_tonk_direction	honky-tonk	direct storytelling	vocal		two-beat rhythm; short instrumental fills; lively band	vocal
+outlaw_country_direction	outlaw country	rough low	vocal		unhurried band groove; dry rhythm; lightly driven amps	vocal
+country_pop	country pop	clear	vocal	broad chorus harmonies	acoustic strumming; polished vocal; bright string detail	vocal
+progressive_bluegrass	progressive bluegrass	clear	vocal	close harmonies	interlocking picked lines; acoustic drive; separated string attacks	instrumental
+lyrical_chamber_music	lyrical chamber music	lyrical	vocal		instrumental dialogue; breathing phrases; small-ensemble balance	instrumental
+chamber_baroque	baroque chamber music	lyrical	vocal		continuo bass; lively articulation; measured natural reverb	instrumental
+chamber_waltz	chamber waltz	narrative	vocal		triple meter; swaying chords; salon acoustic	vocal
+classical_period_ensemble_direction	classical-period ensemble	lyrical concert	vocal		balanced phrases; clear articulation; dynamic shading	instrumental
+romantic_orchestral_direction	romantic orchestral	sustained lyrical	vocal		broad melodic arcs; blended orchestral colors; hall resonance	instrumental
+impressionist_chamber_direction	impressionist chamber music	delicate	vocal		fluid pulse; color-led harmony; transparent layers	instrumental
+epic_orchestral	epic orchestral	choral	vocal		string ostinatos; massive brass; hall reverb	instrumental
+intimate_neoclassical	neoclassical	wordless	vocal		gentle repeated figure; close detail; natural resonance	instrumental
+minimalist_cinematic	minimalist cinematic score	sustained	vocal		short ostinato; gradual build; broad space	instrumental
+chamber_horror_score	horror score	breathy	vocal		irregular pulse; scraping strings; unsettling silence	instrumental
+musical_theatre	musical theatre	theatrical	vocal		clear diction; stage ensemble; expressive dynamics	vocal
+dark_circus_rock	dark circus rock	cabaret	vocal		distorted march rhythm; creaking keyboards; theatrical breaks	vocal
+chiptune_game_score	chiptune game music	short	vocal		simple waveforms; compact 8-bit drums; clear melody	instrumental
+cinematic_jazz_noir	noir jazz	intimate restrained	vocal		slow brushed swing; spacious bass; smoky atmosphere	instrumental
+roots_reggae	roots reggae	warm	vocal	group responses	offbeat skank chords; melodic bass; rounded low end	vocal
+dub	dub	distant	vocal		bass and drums; tape echo; spring reverb	instrumental
+ska	ska	energetic	vocal	group responses	fast offbeat guitar; lively brass; driving drums	vocal
+dancehall	dancehall	rhythmic spoken-sung	vocal	short hooks	riddim; firm low end; dry drums	vocal
+rocksteady	rocksteady	smooth	vocal	close group harmony	offbeat accompaniment; melodic bass line; warm bass	vocal
+soca	soca	rhythmic projected	vocal	crowd responses	energetic dance pulse; bright percussion; driving low end	vocal
+calypso_direction	calypso	narrative rhythmic	vocal	call-and-response	buoyant rhythm; brass and woodwind answers; lively ensemble	vocal
+reggaeton	reggaeton	rhythmic	vocal	repeated hook	dembow rhythm; firm bass; clear percussion	vocal
+salsa	salsa	energetic	vocal	coro responses	clave rhythm; piano montuno; biting brass	vocal
+cumbia	cumbia	direct	vocal		cyclical dance rhythm; swaying percussion; warm texture	vocal
+bachata	bachata	expressive	vocal		syncopated guitar; light percussion; close vocal	vocal
+chamber_tango	tango	dramatic	vocal		tense accents; dramatic silences; bowed-string grain	instrumental
+bolero_ensemble	bolero	sustained expressive	vocal		unhurried pulse; gentle accompaniment; warm acoustic timbre	vocal
+son_cubano_direction	son cubano	rhythmic	vocal	group responses	clave percussion; interlocking strings; anticipated bass	vocal
+merengue_ensemble	merengue	direct rhythmic	vocal	group responses	brisk rhythm; scraped percussion; energetic ensemble	vocal
+mariachi_ensemble_direction	mariachi	projected lyrical	vocal	ensemble responses	strummed rhythm; violin and trumpet answers; acoustic projection	vocal
+andean_folk_ensemble_direction	Andean folk	narrative	vocal	collective responses	plucked-string rhythm; breathy wind melody; acoustic ensemble depth	vocal
+samba	samba	lively	vocal	collective responses	interlocking percussion; syncopated strings; animated acoustic sound	vocal
+bossa_nova_song	bossa nova	intimate	vocal		relaxed syncopated guitar; gentle percussion; soft close sound	vocal
+mpb_acoustic_direction	MPB	expressive narrative	vocal		flexible guitar phrasing; independent bass; natural detail	vocal
+choro_ensemble_direction	choro	light	vocal		interlocking plucked strings; agile melodies; detailed interplay	instrumental
+forro_ensemble_direction	forró	direct	vocal		cyclical dance groove; bright metal accents; warm accordion	vocal
+samba_reggae_direction	samba-reggae	projected	vocal	collective responses	interlocking low drums; strong collective pulse; energetic ensemble	vocal
+baile_funk_direction	baile funk	rhythmic	vocal	repeated chants	programmed percussion; sharp repeated figures; firm bass	vocal
+afrobeat	afrobeat	chanted	vocal	call-and-response	interlocking grooves; long ostinatos; brass accents	vocal
+afrobeats_pop	Afrobeats	smooth rhythmic	vocal	hooks and responses	syncopated percussion; melodic bass; light groove	vocal
+guitar_highlife	highlife	melodic	vocal	group responses	interlocking guitars; dancing bass; lively percussion	vocal
+mande_kora_ensemble_direction	Mande kora music	narrative	vocal		interlocking plucked patterns; resonant wood; acoustic space	vocal
+mbalax_direction	mbalax	agile projected	vocal	collective responses	sabar drum dialogue; syncopated groove; lively band	vocal
+juju_band_direction	jùjú	melodic	vocal	group responses	interwoven guitars; talking-drum responses; warm electric band	vocal
+congolese_rumba_direction	Congolese rumba	expressive	vocal	group responses	interlocking guitars; melodic bass; lively band	vocal
+soukous_direction	soukous	rhythmic	vocal	collective answers	fast interlocking guitars; continuous dance pulse; layered percussion	vocal
+benga_direction	benga	direct	vocal	concise responses	brisk cyclical groove; high guitar figures; active bass	vocal
+taarab_ensemble_direction	taarab	ornamented	vocal		lyrical phrasing; layered melodic colors; foreground vocal	vocal
+amapiano	amapiano	smooth	vocal	repeated phrases	log drum bass; shakers; airy pads	vocal
+kwaito_direction	kwaito	rhythmic spoken-sung	vocal	group responses	slow house pulse; repeated bass; open space	vocal
+gqom_direction	gqom	short chanted	vocal		sparse broken kick patterns; tense percussion; dark heavy low end	instrumental
+mbaqanga_direction	mbaqanga	rhythmic	vocal	collective vocal responses	cyclical electric-band groove; interlocking guitar and bass; warm ensemble	vocal
+isicathamiya_inspired_vocal_arrangement	isicathamiya-inspired a cappella	soft	vocal	soft ensemble harmonies	vocal-led pulse; close vocal blend; restrained dynamics	vocal
+rai_pop	raï pop	ornamented	vocal		dance groove; lively percussion; acoustic-electronic blend	vocal
+gnawa_ensemble_direction	Gnawa	chanted	vocal	collective call-and-response	cyclical guembri bass; metal castanets; hypnotic groove	vocal
+chaabi_ensemble_direction	chaabi	expressive narrative	vocal		ornamented melodies; woody strings; responsive percussion	vocal
+north_african_electronic_fusion	North African electronic fusion	melodic	vocal		programmed bass pulse; acoustic percussion; metallic string detail	vocal
+modal_oud_ensemble	Arabic modal oud music	ornamented	vocal		maqam phrasing; detailed plucked strings; light percussion	vocal
+arabic_orchestral_song_direction	Arabic orchestral song	ornamented	vocal		long expressive phrases; responsive ensemble; rich acoustic colors	vocal
+arabic_contemporary_pop_direction	Arabic pop	clear	vocal	layered chorus answers	programmed pop beat; hand percussion; ornamented melodies	vocal
+ney_led_modal_chamber_direction	ney-led modal chamber music	ornamented	vocal		free melodic opening; breathy detail; intimate acoustic space	instrumental
+turkish_makam_chamber_direction	Turkish makam chamber music	ornamented	vocal		ornamented modal phrases; detailed articulation; natural ensemble balance	vocal
+anatolian_rock_direction	Anatolian rock	projected	vocal		modal melodies; electric-band groove; warm electric grain	vocal
+persian_chamber_direction	Persian classical chamber music	ornamented lyrical	vocal		flexible modal phrasing; fine plucked detail; bowed resonance	vocal
+persian_electronic_chamber_fusion	Persian electronic fusion	intimate ornamented	vocal		sparse electronic pulse; modal phrasing; restrained electronic depth	vocal
+sitar_electronic_fusion	sitar electronic fusion	ornamented	vocal		electronic ostinato; tabla responses; resonant strings	instrumental
+hindustani_instrumental_direction	Hindustani classical	classical	vocal		raga development; free alap opening; resonant strings	instrumental
+carnatic_ensemble_direction	Carnatic	classical	vocal		articulated melodic phrases; responsive percussion; clear pitch detail	vocal
+qawwali_ensemble_direction	qawwali	devotional	vocal	group responses	steady handclaps; hypnotic repetition; present voices	vocal
+punjabi_bhangra_pop_direction	Punjabi bhangra pop	projected rhythmic	vocal	collective responses	dhol-driven beat; punchy drums; bright plucked hooks	vocal
+filmi_orchestral_pop_direction	filmi orchestral pop	expressive	vocal	chorus responses	wide orchestration; acoustic and electronic colors; clear lead	vocal
+ghazal_chamber_direction	ghazal	intimate poetic	vocal		restrained accompaniment; soft percussion; close voice	vocal
+contemporary_japanese_folk_fusion	contemporary Japanese folk fusion	narrative	vocal		sparse percussion accents; dry attacks; natural resonance	vocal
+chinese_chamber_ensemble	Chinese chamber music	light lyrical	vocal		ornamented melody; bowed and plucked strings; small-room acoustic	instrumental
+japanese_minyo_inspired_acoustic_direction	Japanese min'yō folk	projected folk	vocal		dry plucked strings; breath detail; natural dynamics	vocal
+chinese_silk_and_bamboo_inspired_ensemble	Chinese silk-and-bamboo music	regional folk	vocal		heterophonic interplay; ornamented melody; clear wind and string colors	instrumental
+korean_gugak_chamber_fusion	Korean gugak fusion	traditional	vocal		plucked and bowed dialogue; traditional rhythmic cycle; restrained synthetic space	instrumental
+javanese_gamelan_ensemble_direction	Javanese gamelan	traditional	vocal		cyclical gongs; layered metallophones; natural metal resonance	instrumental
+balinese_gamelan_ensemble_direction	Balinese gamelan	traditional	vocal		interlocking figures; bright metal attacks; sudden ensemble accents	instrumental
+angklung_ensemble_direction	angklung ensemble	light	vocal		bamboo tones; coordinated melodic patterns; woody resonance	instrumental
+gamelan_electronic_fusion	gamelan electronic fusion	chopped	vocal		gamelan cycle; electronic pulse; separated electronic bass	instrumental
+celtic_folk	Celtic folk	narrative	vocal		lively dance rhythm; audible breath; collective energy	vocal
+acoustic_flamenco	flamenco	intense ornamented	vocal		palmas handclaps; marked compás accents; close string attacks	vocal
+nordic_fiddle_direction	Nordic fiddle music	folk	vocal		dance-led pulse; bowed ornament; natural room	instrumental
+balkan_brass_dance_direction	Balkan brass	projected	vocal	ensemble shouts	odd-meter dance rhythm; bright brass projection; punchy bass drum accents	instrumental
+klezmer_ensemble_direction	klezmer	expressive	vocal		ornamented melodies; dance rhythm; responsive ensemble dynamics	instrumental
+greek_rebetiko_direction	rebetiko	direct expressive	vocal		repeating plucked accompaniment; close string grain; restrained acoustic space	vocal
+fado_ensemble_direction	fado	expressive	vocal		rubato phrasing; restrained accompaniment; vocal proximity	vocal
+melodic_idm	melodic IDM	chopped	vocal		fragmented percussion; shifting melodic patterns; precise digital detail	instrumental
+glitch_pop	glitch pop	melodic	vocal	chopped vocal answers	micro-edits; digital glitches; legible hook	vocal
+chiptune	chiptune	clear	vocal		fast arpeggios; simple waveforms; noise percussion	instrumental
+dungeon_synth	dungeon synth	distant	vocal		modal figures; repeating pads; weathered synths	instrumental
+textural_electroacoustic	electroacoustic	treated	vocal		free pulse; field-recording detail; digital transformation	instrumental
+synthwave	synthwave	sustained melodic	vocal		retro electronic drums; repeating bass sequence; reverberant snare	instrumental
+darksynth	darksynth	dark processed	vocal		heavy pulse; tense sequences; electronic distortion	instrumental
+noise_rock	noise rock	shouted	vocal		abrasive guitars; insistent riffs; deliberate feedback	vocal
+musique_concrete_direction	musique concrète	treated	vocal		recorded sound collage; gestural rhythm; shaped sonic space	instrumental
+free_improvisation_direction	free improvisation	wordless extended	vocal		shifting pulse; ensemble interaction; wide dynamic freedom	instrumental

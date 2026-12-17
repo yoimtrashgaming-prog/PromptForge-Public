@@ -485,6 +485,12 @@ comfyui:
   dir: ""
   python: ""
   extra_args: []
+  # The card ComfyUI renders on, as an nvidia-smi UUID (nvidia-smi -L). Empty
+  # = it shares a card with the LLMs: a render unloads an LLM when it would
+  # not fit, and an LLM load frees ComfyUI first. Set = ComfyUI started by
+  # this server sees only that card, and neither ever makes room for the
+  # other. A ComfyUI started by hand picks its own card.
+  gpu: ""
   # Start ComfyUI with previews on (--preview-method auto), so the Render
   # panel shows the picture forming. Has no effect on a ComfyUI started by hand.
   previews: true

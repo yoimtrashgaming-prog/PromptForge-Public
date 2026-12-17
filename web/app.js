@@ -29,6 +29,7 @@ import { startTour } from './tour.js';
 import { makeZip, readZip } from './zip.js';
 import { createFramePicker } from './frame-picker.js';
 import { attachBriefVars, detachBriefVars, fillBriefForSend, hasVariables } from './brief-vars.js';
+import { attachSongStyle, detachSongStyle } from './song-style.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 /** Inside the ComfyUI window: prompting, chat and analysis, nothing else. */
@@ -405,6 +406,7 @@ async function refreshStatus() {
   if (presence !== undefined) renderPresence(presence);
   renderPeople(presence, statusPayload?.queue, statusPayload?.llm, statusPayload?.comfyui);
   renderKeepAlive(statusPayload?.keep_alive);
+  refreshCards();
   setRenderPending(statusPayload?.render_pending ?? 0);
   setOffload(
     statusPayload
@@ -907,8 +909,10 @@ function renderMachine(queue, llm, comfy) {
           ? `<button class="gpu-offload" data-offload="${name}" type="button"
                      title="Offload this model, freeing its VRAM now">&times;</button>`
           : '';
+        // Which card, when the card router says (two V100s since 29 Nov 2026).
+        const card = cardLabel(m.card);
         return `<div class="gpu-row">
-          <div class="gpu-model">${name}</div>
+          <div class="gpu-model">${card ? `<span class="gpu-card-tag">${escHtml(card)}</span> ` : ''}${name}</div>
           ${x}
           ${detail ? `<div class="gpu-detail">${escHtml(detail)}</div>` : ''}
         </div>`;
@@ -941,6 +945,125 @@ function renderMachine(queue, llm, comfy) {
  * while somebody else is mid-generation is exactly the case worth naming
  * before the click rather than after.
  */
+// ── reserve a card ───────────────────────────────────────────
+//
+// Owner only, enforced on /api/admin/cards. The card router decides which card
+// a model loads on; a reservation tells it "this card keeps only these". One
+// dropdown per card: Free, Hold (keep what is there, load nothing new), or
+// Only <model>. Rebuilt only when what it shows changes, and never while the
+// owner has it open, so the ten-second status poll cannot yank a choice away.
+
+export function cardLabel(card) {
+  if (!card) return null;
+  if (card === 'both') return 'both GPUs';
+  const n = /^gpu(\d+)$/.exec(card)?.[1];
+  return n != null ? `GPU ${n}` : card;
+}
+
+/** Dropdown value for a card's reservation: 'free', 'hold', or 'only:<model>'. */
+export function reservationValue(reserved) {
+  if (!reserved) return 'free';
+  const models = reserved.models ?? [];
+  if (reserved.hold || !models.length) return 'hold';
+  return `only:${models[0]}`;
+}
+
+let cardsSignature = '';
+let cardsBusy = false;
+
+async function refreshCards() {
+  const host = $('#gpu-cards');
+  const list = $('#gpu-cards-list');
+  if (!host || !list) return;
+  if (!IS_OWNER) { host.hidden = true; return; }
+  if (cardsBusy || list.contains(document.activeElement)) return;
+  let data;
+  try {
+    const res = await rawFetch('/api/admin/cards');
+    data = await res.json();
+  } catch {
+    return; // keep whatever is shown; the next poll tries again
+  }
+  if (!data?.available) { host.hidden = true; return; }
+  host.hidden = false;
+
+  const models = data.models ?? [];
+  const cards = Object.entries(data.cards ?? {});
+  const signature = JSON.stringify([models, cards.map(([c, v]) => [c, reservationValue(v.reserved), (v.loaded ?? []).map((l) => [l.model, l.busy])])]);
+  if (signature === cardsSignature) return;
+  cardsSignature = signature;
+
+  list.innerHTML = cards.map(([card, v]) => {
+    const value = reservationValue(v.reserved);
+    const loaded = (v.loaded ?? []).map((l) => `${shortModel(l.model)}${l.busy ? ' (answering)' : ''}`).join(', ') || 'empty';
+    const opts = [
+      ['free', 'Free'],
+      ['hold', 'Hold - keep what is loaded'],
+      ...models.map((m) => [`only:${m}`, `Only ${shortModel(m)}`]),
+    ];
+    // A reservation for a model that has since left the list still shows.
+    if (value.startsWith('only:') && !models.includes(value.slice(5))) opts.push([value, `Only ${shortModel(value.slice(5))}`]);
+    return `<div class="gpu-card-row">
+      <div class="gpu-card-name">${escHtml(cardLabel(card))}<span class="gpu-detail"> · ${escHtml(loaded)}</span></div>
+      <select data-card="${escHtml(card)}" class="${value === 'free' ? '' : 'reserved'}">
+        ${opts.map(([val, label]) => `<option value="${escHtml(val)}"${val === value ? ' selected' : ''}>${escHtml(label)}</option>`).join('')}
+      </select>
+    </div>`;
+  }).join('');
+}
+
+/**
+ * "hf.co/someone/Qwen3.8-27B-Instruct:Q6_K" -> "Q6_K · Qwen3.8-27B-Instruct".
+ * The quant goes first: several entries share one long family name, and a
+ * narrow dropdown cuts the end off, which is the only part that differs.
+ */
+export function shortModel(id) {
+  const last = String(id ?? '').split('/').pop();
+  const i = last.lastIndexOf(':');
+  return i > 0 ? `${last.slice(i + 1)} · ${last.slice(0, i)}` : last;
+}
+
+function initCards() {
+  const list = $('#gpu-cards-list');
+  const note = $('#gpu-cards-note');
+  if (!list) return;
+  list.addEventListener('change', async (ev) => {
+    const sel = ev.target.closest('select[data-card]');
+    if (!sel) return;
+    const card = sel.dataset.card;
+    const value = sel.value;
+    const reserve = value === 'free' ? null
+      : value === 'hold' ? { models: [] }
+      : { models: [value.slice(5)] };
+    cardsBusy = true;
+    sel.disabled = true;
+    try {
+      const res = await rawFetch('/api/admin/cards', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ card, reserve }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (note) { note.className = 'gpu-keepalive-note bad'; note.textContent = data.message ?? `Could not change it (${res.status}).`; }
+      } else {
+        const label = cardLabel(card);
+        toast(value === 'free' ? `${label} is free` : value === 'hold' ? `${label} held` : `${label} reserved for ${shortModel(value.slice(5))}`);
+        if (note) { note.className = 'gpu-keepalive-note'; note.textContent = 'A reserved card keeps what it holds and loads nothing else. Free cards take whatever is asked for next.'; }
+      }
+    } catch (err) {
+      if (note) { note.className = 'gpu-keepalive-note bad'; note.textContent = `Could not reach the server - ${err.message}`; }
+    } finally {
+      cardsBusy = false;
+      cardsSignature = '';
+      sel.disabled = false;
+      sel.blur();
+      refreshCards();
+      refreshStatus();
+    }
+  });
+}
+
 // ── how long a model stays in VRAM ───────────────────────────
 //
 // Owner only, and enforced on /api/admin/models/keep-alive rather than by
@@ -1357,6 +1480,9 @@ async function renderBuilder(model) {
   const varsBrief = $('[data-bind="brief"]', mount);
   if (model.type === 'image' && varsBrief) attachBriefVars(varsBrief);
   else detachBriefVars();
+  // The song Style picker mounts wherever a template gives it a slot.
+  if ($('[data-bind="song_style"]', mount)) attachSongStyle(mount);
+  else detachSongStyle();
   const badge = $('#format-badge');
   badge.textContent = model.format_label;
   badge.className = `badge ${model.badge ?? ''}`;
@@ -1773,6 +1899,8 @@ function peopleBoxesOf(tile) {
 /** Whether Who's in it means anything on this picture. */
 // On a pose the numbers say who takes it, not who is in the picture.
 const takesWho = (tile) => kindsOf(tile).some((k) => k === 'character' || k === 'pose' || isFrame(k));
+/** A clip lending one movement to a character: its numbers say who performs it. */
+const isOneMotion = (tile) => tile?.dataset?.kind === 'video' && tile.dataset.role === 'one_motion';
 
 function setupReferences(mount, model, restore = []) {
   const wrap = $('[data-bind="reference_list"]', mount);
@@ -2057,10 +2185,12 @@ function setupReferences(mount, model, restore = []) {
   }
   function setWho(tile, who) {
     // A character picture always shows somebody: the last number cannot be untapped.
-    if (kindsOf(tile).includes('character') && !who.length) return;
+    // A clip has no picture label, and nobody picked is allowed there.
+    const clip = tile.dataset.kind === 'video';
+    if (!clip && kindsOf(tile).includes('character') && !who.length) return;
     if (who.length) tile.dataset.who = who.join(',');
     else delete tile.dataset.who;
-    syncLabel(tile);
+    if (!clip) syncLabel(tile);
   }
   const roleField = $('[data-bind="role_field"]', editor);
   const groupNote = $('[data-bind="group_note"]', editor);
@@ -2142,7 +2272,8 @@ function setupReferences(mount, model, restore = []) {
     buildWhoChips(tile);
     const who = whoOf(tile);
     // A pose's numbers are who takes it: nobody in it to tell apart or place.
-    const pose = kindsOf(tile).includes('pose');
+    // So are a one-motion clip's: who performs it.
+    const pose = kindsOf(tile).includes('pose') || isOneMotion(tile);
     paintHints(tile, pose ? [] : who);
     // No order unless one is picked (7 Oct 2026): then the numbers only say who is in it.
     const axis = ['x', 'y', 'z'].includes(tile.dataset.whoAxis) ? tile.dataset.whoAxis : null;
@@ -2750,9 +2881,21 @@ function setupReferences(mount, model, restore = []) {
         paintPeople(tile);
       }
     }
+    // A clip lending one movement (7 Dec 2026): who performs it, and which
+    // movement. The crop cuts the clip down to it.
+    const oneMotion = isOneMotion(tile);
+    if (oneMotion && whoField) {
+      whoField.hidden = false;
+      const whoTitle = whoField.querySelector(':scope > span');
+      if (whoTitle) whoTitle.textContent = 'Who does this motion';
+      paintWho(tile);
+    }
     // One box on a labelled picture: what to use it for. Empty means all of it.
-    if (keepLabel) keepLabel.textContent = labelledPicture ? 'Use it for' : 'Traits to keep';
-    if (keepIn) keepIn.placeholder = labelledPicture ? 'everything, or e.g. "just her haircut"' : '';
+    if (keepLabel) keepLabel.textContent = oneMotion ? 'Which motion' : labelledPicture ? 'Use it for' : 'Traits to keep';
+    if (keepIn) {
+      keepIn.placeholder = oneMotion ? 'the whole crop, or e.g. "the spin at the start"'
+        : labelledPicture ? 'everything, or e.g. "just her haircut"' : '';
+    }
     if (dropField) dropField.hidden = labelledPicture && !(tile.dataset.drop ?? '').trim();
     if (roleField) roleField.hidden = labelledPicture;
     if (groupNote) groupNote.hidden = labelsOn();
@@ -6404,6 +6547,8 @@ function collectControls() {
         ...(kind === 'image' && controls.picture_labels ? { picture_kinds: kindsOf(row) } : {}),
         ...(kind === 'image' && controls.picture_labels && takesWho(row) && whoOf(row).length
           ? { who: whoOf(row) } : {}),
+        // Who performs a one-motion clip.
+        ...(isOneMotion(row) && whoOf(row).length ? { who: whoOf(row) } : {}),
         ...(kind === 'image' && controls.picture_labels && ['x', 'y', 'z'].includes(row.dataset.whoAxis)
           ? { who_axis: row.dataset.whoAxis } : {}),
         // A few words per character in a picture of several, for the ones tapped.
@@ -6855,8 +7000,16 @@ function chatRenderEl(render, source) {
     box.classList.add('gone');
   };
   link.append(img);
+  // What drew it (30 Nov 2026), so a picked checkpoint or LoRA shows.
+  const drawn = chatRenderLine(render);
+  const meta = drawn ? Object.assign(document.createElement('div'), { className: 'chat-render-meta', textContent: drawn }) : null;
   const actions = document.createElement('div');
   actions.className = 'render-actions';
+  if (chatRenderModels().some((m) => m.key === (render.model ?? source?.model))) {
+    const set = Object.assign(document.createElement('button'), { className: 'ghost', type: 'button', textContent: 'Render settings' });
+    set.addEventListener('click', () => openChatRender(render.model ?? source?.model));
+    actions.append(set);
+  }
   const pin = Object.assign(document.createElement('button'), { className: 'ghost', type: 'button', textContent: 'Pin' });
   pin.addEventListener('click', async () => {
     pin.disabled = true;
@@ -6890,7 +7043,7 @@ function chatRenderEl(render, source) {
     });
     actions.append(open);
   }
-  box.append(link, actions);
+  box.append(...[link, meta, actions].filter(Boolean));
   return box;
 }
 
@@ -8052,6 +8205,8 @@ async function sendChat({ choice = null, text: given = null, retry = false } = {
         // page inventing one.
         ...(chatModel ? { model: chatModel } : {}),
         ...(choice ? { context_choice: choice } : {}),
+        // The Render settings picked per model, for render_picture.
+        ...(chatRenderModels().length ? { render_settings: chatRenderPayload() } : {}),
       }),
     });
     if (res.status === 409) {
@@ -9109,6 +9264,7 @@ function clearOutput(message) {
   story = null;
   // The picture goes with the prompt it was made from.
   clearRenderResult();
+  clearAudioRender();
   updateActionButtons();
 }
 
@@ -9130,6 +9286,7 @@ function updateActionButtons() {
   paintStory();
   // Render is disabled until a prompt exists, same as the buttons above.
   paintRender();
+  paintAudioRender();
 }
 
 /**
@@ -9534,13 +9691,19 @@ function renderSessionHistory() {
 // the sizes, the model files, LoRAs and their triggers — comes from
 // GET /api/render/options. Nothing here names a model.
 
-let renderOptions = null;   // GET /api/render/options for currentModel, or null
+let renderOptions = null;   // GET /api/render/options for renderModel(), or null
 let renderSettings = null;  // what the next render sends, per model
 let renderAbort = null;     // the running render's AbortController
 let lastRender = null;      // { id, url, model, settings, ms }
 // Bumped on every model switch, so options that arrive for a model the person
 // has already left are thrown away rather than painted under the wrong name.
 let renderEpoch = 0;
+
+// Chat's Render button (30 Nov 2026) opens this same pop-out for a model of
+// its own while the Prompt tab keeps its own: the model the pop-out is about
+// is this one while it is set, else the Prompt tab's. See openChatRender.
+let renderModelOverride = null;
+const renderModel = () => renderModelOverride ?? currentModel;
 
 // Workflows other people uploaded that wait for the owner (from the status
 // poll; always 0 for anyone else). Shown on the two buttons that lead to the
@@ -9798,7 +9961,14 @@ function paintRender() {
 function paintRenderModal() {
   const o = renderOptions;
   const s = renderSettings;
-  $('#render-modal-title').textContent = `Render settings · ${currentModel?.label ?? ''}`;
+  const chatMode = Boolean(renderModelOverride);
+  $('#render-modal').classList.toggle('chat-mode', chatMode);
+  $('#render-modal-title').textContent = chatMode ? 'Render settings for chat' : `Render settings · ${currentModel?.label ?? ''}`;
+  const chatPick = $('#render-chat-model');
+  if (chatPick) {
+    const models = chatRenderModels();
+    fillSelect(chatPick, models.map((m) => m.key), renderModelOverride?.key ?? '', (k) => models.find((m) => m.key === k)?.label ?? k);
+  }
   fillSelect($('#render-workflow'), o.workflows.map((w) => w.id ?? ''), o.workflow_id ?? '', (id) => {
     const w = o.workflows.find((x) => (x.id ?? '') === id);
     return w.approved ? w.name : `${w.name} (waiting for approval)`;
@@ -9828,7 +9998,7 @@ function paintRenderModal() {
     ].filter(Boolean).join(' ');
   paintLoraRows();
 
-  const aspects = currentModel?.aspect_ratios ?? [];
+  const aspects = renderModel()?.aspect_ratios ?? [];
   fillSelect($('#render-aspect'), aspects, s.aspect, (a) => (o.sizes?.[a]?.native ? a : `${a} (workflow size)`));
   const tiers = ['native', ...o.tiers];
   fillSelect($('#render-tier'), tiers, s.tier, (t) => {
@@ -9928,16 +10098,18 @@ function clearRenderResult() {
 
 /** Fetch what this model can render with. Hides the section when it cannot. */
 async function loadRenderOptions() {
+  clearAudioRender();
   const epoch = ++renderEpoch;
   renderOptions = null;
   renderSettings = null;
   paintRender();
-  if (!CAN_RENDER || !currentModel?.can_render) return;
+  const model = renderModel();
+  if (!CAN_RENDER || !model?.can_render) return;
   let data;
   try {
-    const wf = pickedWorkflow(currentModel.key);
+    const wf = pickedWorkflow(model.key);
     const res = await fetch(
-      `/api/render/options?model=${encodeURIComponent(currentModel.key)}${wf ? `&workflow=${encodeURIComponent(wf)}` : ''}`,
+      `/api/render/options?model=${encodeURIComponent(model.key)}${wf ? `&workflow=${encodeURIComponent(wf)}` : ''}`,
       { headers: USER_HEADER }
     );
     data = await res.json();
@@ -9988,8 +10160,9 @@ async function loadRenderOptions() {
     .slice(0, data.max_loras ?? 8);
   // The Render panel owns the Aspect (16 Nov 2026): the saved one, else the
   // builder Canvas on a layout, else the model default (N/A = workflow size).
-  const aspects = currentModel?.aspect_ratios ?? [];
-  renderSettings.aspect = [saved.aspect, builderAspect(), currentModel?.default_aspect_ratio]
+  // Chat's pop-out has no builder beside it, so no Canvas to follow.
+  const aspects = model?.aspect_ratios ?? [];
+  renderSettings.aspect = [saved.aspect, renderModelOverride ? null : builderAspect(), model?.default_aspect_ratio]
     .find((a) => a && aspects.includes(a)) ?? aspects[0] ?? '';
   paintRender();
 }
@@ -10166,6 +10339,165 @@ function showRenderResult(r) {
     meta.appendChild(div);
   }
   $('#render-result').hidden = false;
+}
+
+// ── Song render (YuE2) ───────────────────────────────────────
+// The audio counterpart of the picture render above: the generated Style and
+// Lyrics go to /api/render/audio, which streams the same event shape
+// (queued / status / node / progress / done / error) back over SSE.
+let audioAbort = null;
+let lastAudio = null;
+
+function audioStatus(text) {
+  const el = $('#audio-render-status');
+  if (el) el.textContent = text;
+}
+
+/** The generated Style and Lyrics, trimmed as the endpoint wants them. */
+function audioTexts() {
+  const body = (label) => lastResult?.segments?.find((s) => s.label === label)?.body ?? '';
+  const style = body('Style').trim();
+  const lyrics = body('Lyrics').trim();
+  return { style, lyrics: lyrics.toLowerCase() === 'n/a' ? '' : lyrics };
+}
+
+/** Repaint the section: shown only for a model that renders audio, and the
+    button follows the running render and the Style on screen. */
+function paintAudioRender() {
+  const section = $('#audio-render-section');
+  if (!section) return;
+  // Every signed-in account, not just render-grant holders (owner, 11 Dec 2026).
+  section.hidden = !currentModel?.can_render_audio;
+  $('#btn-audio-render').disabled = Boolean(audioAbort) || !audioTexts().style;
+}
+
+/** Forget the song and any progress. On model switch, Clear, and a new generation. */
+function clearAudioRender() {
+  audioAbort?.abort();
+  audioAbort = null;
+  lastAudio = null;
+  const progress = $('#audio-render-progress');
+  if (progress) progress.hidden = true;
+  const result = $('#audio-render-result');
+  if (result) result.hidden = true;
+  const player = $('#audio-render-player');
+  if (player) {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  }
+  paintAudioRender();
+}
+
+async function startAudioRender({ again = false } = {}) {
+  if (audioAbort || !lastResult?.segments?.length) return;
+  const { style, lyrics } = audioTexts();
+  if (!style) return toast('This result has no Style to render a song from');
+  // A whole number in the Seed box sticks; "again" and an empty box roll.
+  // Number('') is 0, so an empty box has to be caught before it becomes seed 0.
+  const seedText = $('#audio-render-seed').value.trim();
+  const seedInput = seedText === '' ? NaN : Number(seedText);
+  const seed =
+    !again && Number.isInteger(seedInput) && seedInput >= 0
+      ? seedInput
+      : Math.floor(Math.random() * 2 ** 32);
+  const durInput = Number($('#audio-render-duration').value);
+  const max_duration = Number.isFinite(durInput)
+    ? Math.min(360, Math.max(10, Math.round(durInput)))
+    : 180;
+  const mode = $('#audio-render-mode').value;
+
+  const controller = new AbortController();
+  audioAbort = controller;
+  $('#audio-render-result').hidden = true;
+  $('#audio-render-progress').hidden = false;
+  const bar = $('#audio-render-bar');
+  bar.parentElement.classList.add('indeterminate');
+  bar.style.width = '';
+  audioStatus('Sending…');
+  paintAudioRender();
+  const t0 = Date.now();
+  const secs = () => `${Math.round((Date.now() - t0) / 1000)} s`;
+  // As in startRender, the clock ticks on its own: events only arrive at
+  // phase changes, and the line must not sit still between two of them.
+  let phase = 'Sending…';
+  const say = (text) => {
+    phase = text;
+    audioStatus(`${phase} ${secs()}`);
+  };
+  const clock = setInterval(() => audioStatus(`${phase} ${secs()}`), 1000);
+
+  let finished = false;
+  try {
+    const res = await fetch('/api/render/audio', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...USER_HEADER },
+      signal: controller.signal,
+      body: JSON.stringify({ model: currentModel.key, style, lyrics, seed, mode, max_duration }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
+      throw new Error(err.message);
+    }
+    for await (const [ev, data] of sseFrames(res)) {
+      if (ev === 'queued') {
+        say(`Waiting for the GPU — ${data.position - 1 || 0} ahead of you ·`);
+      } else if (ev === 'status') {
+        say(data.state === 'saving' ? 'Saving the song…' : (RENDER_PHASES[data.state] ?? 'Rendering…'));
+      } else if (ev === 'node') {
+        say(`${data.name}…`);
+      } else if (ev === 'progress') {
+        bar.parentElement.classList.remove('indeterminate');
+        bar.style.width = `${Math.round((100 * data.value) / Math.max(1, data.max))}%`;
+        say(`${data.node ? `${data.node} · ` : ''}step ${data.value} of ${data.max} ·`);
+      } else if (ev === 'done') {
+        clearInterval(clock);
+        finished = true;
+        lastAudio = data;
+        $('#audio-render-progress').hidden = true;
+        showAudioResult(data);
+        flagTab('done');
+      } else if (ev === 'error') {
+        throw new Error(data.message);
+      }
+    }
+    if (!finished) throw new Error('The connection closed before the song arrived.');
+  } catch (err) {
+    clearInterval(clock);
+    bar.parentElement.classList.remove('indeterminate');
+    bar.style.width = '0';
+    audioStatus(controller.signal.aborted ? 'Cancelled.' : `Render failed: ${err.message}`);
+  } finally {
+    clearInterval(clock);
+    if (audioAbort === controller) audioAbort = null;
+    paintAudioRender();
+  }
+}
+
+function showAudioResult(r) {
+  const s = r.settings;
+  const player = $('#audio-render-player');
+  player.src = r.url;
+  player.onerror = () => {
+    $('#audio-render-result').hidden = true;
+    $('#audio-render-progress').hidden = false;
+    audioStatus('That song is gone from the server — renders are kept for a day.');
+  };
+  const dl = $('#btn-audio-render-download');
+  dl.href = r.url;
+  dl.download = `${currentModel?.key ?? 'song'}-${s.seed}.flac`;
+  const meta = $('#audio-render-meta');
+  meta.innerHTML = '';
+  for (const line of [
+    `Planning ${s.mode} · max ${s.max_duration} s · seed ${s.seed}`,
+    r.ms ? `${(r.ms / 1000).toFixed(1)} s to render` : null,
+    r.llm_unloaded ? 'The LLM was unloaded to make room.' : null,
+  ].filter(Boolean)) {
+    const div = document.createElement('div');
+    div.textContent = line;
+    meta.appendChild(div);
+  }
+  $('#audio-render-result').hidden = false;
 }
 
 /** A small JPEG of the picture for the session list; sessionStorage cannot hold the PNG. */
@@ -10858,14 +11190,117 @@ function chatEditEl(edit) {
   return box;
 }
 
+// ── render settings for chat (30 Nov 2026) ───────────────────
+//
+// Chat's render_picture used to draw every model at its first preset with no
+// LoRAs, so Krea2 was always Turbo. Now each chat message carries the Render
+// settings this page keeps per model — the same ones the Prompt tab's pop-out
+// saves — and chat's own Render button opens that pop-out for any model that
+// can render. One set of settings per model, whichever tab set it.
+
+/** The models chat can render with, from the registry. */
+function chatRenderModels() {
+  return CAN_RENDER ? (REGISTRY?.models ?? []).filter((m) => m.can_render) : [];
+}
+
+const CHAT_RENDER_MODEL_KEY = 'promptforge:chat-render-model';
+
+/** Chat's Render button: shown only to someone who may render, with something to render with. */
+function paintChatRenderBtn() {
+  const btn = $('#chat-render-settings');
+  if (btn) btn.hidden = !chatRenderModels().length;
+}
+
+/**
+ * What chat's render uses, per model: what the pop-out saved for that model
+ * and its picked workflow. Models never set up are left out, and the server
+ * opens those on their defaults.
+ */
+function chatRenderPayload() {
+  const out = {};
+  for (const m of chatRenderModels()) {
+    const workflow = pickedWorkflow(m.key);
+    const saved = readRenderPrefs(m.key, workflow);
+    if (saved && typeof saved === 'object') out[m.key] = { ...saved, workflow };
+  }
+  return out;
+}
+
+// The Prompt tab's render state, put aside while chat's pop-out is open, and
+// the models chat's pop-out was opened on this time.
+let chatRenderStash = null;
+const chatRenderOpened = new Set();
+
+/** Open the Render pop-out for chat, on `key` or the model last set up here. */
+async function openChatRender(key) {
+  const models = chatRenderModels();
+  if (!models.length) return;
+  if (renderAbort && !renderModelOverride) return toast('Wait for the render on the Prompt tab to finish');
+  let remembered = null;
+  try { remembered = localStorage.getItem(CHAT_RENDER_MODEL_KEY); } catch { /* per tab, then */ }
+  const pick = [key, renderModelOverride?.key, PREFS?.chat_prompt_model, remembered]
+    .map((k) => models.find((m) => m.key === k))
+    .find(Boolean) ?? models[0];
+  if (!renderModelOverride) {
+    chatRenderStash = { options: renderOptions, settings: renderSettings, negative: renderNegativeEdit };
+  } else {
+    saveRenderPrefs();
+  }
+  renderModelOverride = pick;
+  chatRenderOpened.add(pick.key);
+  try { localStorage.setItem(CHAT_RENDER_MODEL_KEY, pick.key); } catch { /* per tab, then */ }
+  await loadRenderOptions();
+  if (!renderOptions) {
+    closeChatRender();
+    return toast(`${pick.label} cannot render right now`);
+  }
+  $('#render-modal').hidden = false;
+  paintRenderModal();
+}
+
+/** Back to the Prompt tab's own render state. */
+function closeChatRender() {
+  if (!renderModelOverride) return;
+  renderModelOverride = null;
+  // Throws away any options still on their way for chat's model.
+  renderEpoch += 1;
+  renderOptions = chatRenderStash?.options ?? null;
+  renderSettings = chatRenderStash?.settings ?? null;
+  renderNegativeEdit = chatRenderStash?.negative ?? null;
+  chatRenderStash = null;
+  $('#render-modal').classList.remove('chat-mode');
+  // Changed in chat for the model the Prompt tab is on: its copy is stale,
+  // so it reads the saved settings again (the negative edit is kept).
+  const stale = renderOptions && chatRenderOpened.has(renderOptions.model);
+  chatRenderOpened.clear();
+  if (stale) loadRenderOptions();
+}
+
+/** One line on a chat picture saying what drew it, from the settings it was drawn with. */
+function chatRenderLine(render) {
+  const s = render?.settings;
+  if (!s) return '';
+  const loras = (s.loras ?? []).map((l) => `${String(l.file).replace(/\.safetensors$/, '')} ${Number(l.strength).toFixed(2)}`);
+  return [
+    s.model_file ? String(s.model_file).replace(/\.safetensors$/, '') : null,
+    s.steps ? `${s.steps} steps` : null,
+    s.cfg !== undefined ? `CFG ${s.cfg}` : null,
+    s.width && s.height ? `${s.width}×${s.height}` : null,
+    loras.length ? `LoRA ${loras.join(', ')}` : null,
+  ].filter(Boolean).join(' · ');
+}
+
 function wireRender() {
   const modal = $('#render-modal');
   if (!modal) return;
   const close = () => {
     modal.hidden = true;
     saveRenderPrefs();
+    closeChatRender();
     paintRender();
   };
+  $('#chat-render-settings')?.addEventListener('click', () => openChatRender());
+  $('#render-chat-model')?.addEventListener('change', (e) => openChatRender(e.target.value));
   $('#btn-render-settings').addEventListener('click', () => {
     if (!renderOptions) return;
     modal.hidden = false;
@@ -11087,6 +11522,9 @@ function wireRender() {
   });
 
   $('#btn-render').addEventListener('click', () => startRender());
+  $('#btn-audio-render').addEventListener('click', () => startAudioRender());
+  $('#btn-audio-render-again').addEventListener('click', () => startAudioRender({ again: true }));
+  $('#btn-audio-render-cancel').addEventListener('click', () => audioAbort?.abort());
   $('#btn-render-again').addEventListener('click', () => startRender({ again: true }));
   $('#btn-render-cancel').addEventListener('click', () => {
     if (renderAbort) renderAbort.abort();
@@ -11161,6 +11599,18 @@ async function openRenderModels() {
 
 function paintRenderModels() {
   const c = renderCatalogue;
+  // Files from the owner's PC (1 Dec 2026). Null when the server cannot see
+  // ComfyUI's folders (ComfyUI set up as "already running", or in Docker),
+  // and then the box says how to get there instead of vanishing. Absent
+  // altogether from a server that predates uploads (web/ goes live before
+  // the restart does): then there is no box.
+  $('#render-upload-wrap').hidden = !('uploads' in c);
+  $('#render-drop').hidden = !c.uploads;
+  $('#render-upload-off').hidden = Boolean(c.uploads);
+  if (c.uploads) {
+    $('#render-drop-free').textContent = c.uploads.free_gb != null ? `${c.uploads.free_gb} GB free on the models drive` : '';
+    paintUploads();
+  }
   // Uploads waiting for the owner: who, what for, and every node type in it.
   const pend = $('#render-pending-body');
   pend.innerHTML = '';
@@ -11256,12 +11706,15 @@ function paintRenderModels() {
     const addable = (c.installed[m.folder] ?? []).filter((f) => !m.files.some((x) => x.file === f));
     if (addable.length) {
       const add = document.createElement('div');
-      add.className = 'render-cat-add';
+      add.className = 'render-cat-add render-cat-new';
+      const lead = document.createElement('span');
+      lead.className = 'lead';
+      lead.textContent = `Add another file to ${m.label}`;
       const sel = document.createElement('select');
       fillSelect(sel, addable, addable[0], strip);
       const btn = Object.assign(document.createElement('button'), { className: 'ghost', type: 'button', textContent: 'Add file' });
       btn.dataset.act = 'add-file';
-      add.append(sel, btn);
+      add.append(lead, sel, btn);
       box.append(add);
     }
     body.append(box);
@@ -11307,7 +11760,333 @@ function paintRenderModels() {
   }
 }
 
+// ── Model files from the owner's PC (1 Dec 2026) ──
+// Drag .safetensors files onto the Render models panel and they go to the
+// ComfyUI folder they belong in, 32 MB at a time. A chunk that fails is sent
+// again; a stopped upload carries on from the server's last whole chunk when
+// the same file is dropped again, even after a reload. The server checks the
+// rest (server/modelupload.mjs).
+
+const UPLOAD_CHUNK = 32 * 1024 * 1024;
+const UPLOAD_KINDS = { checkpoints: 'Checkpoint', diffusion_models: 'Diffusion model', loras: 'LoRA', vae: 'VAE', text_encoders: 'Text encoder' };
+const uploadJobs = [];
+const upGb = (n) => (n < 1e9 ? `${Math.max(n / 1e6, n ? 0.1 : 0).toFixed(n < 1e8 ? 1 : 0)} MB` : `${(n / 1e9).toFixed(n < 1e10 ? 2 : 1)} GB`);
+
+/** The safetensors header of a File, or throws with a reason a person can read. */
+async function safetensorsHeader(file) {
+  if (!/\.safetensors$/i.test(file.name)) {
+    throw new Error(/\.(ckpt|pt|pth|bin|pkl)$/i.test(file.name)
+      ? 'Not sent: only .safetensors files. A .ckpt, .pt or .bin can run code when it loads.'
+      : 'Not sent: only .safetensors files.');
+  }
+  const head = new DataView(await file.slice(0, 8).arrayBuffer());
+  if (head.byteLength < 8) throw new Error('Not sent: the file is too short to be a model.');
+  const n = Number(head.getBigUint64(0, true));
+  if (n < 2 || n > 100 * 1024 * 1024 || n + 8 > file.size) throw new Error('Not sent: this is not really a .safetensors file.');
+  try {
+    return JSON.parse(await file.slice(8, 8 + n).text());
+  } catch {
+    throw new Error('Not sent: its header is not readable.');
+  }
+}
+
+/** Which folder a file belongs in, from its tensor names. Null when it is not clear. */
+function guessFolder(header) {
+  const meta = header.__metadata__ ?? {};
+  const keys = Object.keys(header).filter((k) => k !== '__metadata__');
+  const any = (re) => keys.some((k) => re.test(k));
+  if (meta.ss_network_module || any(/lora_|\.lora\.|lora_[AB]\b|lora_(down|up)|lokr_|hada_|\boft_/)) return 'loras';
+  if (any(/^first_stage_model\./) && any(/^model\.diffusion_model\./)) return 'checkpoints';
+  if (keys.length && keys.every((k) => /^(encoder|decoder|quant_conv|post_quant_conv|conv1|conv2)\b/.test(k))) return 'vae';
+  if (any(/^(text_model|encoder\.block|model\.embed_tokens|model\.layers|shared\.weight|language_model|transformer\.h|text_projection|t5xxl|clip_[lg])\b/)) return 'text_encoders';
+  if (any(/^(model\.diffusion_model|double_blocks|single_blocks|joint_blocks|transformer_blocks|blocks|layers|noise_refiner|context_refiner|img_in|x_embedder|time_in|t_embedder|patch_embedding|cap_embedder|adaln_single)\./)) return 'diffusion_models';
+  return null;
+}
+
+async function addUploadFiles(files) {
+  // What the server has part uploaded right now, so a file dropped again
+  // offers Resume. Only the uploads part, so unsaved edits elsewhere in the
+  // panel stay as they are.
+  try {
+    const fresh = await adminRender('GET', '');
+    if (renderCatalogue) renderCatalogue.uploads = fresh.uploads;
+    else renderCatalogue = fresh;
+  } catch {}
+  for (const file of files) {
+    if (uploadJobs.some((j) => j.file.name === file.name && j.file.size === file.size && j.status !== 'done')) continue;
+    const job = { file, folder: '', guess: null, status: 'ready', sent: 0, err: '' };
+    try {
+      job.guess = guessFolder(await safetensorsHeader(file));
+      job.folder = job.guess ?? '';
+      // A part already on the server for this file: start where it stopped.
+      const part = (renderCatalogue?.uploads?.partial ?? []).find((p) => p.name === file.name && p.total === file.size);
+      if (part) {
+        job.folder = part.folder;
+        job.sent = part.size;
+      }
+    } catch (err) {
+      job.status = 'refused';
+      job.err = err.message;
+    }
+    uploadJobs.push(job);
+  }
+  paintUploads();
+}
+
+function uploadState(job) {
+  if (job.status === 'refused' || job.status === 'failed') return job.err;
+  if (job.status === 'done') return `Done: in ${job.folder}. ${job.folder === 'loras' ? 'It is listed under LoRAs below.' : 'Add it to a model with Add file below.'}`;
+  const pct = Math.floor((job.sent / job.file.size) * 100);
+  if (job.status === 'uploading') {
+    const secs = (Date.now() - job.t0) / 1000;
+    const rate = secs > 2 ? (job.sent - job.sent0) / secs : 0;
+    const left = rate ? Math.round((job.file.size - job.sent) / rate) : null;
+    const eta = left == null ? '' : left > 90 ? ` · about ${Math.round(left / 60)} min left` : ` · ${left} s left`;
+    return `${pct}% · ${upGb(job.sent)} of ${upGb(job.file.size)}${rate ? ` · ${(rate / 1e6).toFixed(0)} MB/s` : ''}${eta}${job.retry ? ` · ${job.retry}` : ''}`;
+  }
+  if (job.sent) return `Stopped at ${pct}% (${upGb(job.sent)} of ${upGb(job.file.size)}). Resume carries on from there.`;
+  return job.folder ? `${upGb(job.file.size)}. Check the folder, then Upload.` : `${upGb(job.file.size)}. Its header does not say what it is: pick a folder.`;
+}
+
+function updateUploadRow(job) {
+  if (!job.row) return;
+  job.row.querySelector('.bar > span').style.width = `${(job.sent / job.file.size) * 100}%`;
+  const st = job.row.querySelector('.state');
+  st.textContent = uploadState(job);
+  st.classList.toggle('bad', job.status === 'refused' || job.status === 'failed');
+}
+
+function paintUploads() {
+  const list = $('#render-upload-list');
+  list.innerHTML = '';
+  const button = (text, act, cls = 'ghost') => {
+    const b = Object.assign(document.createElement('button'), { className: cls, type: 'button', textContent: text });
+    b.dataset.up = act;
+    return b;
+  };
+  uploadJobs.forEach((job, i) => {
+    const row = document.createElement('div');
+    row.className = 'render-up';
+    row.dataset.job = i;
+    const info = document.createElement('div');
+    info.innerHTML = '<div class="name"></div><div class="sub"></div>';
+    info.querySelector('.name').textContent = job.file.name;
+    info.querySelector('.sub').textContent = job.guess ? `Looks like a ${UPLOAD_KINDS[job.guess]} (from its header)` : job.status === 'refused' ? '' : 'Could not tell what it is';
+    const sel = document.createElement('select');
+    sel.dataset.up = 'folder';
+    fillSelect(sel, ['', ...Object.keys(UPLOAD_KINDS)], job.folder, (v) => (v ? `${UPLOAD_KINDS[v]} → ${v}` : 'Pick a folder…'));
+    sel.disabled = job.status !== 'ready' || job.sent > 0;
+    const prog = document.createElement('div');
+    prog.innerHTML = '<div class="bar"><span></span></div><div class="state"></div>';
+    const actions = document.createElement('div');
+    actions.className = 'render-cat-add';
+    if (job.status === 'ready') {
+      const go = button(job.sent ? 'Resume' : 'Upload', 'start', 'primary');
+      go.disabled = !job.folder;
+      actions.append(go);
+    }
+    if (job.status === 'failed' && job.sent < job.file.size) actions.append(button('Resume', 'start', 'primary'));
+    if (job.status === 'uploading') actions.append(button('Stop', 'stop'));
+    if (job.status !== 'uploading') {
+      actions.append(job.sent > 0 && job.status !== 'done' ? button('Delete', 'discard', 'danger') : button('Clear', 'clear'));
+    }
+    if (job.status === 'refused') {
+      sel.hidden = true;
+      prog.querySelector('.bar').hidden = true;
+    }
+    row.append(info, sel, prog, actions);
+    list.append(row);
+    job.row = row;
+    updateUploadRow(job);
+  });
+  // Parts on the server with no file dropped for them yet.
+  for (const p of renderCatalogue?.uploads?.partial ?? []) {
+    if (uploadJobs.some((j) => j.file.name === p.name && j.folder === p.folder && j.status !== 'done')) continue;
+    const row = document.createElement('div');
+    row.className = 'render-up';
+    row.dataset.folder = p.folder;
+    row.dataset.name = p.name;
+    const info = document.createElement('div');
+    info.innerHTML = '<div class="name"></div><div class="sub"></div>';
+    info.querySelector('.name').textContent = p.name;
+    info.querySelector('.sub').textContent = `${UPLOAD_KINDS[p.folder] ?? p.folder} · stopped part way`;
+    const where = document.createElement('div');
+    where.className = 'sub';
+    where.textContent = p.folder;
+    const prog = document.createElement('div');
+    prog.innerHTML = '<div class="bar"><span></span></div><div class="state"></div>';
+    prog.querySelector('.bar > span').style.width = p.total ? `${(p.size / p.total) * 100}%` : '0';
+    prog.querySelector('.state').textContent = `${upGb(p.size)}${p.total ? ` of ${upGb(p.total)}` : ''} on the server. Drop the same file to carry on.`;
+    const actions = document.createElement('div');
+    actions.className = 'render-cat-add';
+    actions.append(button('Delete', 'discard-part', 'danger'));
+    row.append(info, where, prog, actions);
+    list.append(row);
+  }
+}
+
+/** Send one chunk; resolves to the server's { size, done }. */
+function sendChunk(job, offset, end) {
+  return new Promise((resolve, reject) => {
+    const q = new URLSearchParams({ folder: job.folder, name: job.file.name, offset, total: job.file.size, modified: job.file.lastModified });
+    const xhr = new XMLHttpRequest();
+    job.xhr = xhr;
+    xhr.open('PUT', `/api/admin/render/upload?${q}`);
+    xhr.setRequestHeader('content-type', 'application/octet-stream');
+    for (const [k, v] of Object.entries(USER_HEADER)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => {
+      job.sent = offset + e.loaded;
+      updateUploadRow(job);
+    };
+    xhr.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {}
+      if (xhr.status === 200) return resolve(data);
+      // A 413 without PromptForge's own message came from something in
+      // between, most often a reverse proxy's upload limit (nginx: 1 MB).
+      if (xhr.status === 413 && !data.message) {
+        return reject(Object.assign(new Error('Something between your browser and PromptForge (a reverse proxy?) refused a 32 MB piece. Raise its upload limit, e.g. nginx client_max_body_size 64m.'), { code: 'proxy_limit' }));
+      }
+      reject(Object.assign(new Error(data.message ?? `HTTP ${xhr.status}`), { code: data.error, size: data.size, retry: xhr.status >= 502 }));
+    };
+    xhr.onerror = () => reject(Object.assign(new Error('The connection dropped.'), { retry: true }));
+    xhr.onabort = () => reject(Object.assign(new Error('Stopped.'), { code: 'stopped' }));
+    xhr.send(job.file.slice(offset, end));
+  });
+}
+
+async function runUpload(job) {
+  job.status = 'uploading';
+  job.err = '';
+  job.t0 = Date.now();
+  job.sent0 = job.sent;
+  paintUploads();
+  let offset = job.sent;
+  let tries = 0;
+  while (job.status === 'uploading') {
+    try {
+      const r = await sendChunk(job, offset, Math.min(offset + UPLOAD_CHUNK, job.file.size));
+      offset = job.sent = r.size;
+      tries = 0;
+      job.retry = '';
+      if (r.done) {
+        job.status = 'done';
+        break;
+      }
+    } catch (err) {
+      // Stopped: a chunk cut off part way is not kept, so show what the
+      // server has.
+      if (job.status !== 'uploading') {
+        job.sent = offset;
+        break;
+      }
+      // The server has a different amount than we thought: go by it.
+      if (err.code === 'offset' && Number.isFinite(err.size)) {
+        offset = job.sent = err.size;
+        continue;
+      }
+      if (err.retry && ++tries <= 6) {
+        job.sent = offset;
+        job.retry = `connection dropped, trying again (${tries} of 6)`;
+        updateUploadRow(job);
+        await new Promise((r) => setTimeout(r, 2000 * tries));
+        continue;
+      }
+      job.sent = offset;
+      job.status = 'failed';
+      job.err = err.code === 'different_file' || err.code === 'proxy_limit' || err.code === 'exists' || err.code === 'no_space' || err.code === 'broken'
+        ? err.message
+        : `${err.message} Resume carries on from ${upGb(offset)}.`;
+      if (err.code === 'broken') job.sent = 0;
+    }
+  }
+  job.xhr = null;
+  try {
+    renderCatalogue = await adminRender('GET', '');
+    paintRenderModels();
+  } catch {
+    paintUploads();
+  }
+}
+
+function wireRenderUploads() {
+  const drop = $('#render-drop');
+  const input = $('#render-drop-input');
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      input.click();
+    }
+  });
+  input.addEventListener('change', () => {
+    addUploadFiles([...input.files]);
+    input.value = '';
+  });
+  drop.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    drop.classList.add('over');
+  });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    addUploadFiles([...(e.dataTransfer?.files ?? [])]);
+  });
+  // A file dropped anywhere else on the panel would make the browser open it
+  // in place of the app, and stop every upload with it.
+  const modal = $('#render-models-modal');
+  modal.addEventListener('dragover', (e) => e.preventDefault());
+  modal.addEventListener('drop', (e) => e.preventDefault());
+
+  const list = $('#render-upload-list');
+  list.addEventListener('change', (e) => {
+    if (e.target.dataset.up !== 'folder') return;
+    const job = uploadJobs[e.target.closest('.render-up').dataset.job];
+    job.folder = e.target.value;
+    paintUploads();
+  });
+  list.addEventListener('click', async (e) => {
+    const act = e.target.dataset?.up;
+    if (!act || act === 'folder') return;
+    const row = e.target.closest('.render-up');
+    const note = $('#render-models-note');
+    try {
+      if (act === 'discard-part') {
+        if (!confirm(`Delete the part upload of ${row.dataset.name}?`)) return;
+        renderCatalogue = await adminRender('DELETE', '/upload', { folder: row.dataset.folder, name: row.dataset.name });
+        return paintRenderModels();
+      }
+      const job = uploadJobs[row.dataset.job];
+      if (act === 'start') return runUpload(job);
+      if (act === 'stop') {
+        job.status = 'ready';
+        job.xhr?.abort();
+        return paintUploads();
+      }
+      if (act === 'clear') {
+        uploadJobs.splice(uploadJobs.indexOf(job), 1);
+        return paintUploads();
+      }
+      if (act === 'discard') {
+        if (!confirm(`Delete the ${upGb(job.sent)} of ${job.file.name} already on the server?`)) return;
+        renderCatalogue = await adminRender('DELETE', '/upload', { folder: job.folder, name: job.file.name });
+        uploadJobs.splice(uploadJobs.indexOf(job), 1);
+        return paintRenderModels();
+      }
+    } catch (err) {
+      note.textContent = err.message;
+    }
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (uploadJobs.some((j) => j.status === 'uploading')) e.preventDefault();
+  });
+}
+
 function wireRenderModels() {
+  wireRenderUploads();
   const modal = $('#render-models-modal');
   const close = () => {
     modal.hidden = true;
@@ -13604,6 +14383,7 @@ function applyIdentity(user) {
   // With accounts off there is no user to hold it, and the server lets the
   // owner header through, as every fetch here sends.
   CAN_RENDER = owner || (user?.grants ?? []).includes('render') || ME?.auth_enabled === false;
+  paintChatRenderBtn();
   CAN_CAPTION = owner || (user?.grants ?? []).includes('caption') || ME?.auth_enabled === false;
   PERMISSIONS_SEEN = permissionsKey(user);
   // Train is hidden outright for everyone else rather than showing a notice:
@@ -18696,10 +19476,17 @@ async function loadBenchmarks() {
 
 async function init() {
   REGISTRY = await fetch('/api/models').then((r) => r.json());
+  paintChatRenderBtn();
 
   $('#model-select').addEventListener('change', (e) => selectModel(e.target.value));
 
   wireCaptionView();
+
+  // A type with no model on this server is a dead button: hidden rather than
+  // shown and greyed out. REGISTRY is fetched at the top of init.
+  for (const btn of $$('#type-toggle button')) {
+    btn.hidden = !modelsOfType(btn.dataset.type).length;
+  }
 
   for (const btn of $$('#type-toggle button')) {
     btn.addEventListener('click', async () => {
@@ -19177,6 +19964,7 @@ async function init() {
   initPromptLlm();
   initOffload();
   initKeepAlive();
+  initCards();
 
   try {
     initChat();

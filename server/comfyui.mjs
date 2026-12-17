@@ -489,6 +489,13 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
   const renderTimeoutMs = (Number(cfg.render_timeout_seconds) || 900) * 1000;
   const keepMs = (Number(cfg.keep_hours) || 24) * 3_600_000;
   const defaultVramGb = Number(cfg.vram_gb) || 10;
+  // The card ComfyUI renders on, by nvidia-smi UUID (9 Dec 2026: the RTX
+  // 3080 Ti, Krea2 in under 20 s against ~3 min on a V100). Set, it is the
+  // only card a ComfyUI this server starts can see, the only card roomFor
+  // reads, and ComfyUI no longer shares a card with the LLMs: nothing unloads
+  // an LLM for a render or frees ComfyUI for an LLM load. Empty = the old
+  // shared-card behaviour.
+  const gpu = String(cfg.gpu ?? '').trim();
   const rendersDir = path.resolve(rootDir, dataDir, 'renders');
   const objectInfoCache = path.join(rendersDir, 'object-info.json');
 
@@ -541,6 +548,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
       child = spawn(python, ['main.py', '--listen', url.hostname, '--port', url.port || '8188', ...previews, ...(cfg.extra_args ?? [])], {
         cwd: dir,
         stdio: ['ignore', out, out],
+        env: gpu ? { ...process.env, CUDA_VISIBLE_DEVICES: gpu } : process.env,
       });
       closeSync(out); // the child has its own copy
       const proc = child;
@@ -709,23 +717,28 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
 
   // ── VRAM ────────────────────────────────────────────────────
 
-  /** GPU processes as { pid, mib }, or null without nvidia-smi. */
+  /**
+   * GPU processes as { pid, mib }, or null without nvidia-smi. With
+   * comfyui.gpu set, the size and the processes of that card only; without
+   * it, the first card's size and every card's processes (one-card boxes).
+   */
   function gpuApps() {
     if (listGpuApps) return listGpuApps();
     return new Promise((resolve) => {
       execFile(
         config.system?.nvidia_smi ?? 'nvidia-smi',
-        ['--query-gpu=memory.total', '--format=csv,noheader,nounits'],
+        [...(gpu ? ['-i', gpu] : []), '--query-gpu=memory.total', '--format=csv,noheader,nounits'],
         { timeout: 5000 },
         (err, totalOut) => {
           if (err) return resolve(null);
           execFile(
             config.system?.nvidia_smi ?? 'nvidia-smi',
-            ['--query-compute-apps=pid,used_memory', '--format=csv,noheader,nounits'],
+            ['--query-compute-apps=pid,used_memory,gpu_uuid', '--format=csv,noheader,nounits'],
             { timeout: 5000 },
             (err2, out) => {
               if (err2) return resolve(null);
-              const apps = out.split('\n').map((l) => l.split(',').map((x) => x.trim())).filter((r) => r.length === 2 && r[0])
+              const apps = out.split('\n').map((l) => l.split(',').map((x) => x.trim())).filter((r) => r.length === 3 && r[0])
+                .filter(([, , uuid]) => !gpu || uuid === gpu)
                 .map(([pid, mib]) => ({ pid: Number(pid), mib: Number(mib) }));
               resolve({ total_mib: Number(String(totalOut).split('\n')[0]) || 0, apps });
             }
@@ -752,10 +765,10 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
    * measured default is that both fit.
    */
   async function roomFor(gb) {
-    const gpu = await gpuApps();
-    if (!gpu?.total_mib) return null;
-    const others = gpu.apps.filter((a) => !isComfyPid(a.pid)).reduce((n, a) => n + a.mib, 0);
-    return (gpu.total_mib - others) / 1024 >= gb;
+    const card = await gpuApps();
+    if (!card?.total_mib) return null;
+    const others = card.apps.filter((a) => !isComfyPid(a.pid)).reduce((n, a) => n + a.mib, 0);
+    return (card.total_mib - others) / 1024 >= gb;
   }
 
   // ── renders on disk ────────────────────────────────────────
@@ -769,7 +782,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
     }
     const cutoff = Date.now() - keepMs;
     for (const f of entries) {
-      if (!/^r_[a-f0-9]+\.(png|json)$/.test(f)) continue;
+      if (!/^r_[a-f0-9]+\.(png|json|flac|mp3|opus|ogg|wav)$/.test(f)) continue;
       const p = path.join(rendersDir, f);
       try {
         if (statSync(p).mtimeMs < cutoff) rmSync(p, { force: true });
@@ -787,19 +800,25 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
   function readRender(id) {
     if (!/^r_[a-f0-9]{24}$/.test(String(id))) return null;
     const meta = path.join(rendersDir, `${id}.json`);
-    const file = path.join(rendersDir, `${id}.png`);
-    if (!existsSync(meta) || !existsSync(file)) return null;
+    if (!existsSync(meta)) return null;
+    let rec;
     try {
-      return { ...JSON.parse(readFileSync(meta, 'utf8')), file };
+      rec = JSON.parse(readFileSync(meta, 'utf8'));
     } catch {
       return null;
     }
+    const ext = rec?.ext ?? '.png';
+    if (!['.png', '.flac', '.mp3', '.opus', '.ogg', '.wav'].includes(ext)) return null;
+    const file = path.join(rendersDir, id + ext);
+    if (!existsSync(file)) return null;
+    return { ...rec, file };
   }
 
   /** Delete one stored render, once its picture has been kept somewhere else (a chat edit). */
   function dropRender(id) {
     if (!/^r_[a-f0-9]{24}$/.test(String(id))) return;
-    rmSync(path.join(rendersDir, `${id}.png`), { force: true });
+    const rec = readRender(id);
+    rmSync(rec?.file ?? path.join(rendersDir, `${id}.png`), { force: true });
     rmSync(path.join(rendersDir, `${id}.json`), { force: true });
   }
 
@@ -814,9 +833,10 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
     }
     for (const f of names) {
       if (!/^r_[a-f0-9]+\.json$/.test(f)) continue;
-      const rec = readRender(f.slice(0, -5));
+      const id = f.slice(0, -5);
+      const rec = readRender(id);
       if (rec?.user === user) {
-        rmSync(rec.file, { force: true });
+        rmSync(rec.file ?? path.join(rendersDir, `${id}.png`), { force: true });
         rmSync(path.join(rendersDir, f), { force: true });
         n += 1;
       }
@@ -834,7 +854,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
    * `signal` aborting removes the prompt from ComfyUI's queue, or interrupts
    * it if it is already running.
    */
-  async function run({ api, ui, user, model, settings, positive, negative }, { onEvent = () => {}, signal } = {}) {
+  async function run({ api, ui, user, model, settings, positive, negative, output = 'image', extra = null }, { onEvent = () => {}, signal } = {}) {
     clearTimeout(idleTimer);
     const clientId = randomUUID();
     const ws = new WebSocket(`ws://${new URL(base).host}/ws?clientId=${clientId}`);
@@ -868,7 +888,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
 
       const outcome = await new Promise((resolve) => {
         let started = false;
-        const timer = setTimeout(() => resolve({ ok: false, code: 'render_timeout', message: `No picture after ${renderTimeoutMs / 60000} minutes.` }), renderTimeoutMs);
+        const timer = setTimeout(() => resolve({ ok: false, code: 'render_timeout', message: `Nothing finished after ${renderTimeoutMs / 60000} minutes.` }), renderTimeoutMs);
         const finish = (v) => {
           clearTimeout(timer);
           resolve(v);
@@ -933,6 +953,38 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
 
       onEvent('status', { state: 'saving' });
       const hist = (await (await fetchImpl(`${base}/history/${promptId}`)).json())?.[promptId];
+      if (output === 'audio') {
+        const audio = Object.values(hist?.outputs ?? {}).flatMap((o) => o.audio ?? []).find((a) => a.type === 'output');
+        if (!audio) throw Object.assign(new Error('ComfyUI finished but saved no audio.'), { code: 'render_failed' });
+        const q = new URLSearchParams({ filename: audio.filename, subfolder: audio.subfolder ?? '', type: 'output' });
+        const bytes = Buffer.from(await (await fetchImpl(`${base}/view?${q}`)).arrayBuffer());
+        // The file ComfyUI named it: a known audio extension is kept as is,
+        // whatever else comes back is stored as FLAC.
+        const m = /\.(flac|mp3|opus|ogg|wav)$/i.exec(String(audio.filename));
+        const ext = m ? `.${m[1].toLowerCase()}` : '.flac';
+        const id = `r_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
+        mkdirSync(rendersDir, { recursive: true });
+        writeFileSync(path.join(rendersDir, `${id}${ext}`), bytes);
+        const record = {
+          id,
+          user,
+          model,
+          created_at: new Date().toISOString(),
+          ms: Date.now() - t0,
+          settings,
+          positive,
+          negative,
+          kind: 'audio',
+          ext,
+        };
+        if (extra && typeof extra === 'object' && !Array.isArray(extra)) Object.assign(record, extra);
+        writeFileSync(path.join(rendersDir, `${id}.json`), JSON.stringify(record));
+        if (dir) {
+          const own = path.join(dir, 'output', audio.subfolder ?? '', audio.filename);
+          if (path.resolve(own).startsWith(path.join(dir, 'output'))) rmSync(own, { force: true });
+        }
+        return record;
+      }
       const image = Object.values(hist?.outputs ?? {}).flatMap((o) => o.images ?? []).find((i) => i.type === 'output');
       if (!image) throw Object.assign(new Error('ComfyUI finished but saved no picture.'), { code: 'render_failed' });
       const q = new URLSearchParams({ filename: image.filename, subfolder: image.subfolder ?? '', type: 'output' });
@@ -951,6 +1003,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
         positive,
         negative,
       };
+      if (extra && typeof extra === 'object' && !Array.isArray(extra)) Object.assign(record, extra);
       writeFileSync(path.join(rendersDir, `${id}.json`), JSON.stringify(record));
       // PromptForge's copy is the one with a clock on it. ComfyUI's would
       // otherwise sit in its output folder forever, which is not what "kept
@@ -1068,8 +1121,16 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
 
   return {
     enabled,
+    // The ComfyUI folder, or null: owner uploads write into its models/.
+    dir,
     caps,
     defaultVramGb,
+    // True when ComfyUI has a card of its own (comfyui.gpu): renders and
+    // LLM loads then never make room for each other.
+    // Pinned to a card that the LLMs also use (comfyui_audio on a V100,
+    // 11 Dec 2026): still the only card it sees and measures, but a render
+    // there may need an LLM unloaded, so it is not a card of its own.
+    ownCard: Boolean(gpu) && cfg.shares_llm_card !== true,
     get holding() {
       return holding;
     },

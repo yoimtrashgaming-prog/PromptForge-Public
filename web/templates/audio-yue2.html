@@ -1,0 +1,27 @@
+<!-- YuE2 songs: a brief in, a Style line and Lyrics out. The Render song
+     section under the Output panel sends those two segments to ComfyUI. -->
+<section class="builder" data-template="audio-yue2">
+  <!-- Style picker: genre, voice, instruments and sound from the music
+       library, or rolled, built into one Style line for the brief.
+       web/song-style.js. -->
+  <div class="song-style" data-bind="song_style"></div>
+
+  <label class="field">
+    <span>Brief</span>
+    <textarea data-bind="brief" rows="7"
+      placeholder="What the song is about, the genre, the voice, the mood. Paste your own lyrics here to keep them word for word. Say instrumental for no singing."></textarea>
+  </label>
+
+  <!-- Creativity (and Details, if the model declares a ladder). Rendered by
+       renderSliders() in app.js from the registry. -->
+  <div class="sliders" data-bind="slider_block"></div>
+
+  <section class="fold" data-fold="output">
+    <button type="button" class="fold-head"><span class="fold-title">Output</span><span class="fold-summary"></span></button>
+    <div class="fold-body"><div class="row" data-bind="output_block"></div></div>
+  </section>
+
+  <aside class="tips" data-bind="tips"></aside>
+
+  <button type="button" data-bind="generate"></button>
+</section>

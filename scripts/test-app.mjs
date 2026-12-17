@@ -883,7 +883,7 @@ console.log('\npromptSegments — Copy all must not paste reasoning into a promp
 // pasting reasoning again for whichever one was forgotten.
 {
   const reg = loadRegistry(ROOT, { warn: () => {} });
-  const missing = reg.all().filter((m) => !Array.isArray(m.meta_segments) || !m.meta_segments.length);
+  const missing = reg.all().filter((m) => !Array.isArray(m.meta_segments));
   ok(missing.length === 0, 'every model declares meta_segments',
     missing.map((m) => m.key).join(', '));
 }

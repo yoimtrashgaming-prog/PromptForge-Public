@@ -72,6 +72,7 @@ export function referenceGroundingWarnings(definitions, references, mode) {
 export const ROLE_LABEL = {
   keyframe: 'Picture',
   motion: 'Video',
+  one_motion: 'Video',
   voice: 'Audio',
   subject: 'Picture',
   style: 'Picture',
@@ -84,6 +85,11 @@ const KIND_LABEL = { image: 'Picture', video: 'Video', audio: 'Audio' };
 const ROLE_NOTE = {
   keyframe: (l) => `keyframe — ${l} IS a frame of the video: give it its own line in subject_definitions and retention_analysis, naming the shot and moment it anchors`,
   motion: (l) => `motion — ${l} gives structure only: pacing, cuts, camera`,
+  // One movement lifted from a clip, not the clip (a user, 7 Dec 2026):
+  // "the motion is not <video 1> but '<subject 2> is the motion of ... in
+  // <video 1> performed by <subject 1>'". The guide agrees: an action reused
+  // from a reference video "still belongs under <Subject N>".
+  one_motion: (l) => `one motion — only one movement is copied from ${l}, not the whole clip: it is its own subject, written "<Subject N> is the motion of … in ${l}, performed by <Subject M>", and its retention line is attribute_transfer; no standalone ${l} line`,
   voice: () => 'voice — audio signal',
   subject: (l) => `subject — define a <Subject N> from it and cite ${l} as its source; no standalone ${l} line`,
   style: (l) => `style — rendering only, not its content: define a style <Subject N> citing ${l}; no standalone ${l} line`,
@@ -377,6 +383,11 @@ export function formatReferences(references = [], mode = null) {
       } else {
         const note = (baseMode && BASE_NOTE[ref?.role]) || ROLE_NOTE[ref?.role];
         bits.push(note ? note(bits[0]) : `role: ${ref?.role ?? 'UNLABELLED'}`);
+      }
+      // Who does the one movement, by the character numbers the person sees.
+      if (carriesTraits && label === 'Video' && ref?.role === 'one_motion') {
+        const who = [...new Set((Array.isArray(ref.who) ? ref.who : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+        if (who.length) bits.push(`performed by: ${who.map((n) => `Character ${n}`).join(', ')}`);
       }
       const length = formatDuration(ref?.duration_seconds);
       if (length) bits.push(`length: ${length}`);

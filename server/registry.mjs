@@ -22,11 +22,12 @@ export const TEMPLATES = [
   'natural-language',
   'video-h3',
   'video-wan',
+  'audio-yue2',
   'video-ltx',
   'video-cog',
 ];
 
-const TYPES = ['image', 'video'];
+const TYPES = ['image', 'video', 'audio'];
 
 // House-rules mandates this segment for policy refusals, but no model lists
 // it. Every model implicitly accepts it, and on its own it satisfies the
@@ -552,7 +553,10 @@ export function loadRegistry(rootDir,{ warn = console.warn, prompts = new Map() 
             ...m
           }) => ({
             ...m,
-            can_render: Boolean(render?.workflow),
+            // An audio model renders through the song pipeline, never the
+            // picture one: the two flags split on the render's kind.
+            can_render: render?.kind !== 'audio' && Boolean(render?.workflow),
+            can_render_audio: render?.kind === 'audio' && Boolean(render?.workflow),
             aspect_sizes: aspectSizes(rootDir, m, render),
             // Which files are missing stays here; THAT some are goes out, so
             // the page can say it is running reduced (h3 without MiniMax's

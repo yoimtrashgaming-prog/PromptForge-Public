@@ -1801,7 +1801,9 @@ models:
     default_aspect_ratio: "16:9"
     # Every reference must carry an explicit role — H3 drifts badly when
     # roles are implicit, and the system prompt refuses on unlabelled ones.
-    reference_roles: ["subject", "keyframe", "style", "motion", "voice"]
+    # `one_motion` (7 Dec 2026, a user): one movement from a clip, done by
+    # the character picked on the tile, not the clip's whole structure.
+    reference_roles: ["subject", "keyframe", "style", "motion", "one_motion", "voice"]
     # A video-shaped detail ladder, 18 Sep 2026, on the owner's call ("ya do that
     # for now"); wan and ltx keep the shared ladder until someone reports
     # them. The shared ladder is written for a still frame (textures, foreground,
@@ -2149,3 +2151,31 @@ models:
     # duration the model is told cannot disagree.
     director_max_duration: 60
 
+
+  # YuE2 (m-a-p, Sep 2026): a song from a Style line and Lyrics. Added 11 Dec
+  # 2026. Renders through ComfyUIs native YuE2 nodes with Comfy-Orgs int8
+  # checkpoint (config/comfyui/yue2.json), not through the picture Render
+  # panel: render.kind "audio" gives it the Render song section instead.
+  yue2:
+    name: "YuE2"
+    label: "YuE2"
+    type: "audio"
+    template: "audio-yue2"
+    badge: "audio"
+    format_label: "Style line + sectioned lyrics"
+    gen_button: "Write song"
+    system_prompt: "prompts/audio/yue2.md"
+    thinking: false
+    segments: ["Style", "Lyrics"]
+    # Both segments are the song; nothing explains it. Declared empty, so
+    # Copy all copies both.
+    meta_segments: []
+    has_negative: false
+    # The shared Details and Lighting ladders are written for pictures.
+    detail_levels: {}
+    lighting_levels: {}
+    render:
+      kind: "audio"
+      workflow: "config/comfyui/yue2.json"
+      # Measured 11 Dec 2026 on a V100: about 4.8 GB with the int8 file.
+      vram_gb: 6
