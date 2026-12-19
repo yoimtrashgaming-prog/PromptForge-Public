@@ -2179,3 +2179,63 @@ models:
       workflow: "config/comfyui/yue2.json"
       # Measured 11 Dec 2026 on a V100: about 4.8 GB with the int8 file.
       vram_gb: 6
+
+  # ACE Music V1 Flash, added 19 Dec 2026 (darksidewalker). A whole-song
+  # music model: a Caption and Lyrics in, one song out, up to 600 s. No
+  # metadata segment — the model plans duration, key, time signature and
+  # language itself. Rules from the release's own skill guide
+  # (github.com/ACE-Music/ACE-Music-V1-Flash, skills/acemusic/SKILL.md) and
+  # the ComfyUI core encoder (comfy/text_encoders/ace_music_flash.py).
+  ace_music:
+    name: "ACE Music V1 Flash"
+    label: "ACE Music V1 Flash"
+    type: "audio"
+    template: "audio-ace-music"
+    badge: "audio"
+    format_label: "Caption · lyrics"
+    gen_button: "Write song"
+    system_prompt: "prompts/audio/ace-music.md"
+    segment_blocks:
+      "Caption": "prompts/audio/segments/ace-music-caption.md"
+      "Lyrics": "prompts/audio/segments/ace-music-lyrics.md"
+      "Reasoning": "prompts/audio/segments/ace-music-reasoning.md"
+    thinking: false
+    segments: ["Caption", "Lyrics", "Reasoning"]
+    # Reasoning explains the prompt rather than being part of it.
+    meta_segments: ["Reasoning"]
+    has_negative: false
+    # The shared Details ladder is written for pictures; this one sizes the
+    # caption and the lyrics by level instead.
+    detail_levels:
+    1:
+      label: "Bare"
+      rule: "Caption of about 5-10 words: genre and one mood. Lyrics at most one short verse and a chorus, or [Instrumental]."
+    2:
+      label: "Minimal"
+      rule: "Caption of about 10-15 words: genre, mood, one or two instruments. Lyrics kept to a verse and a chorus."
+    3:
+      label: "Light"
+      rule: "Caption of about 15-20 words: genre, mood, instruments and the vocal. Lyrics: a verse and a chorus, each four lines."
+    4:
+      label: "Modest"
+      rule: "Caption of about 20-25 words. Add one texture or production word. Lyrics: verse, chorus, verse, chorus."
+    5:
+      label: "Standard"
+      rule: "Caption of about 25-35 words: genre, mood, instruments, texture, vocal and how the song moves. Lyrics follow the duration with clear sections."
+    6:
+      label: "Full"
+      rule: "Caption of about 35-45 words with an era or production reference. Lyrics with an intro tag, verses, pre-chorus where it fits, chorus and outro."
+    7:
+      label: "Rich"
+      rule: "Caption of about 45-55 words, every dimension covered once. Lyrics add a bridge with its own mood and a final chorus that lifts."
+    8:
+      label: "Dense"
+      rule: "Caption of about 55-65 words, with a clear evolution over time. Lyrics use one-modifier vocal and energy cues in most sections."
+    9:
+      label: "Very detailed"
+      rule: "Caption of about 60-75 words. Lyrics are fully shaped: intro, verses, pre-chorus, chorus, bridge, outro, with cues kept to one modifier each."
+    10:
+      label: "Exhaustive"
+      rule: "Caption of up to 90 words, specific and never contradictory. Lyrics are as full as the duration holds, every section tagged and every cue matching the caption."
+    default_detail: 5
+    lighting_levels: {}

@@ -23,6 +23,7 @@ export const TEMPLATES = [
   'video-h3',
   'video-wan',
   'audio-yue2',
+  'audio-ace-music',
   'video-ltx',
   'video-cog',
 ];
