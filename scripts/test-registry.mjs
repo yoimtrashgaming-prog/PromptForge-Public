@@ -261,6 +261,40 @@ inspect(
   }
 );
 
+// The licence-free stand-in (19 Dec 2026): with MiniMax's guides absent, every
+// h3 mode gets PromptForge's own syntax notes for that mode, never the bare
+// "work from your own instructions" note; with them present the notes stay out
+// (the test above that composes the real guides covers that half).
+const SKILL_FILES = [
+  '"prompts/video/h3/skill/SKILL.md"',
+  '"prompts/video/h3/skill/references/base-en.txt"',
+  '"prompts/video/h3/skill/references/ref-en.txt"',
+];
+inspect(
+  'without the official guides, each h3 mode composes its licence-free stand-in notes',
+  (s) => SKILL_FILES.reduce((t, f) => t.replaceAll(f, f.replace('/skill/', '/skill-absent/')), s),
+  (reg, dir) => {
+    const cfg = { prompts: { shared_prefix: 'prompts/_shared/house-rules.md' } };
+    const store = createPromptStore(dir, cfg, reg, { warn: () => {} });
+    store.reload();
+    const want = {
+      T2VA: ['core.md', 'base-modes.md'],
+      I2VA: ['core.md', 'base-modes.md', 'i2va.md'],
+      FL2VA: ['core.md', 'base-modes.md', 'fl2va.md'],
+      L2VA: ['core.md', 'base-modes.md', 'l2va.md'],
+      REF2VA: ['core.md', 'ref2va.md'],
+    };
+    for (const [mode, files] of Object.entries(want)) {
+      const system = store.get('h3', mode);
+      const loaded = [...system.matchAll(/^# Reference: (\S+)$/gm)].map((m) => m[1]);
+      if (JSON.stringify(loaded) !== JSON.stringify(files)) return `${mode} loaded ${JSON.stringify(loaded)}`;
+      if (system.includes('Work from your own instructions')) return `${mode} still says work from your own instructions`;
+      if (!system.includes("this app's own licence-free stand-in")) return `${mode} has no stand-in note`;
+    }
+    return true;
+  }
+);
+
 inspect(
   'an optional reference file that exists is loaded, after the required ones',
   (s) =>
@@ -490,6 +524,16 @@ composed('h3 asks a base mode for its three fields and REF2VA for all seven', ()
 composed('no h3 prompt file teaches a timestamp on [Shot 1] or a time range', () => {
   const bad = [];
   // What h3 composes since 17 Nov 2026: our app.md and MiniMax's own guides.
+  // And the licence-free stand-in notes that replace the guides when they are absent.
+  const FALLBACK = ['core', 'base-modes', 'i2va', 'fl2va', 'l2va', 'ref2va'].map((n) => `prompts/video/h3/fallback/${n}.md`);
+  for (const rel of [APP, ...FALLBACK]) {
+    const text = readTrimmed(rel);
+    if (/\[Shot 1\][^\n\w]{0,3}(At\s+)?\d{2}:\d{2}/.test(text)) bad.push(`${rel}: [Shot 1] has a timestamp`);
+    for (const m of text.matchAll(/\[Shot ([2-9])\]\s*(.{0,20})/g)) {
+      if (/^[.,)`]/.test(m[2])) continue;
+      if (!/^At \d{2}:\d{2}\.\d{3},/.test(m[2])) bad.push(`${rel}: [Shot ${m[1]}] opens "${m[2]}"`);
+    }
+  }
   for (const rel of [APP, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]) {
     const text = readTrimmed(rel);
     if (/\[Shot 1\][^\n\w]{0,3}(At\s+)?\d{2}:\d{2}/.test(text)) bad.push(`${rel}: [Shot 1] has a timestamp`);
