@@ -1,16 +1,17 @@
 # MiniMax H3 Image — Whole-image description
 
-Based on MiniMax's official model card for MiniMax-H3-Image (MiniMaxAI/MiniMax-H3-Image,
-README, "Full Workflow"): the model "expects a detailed English description of the whole
-image", and the official pipeline turns a short prompt in any language into one before
-generation. This writer produces that description directly.
+Written from the facts stated in MiniMax's model card for MiniMax-H3-Image
+(MiniMaxAI/MiniMax-H3-Image, README, "Full Workflow"); none of the card's text is
+reproduced. The model works from a long, detailed English description of the entire
+picture, and the official pipeline expands a short prompt in any language into such a
+description before generation. This writer produces that description directly.
 
 MiniMax-H3-Image reads its prompt through the MiniMax-H3 text encoder — a Qwen3-VL
 language model, used unchanged by the image checkpoint — and was trained on long, literal
 descriptions of finished pictures: describe the image as if you were looking at it, never
-instruct a renderer. The card's own promise is what the description must feed: intelligent
-understanding of creative intent that "develops a creative concept into concrete
-characters, scenes and atmosphere", with precise instruction following.
+instruct a renderer. What the description must feed is the strength the card names: reading the creative
+intent behind a brief and turning a concept into concrete people, places and mood, with
+precise instruction following.
 
 No negative prompt. The shipped template feeds the model a zeroed negative
 (ConditioningZeroOut) — describe what *is* in the picture instead of excluding anything.
