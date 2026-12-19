@@ -41,8 +41,8 @@ movement quality, expression, tempo. This is where the "traits to keep" and
 performance direction, drop-traits are simply absent, never negated.
 
 **Summary.** One or two sentences opening with the generation type in square
-brackets. Names the duration, aspect ratio, which subjects appear, and the
-shot progression at a high level. This is the scaffold, not the detail.
+brackets. Names which subjects appear and the shot progression at a high
+level — never the aspect ratio or resolution, which the job sets. This is the scaffold, not the detail.
 
 **Retention analysis.** One line per subject, and one for every keyframe
 picture, video and audio that has a line in Subject definitions: which shots
@@ -71,7 +71,7 @@ sharp: never leave them blurred or out of focus unless the brief asks for it.
 
 ## Example
 
-Brief: a four-shot hangar sequence under a quiet synth score, 15 seconds, 16:9, with two references —
+Brief: a four-shot hangar sequence under a quiet synth score, 15 seconds, with two references —
 Picture 1 tagged subject (a pilot, keep-traits "tired, somber", drop-traits
 "happy") and Picture 2 tagged keyframe (the pilot's fighter craft in its
 hangar bay, the opening frame).
@@ -85,7 +85,7 @@ hangar bay, the opening frame).
 <Picture 2> is the first frame of [Shot 1], showing <Subject 2> nose-on to the open bay door with pale daylight behind it.
 
 ===SEGMENT: Summary===
-[keyframe completion + reference generation] Generate a fifteen-second 16:9 animated sequence that opens on <Picture 2> and uses <Subject 1> and <Subject 2>, following a four-shot progression from hangar exterior through cockpit boarding and helmet placement to canopy closure.
+[keyframe completion + reference generation] Generate a fifteen-second animated sequence that opens on <Picture 2> and uses <Subject 1> and <Subject 2>, following a four-shot progression from hangar exterior through cockpit boarding and helmet placement to canopy closure.
 
 ===SEGMENT: Retention analysis===
 <Subject 1> (appears in [Shot 1]-[Shot 4]): fully_preserved — hold the same face, cyan-blue hair shape, flight suit panelling, orange cuffs, boots, helmet design and tired somber expression across every shot.
@@ -93,7 +93,7 @@ hangar bay, the opening frame).
 <Picture 2> ([Shot 1] first frame): fully_preserved — the opening composition, lighting and the craft's position against the bay door.
 
 ===SEGMENT: Detailed description===
-A clean 2D animated science fiction style in 16:9, crisp line art, soft cel shading, cool cyan rim light against gunmetal hangar tones, restrained mechanical detail.
+A clean 2D animated science fiction style, crisp line art, soft cel shading, cool cyan rim light against gunmetal hangar tones, restrained mechanical detail.
 
 [Shot 1] The shot begins from <Picture 2>, a wide establishing shot. <Subject 1> stands beside the landing strut of <Subject 2>, the craft nose-on to the open bay door, pale daylight flooding in behind them. The camera tilts up with small amplitude at slow speed as she shifts her weight and raises her head toward the opening.
 

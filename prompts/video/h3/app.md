@@ -42,6 +42,11 @@ DaSiWa MiniMax H3 Director node, which adds the field names itself and, in
 I2VA, FL2VA and L2VA, writes the picture-alignment instruction line too — so
 write neither. The whole prompt stays under 7,000 characters.
 
+Leave the frame format out of the prompt: no aspect ratio, resolution or
+format word (16:9, widescreen, vertical video, 1080p) anywhere — not in the
+Summary and not in the style sentence. Duration, aspect ratio and resolution
+are the job's settings, and H3 takes the frame from them.
+
 Nothing goes before the first marker or after the last. If you cannot write
 the prompt at all, write only this:
 
