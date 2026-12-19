@@ -447,5 +447,39 @@ console.log('\nensureDefaults — the registry floor, restored\n');
   ok(threw, 'without the alias the same text is still rejected');
 }
 
+{
+  // A model that renames its explaining segment must not lose the whole write
+  // (upstream issue #1: Qwen3.5 9B heads its notes `===SEGMENT: Notes===`).
+  const text = build([
+    ['Positive prompt', 'masterpiece, best_quality'],
+    ['Negative prompt', 'worst_quality'],
+    ['Reasoning', 'tried to keep the light'],
+    ['Notes', 'I also renamed the reasoning segment here.'],
+  ]);
+  const { segments, refused } = parseSegments(text, ILLUSTRIOUS);
+  ok(
+    segments.map((s) => s.label).join('|') === 'Positive prompt|Negative prompt|Reasoning' && !refused,
+    'a self-renamed notes segment is dropped, not fatal',
+  );
+  const summary = build([['Positive prompt', 'x'], ['Summary', 'kept because the dialect names it']]);
+  const declared = parseSegments(summary, ['Positive prompt', 'Summary']);
+  ok(
+    declared.segments.some((s) => s.label === 'Summary'),
+    'a dialect that declares a notes-like label keeps it',
+  );
+  throws(() => parseSegments(build([['Positive prompt', 'x'], ['Whatever', 'y']]), ILLUSTRIOUS), 'unknown_segment',
+    'a genuinely unknown segment is still rejected');
+  const stream = new SegmentStream(ILLUSTRIOUS, {});
+  const seen = [];
+  const streaming = new SegmentStream(ILLUSTRIOUS, { onSegment: (s) => seen.push(s.label) });
+  streaming.push(text);
+  const streamResult = streaming.end();
+  void stream;
+  ok(
+    !seen.includes('Notes') && streamResult.segments.length === 3,
+    'the streaming parser drops the renamed notes segment too',
+  );
+}
+
 console.log(`\n${failures === 0 ? 'ALL PASSED' : `${failures} FAILED`}\n`);
 process.exit(failures === 0 ? 0 : 1);

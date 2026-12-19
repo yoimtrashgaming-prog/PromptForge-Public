@@ -46,6 +46,31 @@ function tidyBody(text) {
   return text.replace(/\s*\[retired by danbooru\]\s*/gi, ' ').replace(/^\s*={3,}\s*$/gm, '').trim();
 }
 
+// Labels chat-tuned models give their explaining notes when they rename the
+// segment themselves (Qwen3.x, Hermes-family and similar habits; `===SEGMENT:
+// Notes===` on the image writers is the reported case). Notes are never prompt
+// text, so such a segment is dropped exactly like a switched-off `discard`
+// label — a finished prompt must not be lost over it. Expected labels match
+// first: a dialect that names `Summary` itself keeps it.
+const META_NOTES = new Set([
+  'notes',
+  'note',
+  'notes about the prompt',
+  'explanation',
+  'explanations',
+  'reasoning notes',
+  'thinking',
+  'thoughts',
+  'analysis',
+  'commentary',
+  'comment',
+  'comments',
+  'meta',
+  'summary',
+  'feedback',
+]);
+const isMetaNotes = (label) => META_NOTES.has(label.trim().toLowerCase());
+
 /**
  * Parse a complete model response into ordered segments.
  * @param {string} text  raw model output
@@ -101,7 +126,9 @@ export function parseSegments(text, expected, { discard = [], aliases = {} } = {
   // obedient would be a worse feature than not having the switch.
   const dropped = new Set(discard);
   const allowed = new Set([...expected, ...dropped]);
-  const unknown = found.filter((l) => !allowed.has(l));
+  // A renamed explaining segment is notes, never prompt: dropped like a
+  // switched-off label instead of failing the whole finished write.
+  const unknown = found.filter((l) => !allowed.has(l) && !isMetaNotes(l));
   if (unknown.length) {
     throw new SegmentParseError(
       'unknown_segment',
@@ -110,7 +137,9 @@ export function parseSegments(text, expected, { discard = [], aliases = {} } = {
     );
   }
 
-  const missing = expected.filter((l) => !found.includes(l));
+  // Notes dropped here never reach the panel or the checks below.
+  const kept = segments.filter((s) => allowed.has(s.label) || !isMetaNotes(s.label));
+  const missing = expected.filter((l) => !kept.some((s) => s.label === l));
   if (missing.length) {
     throw new SegmentParseError(
       'missing_segment',
@@ -120,12 +149,12 @@ export function parseSegments(text, expected, { discard = [], aliases = {} } = {
   }
 
   // Order matters — the panel renders in contract order.
-  const outOfOrder = found.some((label, i) => label !== expected[i]);
+  const outOfOrder = kept.some((s, i) => s.label !== expected[i]);
   if (outOfOrder) {
-    segments.sort((a, b) => expected.indexOf(a.label) - expected.indexOf(b.label));
+    kept.sort((a, b) => expected.indexOf(a.label) - expected.indexOf(b.label));
   }
 
-  return { segments, refused: false, preamble, outOfOrder };
+  return { segments: kept, refused: false, preamble, outOfOrder };
 }
 
 /**
@@ -185,6 +214,10 @@ export class SegmentStream {
     // never discardable — it is how a model declines, and hiding that would
     // turn a refusal into an empty panel.
     if (this.discard.has(seg.label) && seg.label !== REFUSAL_SEGMENT) return;
+    // A renamed explaining segment never streams into the panel and must not
+    // fail the whole contract at end(): same treatment as a switched-off
+    // label, unless the dialect declares it itself.
+    if (isMetaNotes(seg.label) && !this.expected.includes(seg.label)) return;
     this.emitted.push(seg);
     this.onSegment(seg);
   }
