@@ -32,10 +32,10 @@ import { boxesOf, whoFromBoxes, cropFor, boxKey } from './people-boxes.mjs';
 
 /** The choices, in the order the picker shows them. */
 export const PICTURE_LABELS = [
-  { key: 'character-1', label: 'Character 1' },
-  { key: 'character-2', label: 'Character 2' },
-  { key: 'character-3', label: 'Character 3' },
-  { key: 'character-4', label: 'Character 4' },
+  { key: 'character-1', label: 'Subject 1' },
+  { key: 'character-2', label: 'Subject 2' },
+  { key: 'character-3', label: 'Subject 3' },
+  { key: 'character-4', label: 'Subject 4' },
   { key: 'place', label: 'Place' },
   { key: 'style', label: 'Style' },
   { key: 'first-frame', label: 'First frame' },
@@ -45,13 +45,13 @@ export const PICTURE_LABELS = [
   // A picture with several characters in it. The writer never sees it, so
   // position is what tells them apart: digits are the characters, left to
   // right. H3 sees the picture and is told who stands where.
-  { key: 'group-12', label: 'Characters 1 + 2 (1 on the left)' },
-  { key: 'group-21', label: 'Characters 2 + 1 (2 on the left)' },
-  { key: 'group-13', label: 'Characters 1 + 3 (1 on the left)' },
-  { key: 'group-31', label: 'Characters 3 + 1 (3 on the left)' },
-  { key: 'group-23', label: 'Characters 2 + 3 (2 on the left)' },
-  { key: 'group-32', label: 'Characters 3 + 2 (3 on the left)' },
-  { key: 'group-123', label: 'Characters 1 + 2 + 3 (left to right)' },
+  { key: 'group-12', label: 'Subjects 1 + 2 (1 on the left)' },
+  { key: 'group-21', label: 'Subjects 2 + 1 (2 on the left)' },
+  { key: 'group-13', label: 'Subjects 1 + 3 (1 on the left)' },
+  { key: 'group-31', label: 'Subjects 3 + 1 (3 on the left)' },
+  { key: 'group-23', label: 'Subjects 2 + 3 (2 on the left)' },
+  { key: 'group-32', label: 'Subjects 3 + 2 (3 on the left)' },
+  { key: 'group-123', label: 'Subjects 1 + 2 + 3 (left to right)' },
 ];
 const KNOWN = new Set(PICTURE_LABELS.map((r) => r.key));
 // Since 6 Oct 2026 the page picks who is in a picture with number buttons,
@@ -111,7 +111,7 @@ export function promptMode(controls = {}) {
 }
 
 // Since 6 Oct 2026 a picture can be several kinds at once ("This picture is"
-// became buttons): Characters 1 + 2 and the place behind them, a character
+// became buttons): Subjects 1 + 2 and the place behind them, a character
 // who is also the first frame, a place drawn in the style wanted. The page
 // sends them as `picture_kinds`, with the people as `who`. `picture_label`
 // still arrives as the first of them, for a tab opened before; `also_place`
@@ -256,7 +256,7 @@ export function labelledCast(references = []) {
       generals.push({ pictures: [n], refs: [ref], refPictures: [n] });
       continue;
     }
-    // The "Use it for" note belongs to the first kind: on Characters 1 + 2
+    // The "Use it for" note belongs to the first kind: on Subjects 1 + 2
     // and the place, it is about the people, so the place takes the whole
     // background and none of the note.
     const plain = { ...ref, keep: null, drop: null };
@@ -370,7 +370,7 @@ function whereIn(f) {
 export function framedBrief(brief, cast) {
   const phrase = framePhrases(cast);
   if (!phrase.size) return String(brief ?? '');
-  return String(brief ?? '').replace(/\b(?:character|char)\s*#?\s*(\d{1,2})\b/gi, (m, d) => phrase.get(Number(d)) ?? m);
+  return String(brief ?? '').replace(/\b(?:character|char|subject)\s*#?\s*(\d{1,2})\b(?!>)/gi, (m, d) => phrase.get(Number(d)) ?? m);
 }
 
 /** Character number -> "the character on the left in the first frame", for the characters a frame places. */
@@ -599,7 +599,7 @@ export function labelledBrief(brief = '', cast) {
   const place = cast.subjects.find((s) => s.kind === 'place')?.tag;
   const lastPicture = Math.max(0, ...cast.subjects.flatMap((s) => [...s.pictures, ...(s.placements ?? []).map((p) => p.picture)]),
     ...cast.frames.map((f) => f.picture));
-  let text = String(brief).replace(/\b(?:character|char)\s*#?\s*(\d{1,2})\b/gi, (m, d) => byNumber.get(Number(d)) ?? m);
+  let text = String(brief).replace(/\b(?:character|char|subject)\s*#?\s*(\d{1,2})\b(?!>)/gi, (m, d) => byNumber.get(Number(d)) ?? m);
   // "the place" only, never a bare "place": "takes place" and "in place of"
   // are ordinary English.
   if (place) text = text.replace(/\bthe (?:place|scenery|location)\b/gi, place);

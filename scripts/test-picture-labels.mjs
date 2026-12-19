@@ -87,6 +87,9 @@ eq('frames are listed apart', cast.frames.map((f) => [f.picture, f.which]), [[5,
 eq('the brief names become tags',
   labelledBrief('Character 1 pours tea for character 2 while Character 3 waits', cast),
   '<Subject 1> pours tea for <Subject 2> while Character 3 waits');
+eq('Subject spellings in the brief become tags too, tags already written stay put',
+  labelledBrief('Subject 1 pours tea for Subject 2, <Subject 1> waits', cast),
+  '<Subject 1> pours tea for <Subject 2>, <Subject 1> waits');
 eq('the place becomes its tag',
   labelledBrief('Character 1 sits in the place. The Scenery is dark.', cast),
   '<Subject 1> sits in <Subject 3>. <Subject 3> is dark.');
@@ -550,6 +553,7 @@ eq('shots split by number', [...shotsOf('Style.\n\n[Shot 1] a <Subject 1>.\n[Sho
     framedBrief('Character 1 waves.', labelledCast(labelled([pic('first-frame', { who: [1] })], 'I2VA').references)),
     'the character in the first frame waves.');
   eq('nobody placed, the brief is left alone', framedBrief('Character 1 waves.', labelledCast(labelled([pic('first-frame')], 'I2VA').references)), 'Character 1 waves.');
+  eq('Subject spellings work in frame modes too', framedBrief('Subject 1 waves.', labelledCast(labelled([pic('first-frame', { who: [1] })], 'I2VA').references)), 'the character in the first frame waves.');
 
   // A frame-mode picture marked Character is still a frame (9 Oct 2026).
   const charFrame = labelled([pic('character-1', { picture_kinds: ['character', 'last-frame'], who: [1] })], 'L2VA').references[0];
