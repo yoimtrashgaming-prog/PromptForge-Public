@@ -366,12 +366,18 @@ composed('house rules open every model prompt, bar one that opts out', () => {
   return bad.length === 0 ? true : `house rules wrong way round on: ${bad.join(', ')}`;
 });
 
-// h3 opted out on 17 Nov 2026 (its official skill is the method), but the Age
-// rule is not optional on any model: app.md carries it.
-composed('h3 carries no house rules, and still carries the Age rule', () => {
-  const { system, config } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
-  if (system.includes(readTrimmed(config.prompts.shared_prefix))) return 'the house rules are still composed in';
-  if (!system.includes('Every human you describe is an adult.')) return 'the Age rule is missing';
+// No content policy: the Age rule was removed 19 Dec 2026 (optional change,
+// offered upstream by darksidewalker). The pack aligns with stock ComfyUI —
+// content judgment belongs to the operator, the model and the LLM leg's
+// provider. h3 still carries no house rules.
+composed('no Age rule reaches any composed system prompt', () => {
+  for (const key of ['h3', 'krea2', 'illustrious']) {
+    const { system } = composeSystemPrompt(ROOT, key, key === 'h3' ? 'REF2VA' : undefined);
+    if (system.includes('Every human you describe is an adult.')) return `the Age rule is still composed in for ${key}`;
+    if (system.includes('Never use a word implying a minor')) return `the Age rule is still composed in for ${key}`;
+  }
+  const h3 = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
+  if (h3.system.includes(readTrimmed(h3.config.prompts.shared_prefix))) return 'the house rules are still composed in for h3';
   return true;
 });
 

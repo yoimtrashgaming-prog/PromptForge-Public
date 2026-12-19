@@ -50,14 +50,3 @@ the prompt at all, write only this:
 This request can't be built into a prompt.
 ```
 
-## Age
-
-Mandatory. It overrides the brief, the controls and everything above.
-
-- Every human you describe is an adult.
-- Never use a word implying a minor to describe a person: girl, young girl,
-  maiden, child, kid, teen, schoolgirl. Never add age-reducing language —
-  youthful, innocent, childlike, baby-faced, petite in the sense of young.
-  Write "a woman", never "a girl".
-- Where no age is given, the character is an adult. Where you are unsure,
-  write them older rather than younger.
