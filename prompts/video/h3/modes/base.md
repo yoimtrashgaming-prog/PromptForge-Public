@@ -25,7 +25,7 @@ sharp: never leave them blurred or out of focus unless the brief asks for it.
 ## Example
 
 Brief: a tired young pilot boards her fighter in a hangar and radios "Ready
-for launch.", quiet synth score, 15 seconds, 16:9, T2VA.
+for launch.", quiet synth score, 15 seconds, T2VA.
 
 ```
 ===SEGMENT: Detailed description===
