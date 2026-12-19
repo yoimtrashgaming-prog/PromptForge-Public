@@ -1745,6 +1745,26 @@ models:
       "I2VA": []
       "FL2VA": []
       "L2VA": []
+    # A licence-free stand-in for the official skill and guides (19 Dec 2026,
+    # contributed from the DaSiWa node pack). MiniMax's guides are MiniMax H3
+    # Documentation under its community licence, so most installs and every
+    # redistributed export run without them, and until now the writer then got
+    # app.md alone ("work from your own instructions"). These notes state the
+    # field names, markers and rules in PromptForge's own words and load ONLY
+    # when a required reference file of the composed mode is missing. Measured
+    # in the node pack with a 35B-A3B writer, 8 drafts per brief: unrequested
+    # score 8/24 vs 10/24 with the official text; no draft in either set put a
+    # time on [Shot 1], left a cut unlabelled or dropped a quoted line.
+    fallback_reference_files:
+      - "prompts/video/h3/fallback/core.md"
+    fallback_reference_files_by_mode:
+      "REF2VA": ["prompts/video/h3/fallback/ref2va.md"]
+      "REF2VA labelled": ["prompts/video/h3/fallback/ref2va.md"]
+      "Auto detect": ["prompts/video/h3/fallback/ref2va.md"]
+      "T2VA": ["prompts/video/h3/fallback/base-modes.md"]
+      "I2VA": ["prompts/video/h3/fallback/base-modes.md", "prompts/video/h3/fallback/i2va.md"]
+      "FL2VA": ["prompts/video/h3/fallback/base-modes.md", "prompts/video/h3/fallback/fl2va.md"]
+      "L2VA": ["prompts/video/h3/fallback/base-modes.md", "prompts/video/h3/fallback/l2va.md"]
     # Loaded after the required ones and absent by default. The README says to
     # write this yourself as house conventions develop, so its absence is the
     # normal state and must not trigger the "worked without the official
