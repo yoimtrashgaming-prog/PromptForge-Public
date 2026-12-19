@@ -387,7 +387,7 @@ export function formatReferences(references = [], mode = null) {
       // Who does the one movement, by the character numbers the person sees.
       if (carriesTraits && label === 'Video' && ref?.role === 'one_motion') {
         const who = [...new Set((Array.isArray(ref.who) ? ref.who : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
-        if (who.length) bits.push(`performed by: ${who.map((n) => `Character ${n}`).join(', ')}`);
+        if (who.length) bits.push(`performed by: ${who.map((n) => `Subject ${n}`).join(', ')}`);
       }
       const length = formatDuration(ref?.duration_seconds);
       if (length) bits.push(`length: ${length}`);

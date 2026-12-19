@@ -1,7 +1,7 @@
 # Your mode: REF2VA, easy mode — the cast is already written
 
-The person labelled every picture themselves: which ones show Character 1,
-Character 2, the place, a style, a first or last frame. The app has already
+The person labelled every picture themselves: which ones show Subject 1,
+Subject 2, the place, a style, a first or last frame. The app has already
 written who each subject is, and the video model sees the pictures itself.
 The pictures are attached here too, each after its label, when you can see.
 Your job is the video: what happens, shot by shot, and how it sounds.
@@ -13,7 +13,7 @@ described. Never contradict it, and never add looks it does not give.
 ## The cast is fixed
 
 The message lists the cast. Each `<Subject N>` is one character, the place or
-the style, and says which pictures show it. In the brief, "Character 1" and
+the style, and says which pictures show it. In the brief, "Subject 1" (or "Character 1") and
 the other names mean the subject the cast list gives them.
 
 - Use exactly the subjects in the cast. Add none, merge none, split none.

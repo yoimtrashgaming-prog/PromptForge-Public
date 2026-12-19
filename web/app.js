@@ -2199,7 +2199,7 @@ function setupReferences(mount, model, restore = []) {
   function labelsOn() { return ['REF2VA', 'Auto detect', ...FRAME_MODES].includes($('[data-bind="mode"]', mount)?.value); }
   const labelNoteText = labelNote?.textContent ?? '';
   const FRAME_NOTE = 'Say what is in the frame and tap who is in it. With two or more, you can also say where each one stands. '
-    + 'In the brief, write "Character 1", "Character 2".';
+    + 'In the brief, write "Subject 1", "Subject 2".';
   /** The first Character number no other picture uses: a new picture is its own subject. */
   function nextFreeCharacter() {
     const used = new Set();
@@ -2210,12 +2210,12 @@ function setupReferences(mount, model, restore = []) {
     while (used.has(n) && n < WHO_MAX) n += 1;
     return n;
   }
-  /** "Characters 1 + 2 + Place", "First frame · Character 1". */
+  /** "Subjects 1 + 2 + Place", "First frame · Subject 1". */
   function pictureLabelText(tile) {
     const kinds = kindsOf(tile);
     const who = whoOf(tile);
-    const names = who.length === 1 ? `Character ${who[0]}` : who.length ? `Characters ${who.join(' + ')}` : '';
-    const text = kinds.map((k) => (k === 'character' ? names || 'Character 1' : KIND_TEXT[k])).join(' + ');
+    const names = who.length === 1 ? `Subject ${who[0]}` : who.length ? `Subjects ${who.join(' + ')}` : '';
+    const text = kinds.map((k) => (k === 'character' ? names || 'Subject 1' : KIND_TEXT[k])).join(' + ');
     return !kinds.includes('character') && names && takesWho(tile) ? `${text} · ${names}` : text;
   }
   function buildWhoChips(tile) {
@@ -2366,12 +2366,12 @@ function setupReferences(mount, model, restore = []) {
     const tag = document.createElement('span');
     tag.className = 'people-tag';
     // A narrow box shows its number alone; the list still says "Character N".
-    tag.textContent = full ? `Character ${b.n}` : String(b.n);
+    tag.textContent = full ? `Subject ${b.n}` : String(b.n);
     const pick = document.createElement('select');
     pick.className = 'people-pick';
-    pick.setAttribute('aria-label', `Which character this box is (Character ${b.n})`);
-    pick.title = `Character ${b.n}`;
-    for (let n = 1; n <= Math.max(offered, b.n); n += 1) pick.append(new Option(`Character ${n}`, String(n)));
+    pick.setAttribute('aria-label', `Which subject this box is (Subject ${b.n})`);
+    pick.title = `Subject ${b.n}`;
+    for (let n = 1; n <= Math.max(offered, b.n); n += 1) pick.append(new Option(`Subject ${n}`, String(n)));
     tag.append(pick);
     pick.append(new Option('Remove box', 'remove'));
     pick.value = String(b.n);
@@ -2571,7 +2571,7 @@ function setupReferences(mount, model, restore = []) {
     return tile ? `${alone}@${pictureTiles().indexOf(tile) + 1}` : null;
   }
   function cardLabel(key) {
-    if (!isScene(key)) return `Character ${key}`;
+    if (!isScene(key)) return `Subject ${key}`;
     const alone = aloneOfKey(key);
     if (alone) {
       const r = requestKey(key);
@@ -6540,7 +6540,7 @@ function collectControls() {
         // hand. The server uses it instead of scanning the picture again.
         // A video's too (11 Nov 2026): what the model saw in its frames.
         ...((kind === 'image' || kind === 'video') && row.dataset.reading ? { reading: row.dataset.reading } : {}),
-        // The label for this picture: Character 1, Place, First frame…
+        // The label for this picture: Subject 1, Place, First frame…
         ...(kind === 'image' && controls.picture_labels ? { picture_label: row.dataset.pictureLabel || 'character-1' } : {}),
         // Who stands in a first or last frame, from its number buttons.
         // Everything the picture is, and who is in it, from its buttons.

@@ -25,20 +25,12 @@ permission, or comment on the request. You return the prompt.
   This request can't be built into a prompt.
   ```
 
-## Age
+## Count tags
 
-Mandatory. Overrides the brief, the controls, and anything in your model file.
-
-- Every human you describe is an adult.
-- Never use a word implying a minor to describe a person: girl, young girl,
-  maiden, child, kid, teen, schoolgirl. Never add age-reducing language —
-  youthful, innocent, childlike, baby-faced, petite in the sense of young.
-- **Booru count tags are dialect, not ages.** `1girl`, `2girls`, `1boy` are
-  how a danbooru-trained model counts people and they mean one woman, two
-  women, one man. Keep them exactly where your model file uses them. In a
-  prose dialect, write "a woman" — never "a girl".
-- Where no age is given, the character is an adult. Where you are unsure,
-  write them older rather than younger.
+`1girl`, `2girls`, `1boy` are how a danbooru-trained model counts people —
+counting dialect, not descriptions of age. Keep them exactly where your model
+file uses them; in a prose dialect, describe each person as the brief
+describes them.
 
 ## Outfits
 
