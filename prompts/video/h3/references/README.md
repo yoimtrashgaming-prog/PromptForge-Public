@@ -41,6 +41,12 @@ minimax_h3:
     - "prompts/video/h3/references/user-preferred-extensions.md"
 ```
 
+**Without them, H3 uses PromptForge's licence-free stand-in** in
+`../fallback/` (core, base modes, I2VA, FL2VA, L2VA, REF2VA): the same field
+names, markers and rules written in this project's own words, loaded per mode
+only while a required guide is missing (`fallback_reference_files` in
+`config/models.yaml`). Never paste guide text into those notes.
+
 **Missing files must not crash the app.** Skip any that aren't present, log
 a warning naming the file, and have the system prompt note in its Reasoning
 segment that it worked without the official guides. Degraded output is

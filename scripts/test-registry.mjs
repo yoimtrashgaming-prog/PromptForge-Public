@@ -18,6 +18,8 @@ import YAML from 'yaml';
 import { loadRegistry } from '../server/registry.mjs';
 import { createPromptStore, runtimeContext } from '../server/prompts.mjs';
 import { composeSystemPrompt } from './lib/system-prompt.mjs';
+import { isLicensedReference, vendorHits } from './lib/h3-licence.mjs';
+import { createHash } from 'node:crypto';
 import { expectedSegments, segmentsOutsideMode } from '../server/director.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -261,6 +263,40 @@ inspect(
   }
 );
 
+// The licence-free stand-in (19 Dec 2026): with MiniMax's guides absent, every
+// h3 mode gets PromptForge's own syntax notes for that mode, never the bare
+// "work from your own instructions" note; with them present the notes stay out
+// (the test above that composes the real guides covers that half).
+const SKILL_FILES = [
+  '"prompts/video/h3/skill/SKILL.md"',
+  '"prompts/video/h3/skill/references/base-en.txt"',
+  '"prompts/video/h3/skill/references/ref-en.txt"',
+];
+inspect(
+  'without the official guides, each h3 mode composes its licence-free stand-in notes',
+  (s) => SKILL_FILES.reduce((t, f) => t.replaceAll(f, f.replace('/skill/', '/skill-absent/')), s),
+  (reg, dir) => {
+    const cfg = { prompts: { shared_prefix: 'prompts/_shared/house-rules.md' } };
+    const store = createPromptStore(dir, cfg, reg, { warn: () => {} });
+    store.reload();
+    const want = {
+      T2VA: ['core.md', 'base-modes.md'],
+      I2VA: ['core.md', 'base-modes.md', 'i2va.md'],
+      FL2VA: ['core.md', 'base-modes.md', 'fl2va.md'],
+      L2VA: ['core.md', 'base-modes.md', 'l2va.md'],
+      REF2VA: ['core.md', 'ref2va.md'],
+    };
+    for (const [mode, files] of Object.entries(want)) {
+      const system = store.get('h3', mode);
+      const loaded = [...system.matchAll(/^# Reference: (\S+)$/gm)].map((m) => m[1]);
+      if (JSON.stringify(loaded) !== JSON.stringify(files)) return `${mode} loaded ${JSON.stringify(loaded)}`;
+      if (system.includes('Work from your own instructions')) return `${mode} still says work from your own instructions`;
+      if (!system.includes("this app's own licence-free stand-in")) return `${mode} has no stand-in note`;
+    }
+    return true;
+  }
+);
+
 inspect(
   'an optional reference file that exists is loaded, after the required ones',
   (s) =>
@@ -490,6 +526,16 @@ composed('h3 asks a base mode for its three fields and REF2VA for all seven', ()
 composed('no h3 prompt file teaches a timestamp on [Shot 1] or a time range', () => {
   const bad = [];
   // What h3 composes since 17 Nov 2026: our app.md and MiniMax's own guides.
+  // And the licence-free stand-in notes that replace the guides when they are absent.
+  const FALLBACK = ['core', 'base-modes', 'i2va', 'fl2va', 'l2va', 'ref2va'].map((n) => `prompts/video/h3/fallback/${n}.md`);
+  for (const rel of [APP, ...FALLBACK]) {
+    const text = readTrimmed(rel);
+    if (/\[Shot 1\][^\n\w]{0,3}(At\s+)?\d{2}:\d{2}/.test(text)) bad.push(`${rel}: [Shot 1] has a timestamp`);
+    for (const m of text.matchAll(/\[Shot ([2-9])\]\s*(.{0,20})/g)) {
+      if (/^[.,)`]/.test(m[2])) continue;
+      if (!/^At \d{2}:\d{2}\.\d{3},/.test(m[2])) bad.push(`${rel}: [Shot ${m[1]}] opens "${m[2]}"`);
+    }
+  }
   for (const rel of [APP, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]) {
     const text = readTrimmed(rel);
     if (/\[Shot 1\][^\n\w]{0,3}(At\s+)?\d{2}:\d{2}/.test(text)) bad.push(`${rel}: [Shot 1] has a timestamp`);
@@ -717,6 +763,40 @@ console.log('\nruntime context - what the model cannot know\n');
       ? true
       : 'a year appears in the cached prompt - is the date being baked in at boot?'
   );
+}
+
+// Licence guard (19 Dec 2026): the stand-in notes carry no MiniMax guide text,
+// MiniMax's own files are recognised as licensed, and the detector itself works.
+{
+  const check = (label, fn) => {
+    const r = fn();
+    console.log(r === true ? `  PASS  ${label}` : `  FAIL  ${label} — ${r}`);
+    if (r !== true) failures += 1;
+  };
+  check('the h3 stand-in notes carry no fingerprinted MiniMax guide text', () => {
+    const bad = ['core', 'base-modes', 'i2va', 'fl2va', 'l2va', 'ref2va']
+      .map((n) => `prompts/video/h3/fallback/${n}.md`)
+      .filter((rel) => vendorHits(readFileSync(path.join(ROOT, rel), 'utf8')) > 0);
+    return bad.length ? bad.join(', ') : true;
+  });
+  check("MiniMax's files are licensed references, ours are not", () =>
+    ['prompts/video/h3/skill/SKILL.md', 'prompts/video/h3/skill/references/base-en.txt', 'prompts/video/h3/references/h3-core.md']
+      .every(isLicensedReference) &&
+    !['prompts/video/h3/fallback/core.md', 'prompts/video/h3/references/user-preferred-extensions.md', 'prompts/video/h3/app.md']
+      .some(isLicensedReference)
+      ? true
+      : 'classification is wrong'
+  );
+  check('the fingerprint detector flags a pasted passage and ignores a rewording', () => {
+    const src = 'the quick brown fox jumps over the lazy dog while the camera tracks it slowly across the meadow at dusk';
+    const tokens = src.split(' ');
+    const hashes = new Set();
+    for (let i = 0; i + 12 <= tokens.length; i += 1) hashes.add(createHash('sha256').update(tokens.slice(i, i + 12).join(' ')).digest('hex').slice(0, 16));
+    const fx = { window: 12, hashes };
+    return vendorHits(`Intro. ${src}. Outro.`, fx) > 0 && vendorHits('A fox leaps a sleeping dog; the camera follows it at dusk.', fx) === 0
+      ? true
+      : 'detector did not behave';
+  });
 }
 
 console.log(`\n${failures === 0 ? 'ALL PASSED' : `${failures} FAILED`}\n`);

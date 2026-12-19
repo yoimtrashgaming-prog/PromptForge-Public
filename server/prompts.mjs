@@ -128,6 +128,8 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
       const allRefs = [
         ...(model.reference_files ?? []),
         ...Object.values(model.reference_files_by_mode ?? {}).flat(),
+        ...(model.fallback_reference_files ?? []),
+        ...Object.values(model.fallback_reference_files_by_mode ?? {}).flat(),
       ];
       for (const rel of allRefs) {
         if (refText.has(rel)) continue;
@@ -160,7 +162,10 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
         blockText.set(rel, text.trim());
       }
 
-      const composeFor = (refs, missing, blocks = []) => {
+      // Licence-free stand-ins (`fallback_reference_files`), loaded only when a
+      // required reference of the composition is missing: h3 since 19 Dec 2026,
+      // whose official guides most installs do not have.
+      const composeFor = (refs, missing, blocks = [], fallbacks = []) => {
         const parts = [];
         // A model can opt out (house_rules: false): h3 since 17 Nov 2026, whose
         // official skill is the whole method and carries the one rule it needs.
@@ -171,7 +176,18 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
           if (block) parts.push(block);
         }
 
-        if (missing.length) {
+        const standIns = missing.length ? fallbacks.map((rel) => refText.get(rel)).filter(Boolean) : [];
+        if (standIns.length) {
+          parts.push(...standIns);
+          parts.push(
+            `# Note on reference material\n\n` +
+              `The official reference documents are not installed on this server:\n` +
+              missing.map((m) => `- ${path.basename(m)}`).join('\n') +
+              `\n\nThe syntax notes above are this app's own licence-free stand-in for them: ` +
+              `follow them for field names and syntax. Note in your final segment that you ` +
+              `worked from the stand-in notes rather than the official guides.`
+          );
+        } else if (missing.length) {
           parts.push(
             `# Note on reference material\n\n` +
               `The following reference documents were not available on this server:\n` +
@@ -218,6 +234,7 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
       const byMode = model.reference_files_by_mode ?? {};
       const missingByMode = model.missing_reference_files_by_mode ?? {};
       const uniq = (xs) => [...new Set(xs)];
+      const fallbackByMode = model.fallback_reference_files_by_mode ?? {};
       // The fallbacks below take every mode's material, but only the modes the
       // picker offers. A key like h3's "REF2VA labelled" is a variant asked for by
       // name, and its block contradicts plain REF2VA's: carrying both in the
@@ -244,7 +261,8 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
           uniq([...(model.reference_files ?? []), ...Object.values(byMode).flat()]),
           uniq([...missing, ...Object.values(missingByMode).flat()]),
           // Same rule for mode blocks: the fallback carries all of them.
-          uniq(offered(modeBlocks))
+          uniq(offered(modeBlocks)),
+          uniq([...(model.fallback_reference_files ?? []), ...offered(fallbackByMode)])
         )
       );
 
@@ -268,7 +286,11 @@ export function createPromptStore(rootDir, config, registry, { warn = console.wa
           composeFor(
             uniq([...(model.reference_files ?? []), ...rels]),
             uniq([...missing, ...gone]),
-            uniq(blocks)
+            uniq(blocks),
+            uniq([
+              ...(model.fallback_reference_files ?? []),
+              ...(Object.hasOwn(fallbackByMode, mode) ? fallbackByMode[mode] : offered(fallbackByMode)),
+            ])
           )
         );
       }
