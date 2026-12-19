@@ -13,7 +13,16 @@
 //   - no Reasoning segment. It explains the output to a PromptForge user and
 //     has no field in the node.
 //
-//   node scripts/export-h3-forge.mjs [out.json]
+//   - no MiniMax guide text (19 Dec 2026). The bundle is redistributed (the
+//     node pack ships it), and MiniMax's guides are licensed Documentation that
+//     PromptForge only fetches locally. The export therefore composes h3 as if
+//     the guides were absent - the licence-free stand-in notes in
+//     prompts/video/h3/fallback - and refuses to write a bundle that still
+//     carries fingerprinted guide text (scripts/lib/h3-licence.mjs).
+//     --include-licensed restores the old behaviour for a bundle you keep to
+//     yourself; it is never written for distribution.
+//
+//   node scripts/export-h3-forge.mjs [--include-licensed] [out.json]
 //
 // Re-run after any change to prompts/video/h3, house rules, or h3's entry in
 // config/models.yaml.
@@ -28,16 +37,33 @@ import { MODE_LIMITS } from '../server/references.mjs';
 import { PICTURE_TEMPERATURE, PICTURE_BUDGET } from '../server/picture-readings.mjs';
 import { MUSIC_WORDS } from '../server/music.mjs';
 import { LABELLED_PROMPT_MODE } from '../server/picture-labels.mjs';
+import { isLicensedReference, vendorHits } from './lib/h3-licence.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const out = process.argv[2] ?? path.join(ROOT, 'h3_forge.json');
+const args = process.argv.slice(2);
+const includeLicensed = args.includes('--include-licensed');
+const out = args.find((a) => !a.startsWith('--')) ?? path.join(ROOT, 'h3_forge.json');
 
 const { config, error } = loadConfig(ROOT, 'server');
 if (!config) throw new Error(error);
 const registry = loadRegistry(ROOT);
-const prompts = createPromptStore(ROOT, config, registry);
 const model = registry.get('h3');
 if (!model) throw new Error('h3 is not in the registry');
+if (!includeLicensed) {
+  // Compose as if MiniMax's files were absent, so the stand-in notes load.
+  const strip = (rels) => (rels ?? []).filter((r) => !isLicensedReference(r));
+  const gone = (rels) => (rels ?? []).filter(isLicensedReference);
+  model.missing_reference_files = [...(model.missing_reference_files ?? []), ...gone(model.reference_files)];
+  model.reference_files = strip(model.reference_files);
+  for (const mode of Object.keys(model.reference_files_by_mode ?? {})) {
+    model.missing_reference_files_by_mode[mode] = [
+      ...(model.missing_reference_files_by_mode[mode] ?? []),
+      ...gone(model.reference_files_by_mode[mode]),
+    ];
+    model.reference_files_by_mode[mode] = strip(model.reference_files_by_mode[mode]);
+  }
+}
+const prompts = createPromptStore(ROOT, config, registry);
 
 const SEP = '\n\n---\n\n';
 const meta = new Set(model.meta_segments ?? []);
@@ -97,7 +123,15 @@ const bundle = {
   ...(prompts.pictureDescription() ? { picture_description: prompts.pictureDescription() } : {}),
 };
 
-writeFileSync(out, JSON.stringify(bundle, null, 2) + '\n', 'utf8');
+const text = JSON.stringify(bundle, null, 2) + '\n';
+if (!includeLicensed) {
+  const hits = vendorHits(text);
+  if (hits) {
+    console.error(`refusing to write ${out}: ${hits} fingerprinted window(s) of MiniMax guide text remain`);
+    process.exit(1);
+  }
+}
+writeFileSync(out, text, 'utf8');
 for (const [m, { system, segments }] of Object.entries(modes)) {
   console.log(`${m.padEnd(11)} ${system.length.toLocaleString()} chars  [${segments.join(', ')}]`);
 }

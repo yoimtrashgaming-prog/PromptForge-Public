@@ -18,6 +18,8 @@ import YAML from 'yaml';
 import { loadRegistry } from '../server/registry.mjs';
 import { createPromptStore, runtimeContext } from '../server/prompts.mjs';
 import { composeSystemPrompt } from './lib/system-prompt.mjs';
+import { isLicensedReference, vendorHits } from './lib/h3-licence.mjs';
+import { createHash } from 'node:crypto';
 import { expectedSegments, segmentsOutsideMode } from '../server/director.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -761,6 +763,40 @@ console.log('\nruntime context - what the model cannot know\n');
       ? true
       : 'a year appears in the cached prompt - is the date being baked in at boot?'
   );
+}
+
+// Licence guard (19 Dec 2026): the stand-in notes carry no MiniMax guide text,
+// MiniMax's own files are recognised as licensed, and the detector itself works.
+{
+  const check = (label, fn) => {
+    const r = fn();
+    console.log(r === true ? `  PASS  ${label}` : `  FAIL  ${label} — ${r}`);
+    if (r !== true) failures += 1;
+  };
+  check('the h3 stand-in notes carry no fingerprinted MiniMax guide text', () => {
+    const bad = ['core', 'base-modes', 'i2va', 'fl2va', 'l2va', 'ref2va']
+      .map((n) => `prompts/video/h3/fallback/${n}.md`)
+      .filter((rel) => vendorHits(readFileSync(path.join(ROOT, rel), 'utf8')) > 0);
+    return bad.length ? bad.join(', ') : true;
+  });
+  check("MiniMax's files are licensed references, ours are not", () =>
+    ['prompts/video/h3/skill/SKILL.md', 'prompts/video/h3/skill/references/base-en.txt', 'prompts/video/h3/references/h3-core.md']
+      .every(isLicensedReference) &&
+    !['prompts/video/h3/fallback/core.md', 'prompts/video/h3/references/user-preferred-extensions.md', 'prompts/video/h3/app.md']
+      .some(isLicensedReference)
+      ? true
+      : 'classification is wrong'
+  );
+  check('the fingerprint detector flags a pasted passage and ignores a rewording', () => {
+    const src = 'the quick brown fox jumps over the lazy dog while the camera tracks it slowly across the meadow at dusk';
+    const tokens = src.split(' ');
+    const hashes = new Set();
+    for (let i = 0; i + 12 <= tokens.length; i += 1) hashes.add(createHash('sha256').update(tokens.slice(i, i + 12).join(' ')).digest('hex').slice(0, 16));
+    const fx = { window: 12, hashes };
+    return vendorHits(`Intro. ${src}. Outro.`, fx) > 0 && vendorHits('A fox leaps a sleeping dog; the camera follows it at dusk.', fx) === 0
+      ? true
+      : 'detector did not behave';
+  });
 }
 
 console.log(`\n${failures === 0 ? 'ALL PASSED' : `${failures} FAILED`}\n`);
