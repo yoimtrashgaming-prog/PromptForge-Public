@@ -14,7 +14,7 @@ import {
   namePart,
   franchisePart,
   franchiseMentioned,
-  collapseVariants,
+  collapseVariants, formAskedFor, namesForm,
   isCommonWord,
   isDescriptiveWord,
   isAppearanceModifier,
@@ -385,24 +385,84 @@ const KURUMI = [
   { tag: 'tokisaki_kurumi_(spirit)', post_count: 1668 },
 ];
 check('a variant named in the brief is kept',
-  collapseVariants(KURUMI, 'tokisaki kurumi in her spirit form')[0].tag === 'tokisaki_kurumi_(spirit)');
+  formAskedFor('tokisaki_kurumi', KURUMI, 'tokisaki kurumi in her spirit form') === 'tokisaki_kurumi_(spirit)');
 check('...and without the word the plain tag still wins',
-  collapseVariants(KURUMI, 'tokisaki kurumi on a rooftop')[0].tag === 'tokisaki_kurumi');
+  formAskedFor('tokisaki_kurumi', KURUMI, 'tokisaki kurumi on a rooftop') === null);
 check('...whole words only: "spirited" is not "spirit"',
-  collapseVariants(KURUMI, 'a spirited tokisaki kurumi')[0].tag === 'tokisaki_kurumi');
+  formAskedFor('tokisaki_kurumi', KURUMI, 'a spirited tokisaki kurumi') === null);
 check('...an inner qualifier picks the outfit, not the series',
-  collapseVariants([
+  formAskedFor('zhongli_(genshin_impact)', [
     { tag: 'zhongli_(archon)_(genshin_impact)', post_count: 300 },
     { tag: 'zhongli_(genshin_impact)', post_count: 9022 },
-  ], 'zhongli in his archon form, genshin impact')[0].tag === 'zhongli_(archon)_(genshin_impact)');
+  ], 'zhongli in his archon form, genshin impact') === 'zhongli_(archon)_(genshin_impact)');
 check('...naming the series alone picks no outfit',
-  collapseVariants([
+  formAskedFor('zhongli_(genshin_impact)', [
     { tag: 'zhongli_(archon)_(genshin_impact)', post_count: 300 },
     { tag: 'zhongli_(genshin_impact)', post_count: 9022 },
-  ], 'zhongli from genshin impact')[0].tag === 'zhongli_(genshin_impact)');
+  ], 'zhongli from genshin impact') === null);
 check('a real brief asking for the spirit form resolves the spirit tag',
   tagsOf(resolve('Tokisaki Kurumi in her spirit form, smiling')).includes('tokisaki_kurumi_(spirit)'),
   tagsOf(resolve('Tokisaki Kurumi in her spirit form, smiling')).join(', '));
+
+// ── asking for a form never loses the character (24 Dec 2026) ─────────────
+
+{
+  const rows = [
+    { tag: 'hina_(blue_archive)', post_count: 19498 },
+    { tag: 'hina_(swimsuit)_(blue_archive)', post_count: 2423 },
+    { tag: 'hina_(girls_band_cry)', post_count: 596 },
+  ];
+  const store = { ...tagStore, charactersNamed: (n) => (n === 'hina' ? rows : []) };
+  const hina = (brief) => tagsOf(resolveCharacters(brief, store, {})).join(', ');
+  check('Hina on the beach is Hina', hina('Hina on the beach') === 'hina_(blue_archive)', hina('Hina on the beach'));
+  check('Hina in a swimsuit is still Hina, in it', hina('Hina in a swimsuit') === 'hina_(swimsuit)_(blue_archive)', hina('Hina in a swimsuit'));
+}
+check('a name beside somebody\'s look is still a name',
+  isAppearanceModifier('ganyu', 'Ganyu blue-haired archer') === false);
+check('a look and the same name from a series',
+  isAppearanceModifier('silver', 'a silver-haired boy, Silver from Pokemon') === false);
+
+check('"silver from the moon" is not a series',
+  isAppearanceModifier('silver', 'a girl with silver hair, silver from the moon') === true);
+
+// ── a word in the scene is not a form (24 Dec 2026) ───────────────────────
+
+for (const [tag, byBare, brief, want] of [
+  ['komeiji_koishi_(cat)', true, 'Komeiji Koishi petting a cat', false],
+  ['komeiji_koishi_(cat)', true, 'Komeiji Koishi, cat, garden', false],
+  ['komeiji_koishi_(cat)', true, 'a cat, outfit of Komeiji Koishi', false],
+  ['komeiji_koishi_(cat)', true, 'Komeiji Koishi in her cat form', true],
+  ['komeiji_koishi_(cat)', true, 'cat form Komeiji Koishi', true],
+  ['komeiji_koishi_(cat)', true, 'komeiji_koishi_(cat), garden', true],
+  ['komeiji_koishi_(cat)', true, 'komeiji koishi \\(cat\\)', true],
+  ['shirakami_fubuki_(street)', true, 'Shirakami Fubuki in a street, raining', false],
+  ['shigure_(hot_spring)_(blue_archive)', false, 'Shigure relaxing in a hot spring', false],
+  ['hina_(swimsuit)_(blue_archive)', false, 'Hina in a swimsuit, blue archive', true],
+  ['hina_(swimsuit)_(blue_archive)', false, 'Hina wearing her swimsuit', true],
+  ['hina_(swimsuit)_(blue_archive)', false, 'Hina buying a swimsuit', false],
+  ['hina_(swimsuit)_(blue_archive)', false, 'Hina (blue archive), swimsuit, beach', true],
+  ['toki_(bunny)_(blue_archive)', false, 'Toki in bunny suit, blue archive', true],
+  ['toki_(bunny)_(blue_archive)', false, 'Toki holding a bunny, blue archive', false],
+  ['hoshimachi_suisei_(sailor)', true, 'Hoshimachi Suisei in a sailor uniform', true],
+  ['usada_pekora_(1st_costume)', true, '1girl, usada pekora, 1st costume, smile', true],
+  ['dan_heng_(imbibitor_lunae)', true, 'Dan Heng Imbibitor Lunae', true],
+  ['raiden_mei_(herrscher_of_thunder)', true, 'Raiden Mei as Herrscher of Thunder', true],
+  ['hatsune_miku_(blue_archive)', true, 'Hina, Hatsune Miku, blue archive', false],
+  ['houshou_marine_(1st_costume)', true, 'Houshou Marine in her 1st costume', true],
+  ['joseph_joestar_(young)', true, 'a young Joseph Joestar posing', true],
+  ['joseph_joestar_(young)', true, 'Joseph Joestar, young, 1boy', true],
+  ['joseph_joestar_(old)', true, 'Joseph Joestar talking to an old man', false],
+  ['joseph_joestar_(old)', true, 'Joseph Joestar, old, castle', true],
+  ['joseph_joestar_(old)', true, 'Joseph Joestar, old castle', false],
+  ['joseph_joestar_(young)', true, 'Joseph Joestar and a young Caesar Zeppeli', false],
+  ['saotome_ranma_(female)', true, 'female Saotome Ranma', true],
+  ['saotome_ranma_(female)', true, 'Saotome Ranma with a female teacher', false],
+  ['hatsune_miku_(blue_archive)', true, 'Hatsune Miku with Hina from Blue Archive', false],
+  ['tokisaki_kurumi_(spirit)', true, 'Tokisaki Kurumi in her spirit form with Mari from Omori', true],
+  ['mari_(spirit)_(omori)', false, 'Tokisaki Kurumi in her spirit form with Mari from Omori', false],
+]) {
+  check(`form: "${brief}" ${want ? 'asks for' : 'does not ask for'} ${tag}`, namesForm(brief, tag, byBare) === want);
+}
 
 // ── the long tail: obscure characters are reachable ─────────────────
 

@@ -25,6 +25,17 @@ check('prose without underscores is untouched', sp('A woman stands, smiling.') =
 check('the count is of tags changed', spaceUnderscores('red_hair, blue_eyes, solo').changed === 2);
 check('nothing to do, nothing changed', spaceUnderscores('cat ears, 1girl').changed === 0);
 
+// ── names of files, not tags (24 Dec 2026) ───────────────────
+for (const t of ['<lora:my_style:0.8>', 'embedding:easy_negative', '(embedding:easy_negative:1.2)']) {
+  const out = spaceUnderscores(`long_hair, ${t}`).text;
+  check(`${t} keeps its underscore`, out === `long hair, ${t}`, out);
+}
+
+{
+  const out = spaceUnderscores('<lora:add_detail:0.6> long_hair, (o_o:1.2)').text;
+  check('a tag beside a LoRA is still respelled, a weighted face is not', out === '<lora:add_detail:0.6> long hair, (o_o:1.2)', out);
+}
+
 if (failures.length) {
   console.log(`\n${failures.length} FAILED:`);
   for (const f of failures) console.log(`  ${f}`);

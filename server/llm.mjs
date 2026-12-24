@@ -381,6 +381,11 @@ async function* openAIStream({ baseUrl, body, timeoutMs, loadTimeoutMs = null, s
         } catch {
           continue; // keep-alive or partial frame
         }
+        // A failure after the answer began ("CUDA out of memory"). Skipped, half
+        // an answer passed as a finished one, or read "cut off" with no reason.
+        if (chunk.error) {
+          throw classify(new Error(chunk.error.message ?? String(chunk.error)), JSON.stringify(chunk.error));
+        }
 
         const delta = chunk.choices?.[0]?.delta ?? {};
         if (delta.content) yield { type: 'token', text: delta.content };

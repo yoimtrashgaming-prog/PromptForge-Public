@@ -25,6 +25,7 @@
 //
 // No model call. The lexicon is a map and this is a loop over one prompt.
 
+import { membersOf, splitTags } from './negative.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { normalizePhrase } from './lexicon.mjs';
@@ -50,11 +51,10 @@ const LABEL = /^\s*[*_]*\s*(core tags|text modifiers|description)\s*[*_]*\s*:\s*
 // `lexicon.always_valid`.
 const CARD_PATTERNS = [/^score_\d(?:_up)?$/, /^year \d{4}$/];
 
-const items = (s) =>
-  String(s ?? '')
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean);
+const items = splitTags;
+
+/** `(red hair, blue eyes:1.1)`: several tags under one weight, left as written. */
+const isGroup = (item) => item.startsWith('(') && item.includes(',');
 
 /** Comparable form: escapes off, then the lexicon's own normalisation. */
 const keyOf = (s) => normalizePhrase(String(s ?? '').replace(/\\([()])/g, '$1'));
@@ -145,7 +145,7 @@ export function tagPass(text, opts = {}) {
   } = opts;
 
   const allowedKeys = new Set(allowed.map(keyOf));
-  const sparedKeys = new Set(spared.flatMap(items).map(keyOf));
+  const sparedKeys = new Set(spared.flatMap(items).flatMap((t) => [keyOf(t), ...membersOf(t).map(keyOf)]));
   const replaced = [];
   const dropped = [];
   const seen = new Set();
@@ -162,9 +162,11 @@ export function tagPass(text, opts = {}) {
   };
 
   function check(item, strict) {
+    if (isGroup(item)) return { out: item, key: keyOf(item) };
     const { text: t, weight } = unweigh(item);
     const bare = t.replace(/\\([()])/g, '$1');
-    const k = keyOf(bare);
+    // A face (`^_^`) has no letters to compare by, and it was dropped for it.
+    const k = keyOf(bare) || bare.trim();
     if (!k) return null;
     if (isAllowed(bare) || (known && known(bare))) return { out: item, key: k };
     if (!strict && modifiers.has(k)) return { out: item, key: k };
@@ -204,8 +206,8 @@ export function tagPass(text, opts = {}) {
     // repeats a tag already on the line goes — a user's rule that a modifier
     // never duplicates a native tag.
     const mods = [...moved, ...items(labelled.modifiers)].filter((m) => {
-      const k = keyOf(m);
-      if (!k || seen.has(k)) return false;
+      const k = keyOf(m) || m;
+      if (seen.has(k)) return false;
       seen.add(k);
       return true;
     });
@@ -224,7 +226,7 @@ export function tagPass(text, opts = {}) {
   const out = [];
   let inProse = false;
   for (const raw of items(text)) {
-    if (inProse || looksLikeProse(raw)) {
+    if (inProse || (!isGroup(raw) && looksLikeProse(raw))) {
       inProse = true;
       out.push(raw);
       continue;

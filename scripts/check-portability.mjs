@@ -157,7 +157,15 @@ const taggerFiles = new Set(
     .flatMap((t) => [t.model, t.labels])
     .filter(Boolean)
 );
+// The public copy leaves MiniMax's skill out (an install fetches it once its
+// owner accepts the licence), so there the whole folder may be absent. In the
+// master, or with one file of it missing, that is still a broken path.
+const H3_SKILL = 'prompts/video/h3/skill/';
+const skillLeftOut =
+  !fs.existsSync(path.join(ROOT, H3_SKILL)) && !fs.existsSync(path.join(ROOT, 'scripts/export-public.mjs'));
+if (skillLeftOut) console.log('  SKIP  the MiniMax guides are not installed');
 for (const rel of checked) {
+  if (skillLeftOut && rel.startsWith(H3_SKILL)) continue;
   if (declaredOptional.has(rel) && !optional.has(rel)) continue; // absent by design
   if (taggerFiles.has(rel) && !fs.existsSync(path.join(ROOT, rel))) continue; // not installed here
   // Built on first use, so check the directory that must be right rather than

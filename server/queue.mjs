@@ -57,10 +57,13 @@ export function createQueue({ concurrency = 1, name = 'inference', onActivity = 
       ticket.started_at = Date.now();
       active.add(ticket);
       if (beforeStart) {
-        Promise.resolve()
+        ticket.starting = Promise.resolve()
           .then(() => beforeStart(ticket))
           .catch(() => {})
-          .then(ticket.resolve);
+          .then(() => {
+            ticket.starting = null;
+            ticket.resolve();
+          });
       } else {
         ticket.resolve();
       }
@@ -88,7 +91,10 @@ export function createQueue({ concurrency = 1, name = 'inference', onActivity = 
     enqueue(about = {}) {
       const ticket = {
         id: nextId++,
-        position: waiting.length + (running >= concurrency ? 1 : 0),
+        // Null until the first pump, a microtask away, so the person's first
+        // place in the line is a change and is announced. Pre-set, it was
+        // not, and nobody next in line was ever told they were waiting.
+        position: null,
         listeners: [],
         released: false,
         user: about.user ?? null,
@@ -122,8 +128,30 @@ export function createQueue({ concurrency = 1, name = 'inference', onActivity = 
           return;
         }
         active.delete(ticket);
-        running = Math.max(0, running - 1);
-        pump();
+        const free = () => {
+          running = Math.max(0, running - 1);
+          pump();
+        };
+        // Stopped while the card was being cleared for it: the next job waits
+        // for that to finish, or it starts under it.
+        if (ticket.starting) ticket.starting.then(free);
+        else free();
+      };
+
+      /**
+       * Wait for this ticket's turn, or leave the line when `signal` aborts.
+       * True when it is running, false when it was given up. A stopped job
+       * used to hold its place until its turn came round.
+       */
+      ticket.turn = async (signal) => {
+        if (!signal) { await ticket.started; return true; }
+        let leave;
+        const gone = new Promise((resolve) => { leave = () => { ticket.release(); resolve(false); }; });
+        if (signal.aborted) leave();
+        else signal.addEventListener('abort', leave, { once: true });
+        const mine = await Promise.race([gone, ticket.started.then(() => true)]);
+        signal.removeEventListener('abort', leave);
+        return mine;
       };
 
       waiting.push(ticket);

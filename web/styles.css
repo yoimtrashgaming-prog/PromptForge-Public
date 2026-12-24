@@ -118,12 +118,41 @@ body {
 .stale-warning[hidden] { display: none; }
 
 .topbar-btn {
-  font-size: 12px; padding: 6px 14px; background: var(--bg-surface);
+  font-size: 12px; padding: 6px 12px; background: var(--bg-elevated);
   border: 1px solid var(--border); border-radius: var(--radius);
   color: var(--text-secondary); cursor: pointer; font-family: var(--sans);
   transition: all 0.15s;
 }
+/* The header menu: a list that drops from its button. */
+.topmenu { position: relative; }
+.topmenu-toggle::after { content: '\25BE'; margin-left: 6px; }
+.topmenu-list {
+  display: none; position: absolute; top: calc(100% + 6px); right: 0; min-width: 180px; padding: 4px;
+  background: var(--bg-elevated); border: 1px solid var(--border-light); border-radius: var(--radius);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.topmenu.open .topmenu-list { display: block; }
+.topmenu-list .topbar-btn { display: block; width: 100%; padding: 8px 10px; background: none; border: 0; text-align: left; font-size: 13px; }
+.topmenu-list .topbar-btn[hidden] { display: none; }
+.topmenu-list .topbar-btn:hover, .topmenu-list .topbar-btn:focus-visible { background: var(--bg-surface); }
+/* Someone is waiting for approval: say so on the closed menu too. */
+.topmenu:not(.open):has(.pending-pip:not([hidden])) .topmenu-toggle::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent-amber);
+}
+/* One button left to show (anyone but the owner): no menu around it. */
+.topmenu:not(:has(.topmenu-list > .topbar-btn:not([hidden]) ~ .topbar-btn:not([hidden]))) .topmenu-toggle { display: none; }
+.topmenu:not(:has(.topmenu-list > .topbar-btn:not([hidden]) ~ .topbar-btn:not([hidden]))) .topmenu-list {
+  display: block; position: static; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none;
+}
 .topbar-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+/* In a narrow window the buttons wrap under the logo. They used to push the
+   whole page wider than the screen. */
+@media (max-width: 1100px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; height: auto; }
+  .topbar-left, .topbar-right { flex-wrap: wrap; min-width: 0; gap: 6px 8px; }
+  .topbar-right { margin-left: auto; }
+  .topbar-btn { padding: 4px 9px; white-space: nowrap; }
+}
 
 /* ── Tabs ──────────────────────────────────────────────────── */
 .main-tabs {
@@ -155,13 +184,12 @@ body {
  * target-model selector sitting beside the first — they answer different
  * questions and the gap is doing the explaining. Wraps under on narrow
  * screens like everything else in .sub-nav. */
-.prompt-llm-pick {
-  display: flex; align-items: center; gap: 8px;
+.field.prompt-llm-pick {
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
   margin: 0 0 0 auto; min-width: 0;
 }
 .prompt-llm-label {
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--text-secondary); font-weight: 600; white-space: nowrap;
+  font-size: 12px; color: var(--text-secondary); white-space: nowrap;
 }
 .prompt-llm-pick select { min-width: 190px; }
 /* Only ever says something when the choice does not apply — a target that
@@ -172,7 +200,7 @@ body {
 @media (max-width: 900px) {
   /* Once it wraps to its own line, the auto margin would shove it off the
      right edge alone; let it sit at the start instead. */
-  .prompt-llm-pick { margin-left: 0; }
+  .field.prompt-llm-pick { margin-left: 0; }
 }
 
 .seg-toggle { display: flex; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -312,8 +340,8 @@ textarea { resize: vertical; line-height: 1.55; }
   border-radius: var(--radius-lg); padding: 18px;
 }
 .panel-title {
-  font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--text-muted); margin-bottom: 14px;
+  font-size: 14px; font-weight: 600;
+  color: var(--text-primary); margin-bottom: 14px;
 }
 
 /* ── Builder form ──────────────────────────────────────────── */
@@ -379,6 +407,23 @@ button.primary {
 button.primary:hover:not(:disabled) { background: var(--accent); }
 button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
+/* Generate stays on screen while the form scrolls under it, so changing a
+   control never means scrolling to the bottom to use it. Solid when disabled:
+   a see-through button over moving controls is unreadable. */
+#builder-mount [data-bind="generate"], #builder-mount .layout-gen {
+  position: sticky; bottom: 12px; z-index: 5;
+  box-shadow: 0 13px 0 var(--bg-surface), 0 -10px 14px 2px var(--bg-surface);
+}
+#builder-mount .layout-gen { background: var(--bg-surface); }
+#builder-mount [data-bind^="generate"]:disabled {
+  opacity: 1; color: var(--text-muted); background: var(--bg-elevated);
+}
+@media (hover: hover) {
+  #builder-mount [data-bind="generate"]:not(:disabled)::after {
+    content: 'Ctrl+Enter'; margin-left: 10px; font-size: 10.5px; font-weight: 400; opacity: 0.7;
+  }
+}
+
 button.ghost, a.ghost {
   background: var(--bg-elevated); color: var(--text-secondary);
   border: 1px solid var(--border); padding: 6px 12px;
@@ -396,6 +441,14 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 .layers { font-size: 12px; color: var(--text-secondary); padding-left: 18px; line-height: 1.7; }
 
 /* ── Output panel ──────────────────────────────────────────── */
+/* The output stays in view while the builder scrolls beside it, so a setting
+   can be changed with the result still on screen. A long one scrolls inside. */
+@media (min-width: 901px) {
+  html:not(.embed) .split > :is(#output-panel, #refanalysis-panel) {
+    position: sticky; top: 68px; max-height: calc(100vh - 80px); overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border-light) transparent;
+  }
+}
 .output-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .output-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
@@ -406,12 +459,18 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 .empty-state strong { color: var(--text-secondary); display: block; margin-bottom: 6px; font-weight: 500; }
 
+/* Before there is a prompt the panel is only its title and a line of help:
+   nothing to copy, save or refine yet, and no box inside the box. */
+#output-panel:has(#output-mount > .empty-state) :is(.output-actions, .refine) { display: none; }
+#output-mount > .empty-state { border: 0; padding: 4px 0 6px; text-align: left; line-height: 1.6; }
+#output-mount > .empty-state br { display: none; }
+
 .segment { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
 .segment-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 12px; background: var(--bg-elevated); border-bottom: 1px solid var(--border);
 }
-.segment-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-secondary); }
+.segment-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
 /* How long the generation took, beside the label. margin-right:auto rather
    than a third space-between column: the head is a flex row of label, time
    and Copy, and without it the time would float to the middle of the header
@@ -669,7 +728,6 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
   .imgref-card { grid-template-columns: 1fr; }
   .imgref-card img { width: 100%; height: 170px; position: static; }
 }
-}
 
 /* A segment whose body is N/A. h3 base modes emit four, and as full cards they
    filled the panel and pushed the real prompt below the fold. One muted row:
@@ -704,6 +762,28 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 .story-nav[hidden] { display: none; }
 .story-nav button { padding: 2px 10px; font-size: 15px; line-height: 1.2; }
 
+/* A story in parts: the plan, one line per part (web/app/story.js). */
+.story { margin-top: 14px; font-size: 13px; }
+.story-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.story-start > div { flex: 1 1 220px; }
+.story-start span { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.story-start select { width: auto; }
+.story-head, .story-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.story-head { justify-content: flex-end; }
+.story-foot { justify-content: space-between; }
+.story-foot .primary { width: auto; }
+.story-list { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.story-row { display: flex; align-items: flex-start; gap: 8px; }
+.story-row textarea { flex: 1; min-width: 0; font-size: 13px; field-sizing: content; min-height: 44px; }
+.story-num {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; font-family: var(--sans);
+  background: none; border: 1px solid var(--border-light); color: var(--text-muted);
+}
+.story-num.made { cursor: pointer; border-color: var(--accent); color: var(--accent); }
+.story-row.on .story-num { background: var(--accent); color: var(--on-accent); }
+.story-remove { flex: none; background: none; border: 0; color: var(--text-muted); font-size: 18px; line-height: 28px; padding: 0 2px; cursor: pointer; }
+.story-remove:disabled { visibility: hidden; }
+
 /* ── Library ───────────────────────────────────────────────── */
 #library-panel { margin-top: 20px; grid-column: 1 / -1; }
 .lib-row {
@@ -728,18 +808,14 @@ button.ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 /* The system-prompt editor holds a prompt FILE, so it needs room the narrow
    account modal does not have. */
 .modal-wide { max-width: 860px; width: 92vw; }
-/* ── The system prompt bar, at the top of the builder ─────── */
-/* Above the brief because it decides how everything below it is read. */
-.sysprompt-bar {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  margin: 0 0 12px; padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-.sysprompt-pick { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; }
-.sysprompt-pick select { flex: 1; min-width: 0; }
+/* ── The system prompt row, a fold in the builder ─────────── */
+.sysprompt-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sysprompt-bar select { flex: 1; min-width: 0; }
+/* Says so while closed when something other than Base is running. */
+#sysprompt-summary.changed { color: var(--accent-amber); }
 /* Shown only when something other than Base is running. */
 .sysprompt-warning {
-  margin: -4px 0 12px; padding: 8px 10px; font-size: 11.5px; line-height: 1.45;
+  padding: 8px 10px; font-size: 11.5px; line-height: 1.45;
   color: var(--accent-amber); background: rgba(245, 158, 11, 0.08);
   border: 1px solid var(--accent-amber); border-radius: var(--radius);
 }
@@ -1077,6 +1153,24 @@ button.danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.12); }
   background: var(--bg-base);
   border-bottom: 1px solid var(--border);
   font-family: var(--sans);
+}
+/* Folded to one line of numbers; the arrow opens the bars, the sizes and how
+   busy each card is. A card that is working gets a dot. */
+.sysbar-gauges { display: flex; align-items: center; gap: inherit; flex-wrap: wrap; flex: 1; min-width: 0; }
+.sysbar-toggle {
+  background: none; border: 0; cursor: pointer; padding: 2px 6px; margin-left: auto;
+  color: var(--text-muted); font-family: var(--sans); font-size: 11px; white-space: nowrap;
+}
+.sysbar-toggle:hover { color: var(--text-primary); }
+.sysbar.folded { gap: 14px; flex-wrap: nowrap; }
+.sysbar.folded .sysbar-gauges { flex-wrap: nowrap; overflow: hidden; }
+.sysbar.folded .sysgauge { gap: 5px; flex: none; }
+.sysbar.folded .sysgauge-bar, .sysbar.folded .sysgauge-detail, .sysbar.folded .sysgauge.load { display: none; }
+.sysbar.folded .sysgauge-value { min-width: 0; }
+.sysbar.folded .sysgauge.hot .sysgauge-value { color: var(--accent-amber); }
+.sysbar.folded .sysgauge.working .sysgauge-label::before {
+  content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 5px;
+  border-radius: 50%; background: var(--accent);
 }
 .sysgauge { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sysgauge-label {
@@ -1981,6 +2075,8 @@ button.whoami:hover strong { color: var(--accent); }
 /* Prompt tool settings (13 Nov 2026): a small panel above the compose bar,
    opened from the gear beside the Prompt tool toggle. */
 .chat-compose { position: relative; }
+/* As tall as the buttons beside it. */
+.chat-compose > .primary { min-height: 43px; }
 .chat-prompt-gear { padding: 0 10px; font-size: 15px; }
 .chat-prompt-settings {
   position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
@@ -2514,6 +2610,9 @@ button.whoami:hover strong { color: var(--accent); }
 .mmd-director { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; background: var(--bg-surface); }
 
 .mmd-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.mmd-auto { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 10px; font-size: 12px; color: var(--text-secondary); }
+.mmd-auto[hidden] { display: none; }
+.mmd-auto strong { color: var(--accent-purple); }
 .mmd-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
 .mmd-modes { display: flex; gap: 4px; flex-wrap: wrap; }
 /* The Structured / Simple toggle: a second pill group, set apart from the
@@ -2578,7 +2677,12 @@ button.whoami:hover strong { color: var(--accent); }
 .mmd-tile[data-dragging="true"] { opacity: .4; }
 .mmd-tile[data-dropbefore="true"] { border-left-color: var(--accent); border-left-width: 3px; }
 
-.mmd-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+/* The tile is a .reference too, whose 64px picture and end-aligned grid would
+   otherwise win: half a thumbnail, with the name pushed to the right. */
+.mmd-tile { align-items: stretch; padding: 0; margin: 0; }
+/* Room for "Video 1" beside V / A / V+A. */
+.mmd-tile[data-kind="video"] { width: 124px; }
+.mmd-tile .mmd-thumb { border: 0; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
 /* Audio has no picture. A flat band reads as "this is a clip" without
    pretending to be a waveform we never decoded. */
 .mmd-wave {
@@ -3338,6 +3442,8 @@ button.lora-slot.is-active > strong { color: var(--ok, #22c55e); }
 .render-bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 .render-bar.indeterminate > i { width: 30%; animation: render-slide 1.2s ease-in-out infinite; }
 @keyframes render-slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+/* A render that failed or was cancelled: only the line saying so. */
+.ended > span:first-child, .ended .render-bar, .ended .render-preview, .ended button { display: none; }
 .render-progress-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .render-result { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: start; }
 .render-result img { width: 200px; display: block; border-radius: var(--radius); border: 1px solid var(--border); }
@@ -3527,7 +3633,7 @@ body.layout-full { overflow: hidden; }
 .format-bar .seg-toggle button { flex: 1; padding: 7px 10px; }
 .format-source { display: none; }
 /* Format and System prompt start at the same edge. */
-.format-bar > .prompt-llm-label, .sysprompt-pick > .prompt-llm-label { min-width: 100px; }
+.format-bar > .prompt-llm-label { min-width: 100px; }
 
 /* MOSS Layout JSON: the studio takes the Output panel's place beside the
    builder (the studio shows the JSON), and sticks while the builder scrolls. */
@@ -3535,6 +3641,7 @@ body.layout-mode #output-panel { display: none; }
 body.layout-mode #layout-panel:not(.full) { grid-column: 2; grid-row: 1; position: sticky; top: 12px; }
 body.layout-mode #layout-panel:not(.full) .layout-frame { height: calc(100vh - 110px); min-height: 520px; }
 .layout-scene { align-items: end; }
+.layout-status { scroll-margin-bottom: 20px; }
 .layout-gen { display: flex; gap: 8px; }
 .layout-gen button { flex: 1; }
 .layout-status:empty { display: none; }
@@ -3552,7 +3659,9 @@ body.layout-mode .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); 
    with a chevron, like a Discord category; closed, it says what is set
    inside. Closed is display:none by class, never [hidden], so the controls
    inside are still sent. See setupFolds in app.js. */
-.fold:not(.panel) { border-top: 1px solid var(--border); padding-top: 8px; }
+.fold:not(.panel) { border-top: 1px solid var(--border); padding-top: 10px; }
+.builder:has(> .fold) { gap: 10px; }
+.builder-head #builder-title { margin-right: auto !important; }
 .fold-head {
   display: flex; align-items: center; gap: 8px; width: 100%;
   background: none; border: 0; padding: 4px 0; margin: 0;
@@ -3565,7 +3674,7 @@ body.layout-mode .split { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); 
 }
 .fold.open > .fold-head::before { transform: rotate(45deg); }
 .fold-title {
-  flex: none; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600;
+  flex: none; font-size: 13px; font-weight: 500;
 }
 .fold-head:hover, .fold-head:focus-visible { color: var(--text-primary); }
 .fold-head:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

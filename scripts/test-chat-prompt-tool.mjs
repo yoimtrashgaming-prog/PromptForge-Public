@@ -177,6 +177,21 @@ check('nothing known, no name', architectureOf(undefined) === null && architectu
   check('nothing that matches, null', guideToolModel({ model: 'Sora' }, guides) === null && guideToolModel('not json', guides) === null);
 }
 
+// ── longer and shorter: the prompt, or something in it (24 Dec 2026) ──
+for (const said of ['make her hair shorter', 'the skirt is too long', 'give her longer hair', 'too much red', 'make his coat a bit longer', 'add more depth of field']) {
+  check(`"${said}" is about the picture`, detailAskedIn(said) === 0, String(detailAskedIn(said)));
+}
+for (const said of ['it should be longer', 'the prompt should be longer', 'make it longer with a castle', 'make it 2x longer', 'give me a longer anima prompt', 'a bit longer pls', 'can we go longer']) {
+  check(`"${said}" asks for more`, detailAskedIn(said) === 1, String(detailAskedIn(said)));
+}
+for (const said of ['shorter, like 4 lines', 'the result is too long', 'thats too long', "that's too much", 'make it shorter (max 50 words)', 'bit shorter, and make her hair red', 'too long for me', 'make them shorter', 'the last one was too long']) {
+  check(`"${said}" asks for less`, detailAskedIn(said) === -1, String(detailAskedIn(said)));
+}
+
+for (const [said, way] of [['make the whole thing shorter', -1], ['a much longer version', 1], ['make it a tad shorter', -1], ['the response is too long', -1], ['the negative is too long', -1]]) {
+  check(`"${said}" is about the prompt`, detailAskedIn(said) === way, String(detailAskedIn(said)));
+}
+
 if (failures.length) {
   console.log(`\n${failures.length} FAILED:`);
   for (const f of failures) console.log(`  ${f}`);

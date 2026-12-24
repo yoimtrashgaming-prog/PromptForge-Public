@@ -45,6 +45,10 @@ export function normalizePhrase(value) {
     .trim();
 }
 
+const SMALL_WORDS = new Set('a an the at to in on of with her his their its is are and she he they own girl boy woman man directly straight right fast quickly'.split(' '));
+/** Words that make a phrase mean something else than its idea. */
+const TURNS_ROUND = new Set('away off back not no without never'.split(' '));
+
 const RANK = { hand_curated: 4, semantic_family: 3, rule_expanded: 2, catalogue_only: 1 };
 
 /** Whole-phrase containment: "hi" is not inside "this". */
@@ -279,6 +283,14 @@ export function createLexicon(rootDir, settings = {}, tags, { warn = console.war
 
     const top = conceptual(phrase.split(' ')).filter((c) => c.confidence >= conceptRemap);
     if (!top.length) return null;
+    // One matching word is not the phrase: "looking away from camera" became
+    // `looking at viewer`, "crashing waves" `waving`, "race car" `running`.
+    const said = phrase.split(' ');
+    if (said.some((w) => TURNS_ROUND.has(w))) return null;
+    // Two ideas found together ("holding", "umbrella") are the phrase; one
+    // alone has to be all of it.
+    const matched = new Set(top[0].words);
+    if (top[0].ideas < 2 && said.some((w) => !matched.has(w) && !SMALL_WORDS.has(w))) return null;
     if (top[1] && top[0].confidence - top[1].confidence < conceptMargin) return null;
     return validTarget(top[0].tag) ? { tag: top[0].tag, via: 'concept' } : null;
   }
@@ -352,7 +364,7 @@ export function createLexicon(rootDir, settings = {}, tags, { warn = console.war
         const evidence = [...(rule.all ?? []), ...(rule.any ?? [])]
           .filter((c) => present.has(c))
           .map((c) => present.get(c));
-        best.set(tag, { tag, matched: evidence.join(' … '), via: 'concept', confidence: score, domain });
+        best.set(tag, { tag, matched: evidence.join(' … '), words: evidence.join(' ').split(' '), ideas: evidence.length, via: 'concept', confidence: score, domain });
       }
     }
     return [...best.values()].sort((a, b) => b.confidence - a.confidence);

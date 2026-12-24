@@ -151,6 +151,14 @@ export function createSharedImages(rootDir, config) {
       if (!file.startsWith(dir + path.sep)) return null;
       if (existsSync(file) && statSync(file).isFile()) return { file, ext, type: TYPE_FOR_EXT[ext] };
     }
+    // `cat.PNG`, copied in over SSH: list() shows it, so it has to open too.
+    for (const found of existsSync(dir) ? readdirSync(dir) : []) {
+      const real = path.extname(found);
+      const ext = real.toLowerCase();
+      if (real !== ext && TYPE_FOR_EXT[ext] && path.basename(found, real) === name) {
+        return { file: path.join(dir, found), ext, type: TYPE_FOR_EXT[ext] };
+      }
+    }
     return null;
   }
 
@@ -320,7 +328,8 @@ export function createSharedImages(rootDir, config) {
   function uniqueName(base) {
     if (!imagePath(base) && !existsSync(textPath(base))) return base;
     for (let n = 2; n < 100; n += 1) {
-      const candidate = `${base}-${n}`.slice(0, 64).replace(/-+$/, '');
+      // The base is what gets shorter: cut the whole name and the number goes.
+      const candidate = `${base.slice(0, 64 - `-${n}`.length).replace(/-+$/, '')}-${n}`;
       if (!NAME_SHAPE.test(candidate)) break;
       if (!imagePath(candidate) && !existsSync(textPath(candidate))) return candidate;
     }

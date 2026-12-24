@@ -121,6 +121,23 @@ for (const backend of ['ollama', 'llamacpp', 'vllm', 'mock']) {
   }
 }
 
+// ── a failure part-way through (24 Dec 2026) ─────────────────
+{
+  const half = http.createServer((q, r) => {
+    q.resume();
+    r.writeHead(200, { 'content-type': 'text/event-stream' });
+    r.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'half an ans' } }] })}\n\n`);
+    r.write(`data: ${JSON.stringify({ error: { message: 'CUDA out of memory' } })}\n\n`);
+    r.end('data: [DONE]\n\n');
+  });
+  await new Promise((r) => half.listen(0, '127.0.0.1', r));
+  const client = createLLM({ llm: { backend: 'llamacpp', base_url: `http://127.0.0.1:${half.address().port}/v1`, model: 'x' }, paths: { data: '/nonexistent-promptforge-test' } });
+  let error;
+  try { for await (const ev of client.stream({ messages: [{ role: 'user', content: 'hi' }] })) void ev; } catch (err) { error = err; }
+  check('an error after the answer began is an error', error instanceof LLMError, String(error));
+  half.close();
+}
+
 server.close();
 console.log(`\n${fail ? `${fail} FAILED, ${pass} passed` : `ALL PASSED (${pass})`}`);
 process.exit(fail ? 1 : 0);

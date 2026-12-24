@@ -218,6 +218,30 @@ const known = (t) => REAL.has(String(t).trim().toLowerCase());
     out.removed.duplicates.length === 2, JSON.stringify(out.removed));
 }
 
+// ── brackets that are emphasis, not a series (24 Dec 2026) ───
+// Every one of these was deleted from a finished prompt as an invented name.
+for (const tag of ['(soft lighting:1.2)', '(from above)', '(dutch angle:1.3)', '((masterpiece))', '(red hair, blue eyes:1.1)']) {
+  const out = cleanPositive(`1girl, ${tag}, solo`, { known });
+  check(`${tag} is emphasis and stays`, out.cleaned === `1girl, ${tag}, solo`, out.cleaned);
+}
+{
+  const drop = (tag) => cleanPositive(`1girl, ${tag}, solo`, { known }).cleaned;
+  check('an invented name under a weight still goes', drop('(frieren (frieren):1.2)') === '1girl, solo', drop('(frieren (frieren):1.2)'));
+  check('...a real one stays', drop('(fern_(sousou_no_frieren):1.2)').includes('fern'));
+  const named = cleanPositive('1girl, zani (new game), rain', { known, protected: ['zani (new game) standing in the rain'] });
+  check('a name the brief itself used is not invented', named.cleaned.includes('zani (new game)'), named.cleaned);
+  const group = cleanPositive('blue eyes, 1girl, (red hair, blue eyes:1.1), solo, solo', { known });
+  check('dropping a repeat never tears a group open', group.cleaned === 'blue eyes, 1girl, (red hair, blue eyes:1.1), solo', group.cleaned);
+}
+
+{
+  const out = cleanPositive('1girl, (long hair, blue eyes:1.2), long hair, blue eyes, smile', { known }).cleaned;
+  check('a tag already inside a group is a repeat', out === '1girl, (long hair, blue eyes:1.2), smile', out);
+  const keeps = '1girl, (halo, hina (swimsuit) (blue archive):1.2), beach';
+  check('a weighted group ending in a character is not one invented name', cleanPositive(keeps, { known }).cleaned === keeps, cleanPositive(keeps, { known }).cleaned);
+  check('an invented name with two brackets still goes', cleanPositive('1girl, foo (bar) (cosplay)', { known }).cleaned === '1girl');
+}
+
 console.log();
 console.log('positive prompt cleaning');
 console.log();

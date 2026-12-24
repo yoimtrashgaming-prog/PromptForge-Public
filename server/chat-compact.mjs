@@ -156,6 +156,19 @@ export function carriedPrompts(chat, upto, modelName = (k) => k, skip = new Set(
 }
 
 /**
+ * Every prompt a chat continued from this one should carry: its own latest per
+ * model, and those it was itself given for models it has not written for since.
+ * The newest last, at most as many as are kept.
+ */
+export function allCarriedPrompts(chat, modelName = (k) => k) {
+  const own = carriedPrompts(chat, (chat.messages ?? []).length, modelName);
+  const mine = new Set(own.map((p) => p.split('\n')[0]));
+  const inherited = (Array.isArray(chat.compacted?.carried) ? chat.compacted.carried : [])
+    .filter((p) => !mine.has(String(p).split('\n')[0]));
+  return [...inherited, ...own].slice(-MAX_CARRIED_PROMPTS);
+}
+
+/**
  * What the summariser is asked to read: the previous summary, if there is
  * one, then the messages being folded in, as a plain transcript.
  */
@@ -201,7 +214,7 @@ export function summaryBlock(chat, modelName = (k) => k) {
   // A chat continued from another carries the old chat's prompts with its
   // summary, because none of those messages are in it; later ones here win.
   const own = carriedPrompts(chat, c.upto, modelName, recentModels);
-  const ownModels = new Set(own.map((p) => p.split('\n')[0]));
+  const ownModels = new Set([...own.map((p) => p.split('\n')[0]), ...[...recentModels].map((k) => `### ${modelName(k)}`)]);
   const inherited = (Array.isArray(c.carried) ? c.carried : []).filter((p) => !ownModels.has(String(p).split('\n')[0]));
   const carried = [...inherited, ...own];
   const parts = c.from_title

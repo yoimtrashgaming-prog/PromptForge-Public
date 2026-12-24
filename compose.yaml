@@ -8,7 +8,7 @@
 #   docker compose --profile monitoring up -d --build
 #
 # Copy .env.example to .env first and set GRAFANA_ADMIN_PASSWORD. The owner
-# then gets a Monitoring button in PromptForge's top bar; nobody else does.
+# then gets a Monitoring button in PromptForge's Menu; nobody else does.
 #
 # Then open http://localhost:8090. The first account registered becomes the
 # owner, and the setup page asks where your LLM server is.

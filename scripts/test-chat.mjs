@@ -496,6 +496,24 @@ try {
   }
 
   {
+    // The same chat open in two tabs: one reply at a time, and the message
+    // that was refused is not saved.
+    const first = await sse('/api/chat', { message: 'Start' });
+    const id = first.events.chat[0].id;
+    const two = await Promise.all(['From one tab', 'From the other'].map((message) => sse('/api/chat', { id, message })));
+    const refused = two.filter((r) => r.status === 409);
+    check('two sends at once in one chat: one is answered, one is told to wait',
+      refused.length === 1 && refused[0].json.error === 'busy' && two.some((r) => r.events.done),
+      two.map((r) => r.status).join(' '));
+    const { json } = await get(`/api/chat/${id}`);
+    check('...and the chat holds only the answered one, in order',
+      json.messages.map((m) => m.role).join(' ') === 'user assistant user assistant',
+      json.messages.map((m) => m.role).join(' '));
+    const after = await sse('/api/chat', { id, message: 'And now?' });
+    check('...and the chat takes the next message as soon as the reply has ended', after.status === 200 && Boolean(after.events.done), String(after.status));
+  }
+
+  {
     const bad = await fetch(`${BASE}/api/chat/whatever`, {
       method: 'PUT',
       headers: { 'x-promptforge-user': 'router' },

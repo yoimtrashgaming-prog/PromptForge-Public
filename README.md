@@ -47,7 +47,7 @@ Open **http://localhost:8090** and create an account — the first one becomes t
 3. **Who can connect**: just this PC, or other devices and friends too
 4. Then one step for each extra you ticked. For ComfyUI and TrainFlow, either paste the folder or address of the one you have, or follow the link to install it first ([DaSiWa ComfyUI Installer](https://github.com/darksidewalker/dasiwa-comfyui-installer), [DaSiWa TrainFlow](https://github.com/darksidewalker/DaSiWa-TrainFlow))
 
-Everything can be changed or switched on later from **Setup** in the top bar, which also has a **Setup wizard** button to run it again. The Grafana dashboards are not part of the wizard, because they are extra containers; see [Monitoring](#monitoring-optional). The CPU, RAM and VRAM strip across the top needs no setup.
+Everything can be changed or switched on later from **Setup** in the **Menu** at the top, which also has a **Setup wizard** button to run it again. The Grafana dashboards are not part of the wizard, because they are extra containers; see [Monitoring](#monitoring-optional). The CPU, RAM and VRAM strip across the top needs no setup.
 
 Everyone who registers after you waits in the Accounts panel until you approve them.
 
@@ -97,7 +97,7 @@ Add `-Startup` to also start PromptForge (without opening a browser) when you si
 
 The app works with any OpenAI-compatible API backend (Ollama, llama.cpp, vLLM). Configure via, highest priority first:
 
-1. **Web UI**: the first-run setup, or the **Setup** button in the header (owner only). Saved to `data/backend.json`, which survives restarts and is never committed
+1. **Web UI**: the first-run setup, or the **Setup** button in the **Menu** at the top (owner only). Saved to `data/backend.json`, which survives restarts and is never committed
 2. **Environment variable**: `PROMPTFORGE_LLM_BASE_URL=http://host.docker.internal:8888/v1`
 3. **This machine's config**: `config/server.local.yaml` (gitignored — copy `config/server.local.example.yaml`). Put anything specific to your box here, not in `server.yaml`, so `git pull` never fights your edits
 4. **Shared defaults**: `config/server.yaml`
@@ -134,7 +134,7 @@ sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
 
 ### Image taggers
 
-Image Analysis, and reading reference pictures, use three taggers that are too big for git. Open **Setup** (owner only) and look under **Image taggers**:
+Image Analysis, and reading reference pictures, use three taggers that are too big for git. Open **Setup** in the **Menu** (owner only) and look under **Image taggers**:
 
 - **Already have them?** Paste the folder they're in — your ComfyUI folder works — and press **Search this folder**. Whatever it finds switches on straight away, no restart.
 - **Don't have the WD taggers?** Press **Download** next to each. They're free and need no login (about 1.6 GB together).
@@ -159,7 +159,7 @@ The starter workflows in `config/comfyui/` use the [rgthree](https://github.com/
 
 Different files are fine: add your own in **Render models** (step 3).
 
-**2. Switch it on.** Open **Setup** (owner only), go to **Render pictures (ComfyUI)**, paste the folder ComfyUI is in and press **Connect**. It finds `main.py` and ComfyUI's Python by itself: in the ComfyUI folder, the folder above it, a `venv`/`.venv`, or the Windows portable build's `python_embeded`. If ComfyUI is already running, put its address in instead. No restart needed.
+**2. Switch it on.** Open **Setup** in the **Menu** (owner only), go to **Render pictures (ComfyUI)**, paste the folder ComfyUI is in and press **Connect**. It finds `main.py` and ComfyUI's Python by itself: in the ComfyUI folder, the folder above it, a `venv`/`.venv`, or the Windows portable build's `python_embeded`. If ComfyUI is already running, put its address in instead. No restart needed.
 
 Or set it by hand in `config/server.local.yaml` and restart PromptForge. That outranks the Setup panel:
 
@@ -187,7 +187,7 @@ Pictures are kept on the server for 24 hours and only their maker can open them;
 
 It is the same install either way: the first account owns it, and everyone who registers after waits in **Accounts** until the owner approves them. The only difference is who can reach it.
 
-1. Open **Setup** (owner only) and tick **Let other devices connect**, then restart PromptForge. The panel then lists the addresses to use — the one for your home network works from any PC or phone on it.
+1. Open **Setup** in the **Menu** (owner only) and tick **Let other devices connect**, then restart PromptForge. The panel then lists the addresses to use — the one for your home network works from any PC or phone on it.
 2. **For friends outside your home**, put the PC on a private mesh network such as [NetBird](https://netbird.io) or [Tailscale](https://tailscale.com) and invite them to it. Their address (100.x.x.x) shows in the same list. Don't forward the port on your router instead; the mesh keeps PromptForge off the open internet.
 3. Approve them in **Accounts** as they sign up.
 
@@ -202,7 +202,7 @@ cp .env.example .env        # set GRAFANA_ADMIN_PASSWORD
 docker compose --profile monitoring up -d --build
 ```
 
-The owner then gets a **Monitoring** button in the top bar, which opens the dashboard through PromptForge's own login. Nobody else can open it. Grafana and Prometheus listen on this machine only (`127.0.0.1:30300` and `:30909`); sign in to Grafana there with the `.env` login to edit dashboards.
+The owner then gets a **Monitoring** button in the **Menu** at the top, which opens the dashboard through PromptForge's own login. Nobody else can open it. Grafana and Prometheus listen on this machine only (`127.0.0.1:30300` and `:30909`); sign in to Grafana there with the `.env` login to edit dashboards.
 
 ### Reaching Host Services from Container
 
@@ -236,7 +236,7 @@ A fresh install starts with the same tag data and prompts the group's own server
 - **Paraphrase lexicon** (`data/seed/danbooru-visual-paraphrases.json`), which Anima v4/v5 uses to check every tag it writes. It was built against the tag list above, so the two ship as a matched pair.
 - **Starter system prompts** (`prompts/starter/system-prompts.json`): Illustrious v2, Anima v3, v4 and v5, and V5 gemma.
 
-Downloaded only if you agree, not shipped: MiniMax's official H3 prompt-writing guides (and the H3 Director notes from the [DaSiWa node pack](https://github.com/darksidewalker/ComfyUI-DaSiWa-Nodes)). They are MiniMax's documents under the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE), which does not cover the United States, the EU, the UK or South Korea, so PromptForge never includes them and never fetches them without asking. The setup wizard (or **Setup** in the top bar) links the licence and both guides and downloads them straight from MiniMax when you accept; `npm run fetch-h3-refs` does the same by hand, and a container fetches them again on each start once you have accepted. Without them H3 still works, in a reduced mode, and its page says so.
+Downloaded only if you agree, not shipped: MiniMax's official H3 prompt-writing guides (and the H3 Director notes from the [DaSiWa node pack](https://github.com/darksidewalker/ComfyUI-DaSiWa-Nodes)). They are MiniMax's documents under the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE), which does not cover the United States, the EU, the UK or South Korea, so PromptForge never includes them and never fetches them without asking. The setup wizard (or **Setup** in the **Menu** at the top) links the licence and both guides and downloads them straight from MiniMax when you accept; `npm run fetch-h3-refs` does the same by hand, and a container fetches them again on each start once you have accepted. Without them H3 still works, in a reduced mode, and its page says so.
 
 Not included: the image tagger weights for Image Analysis (about 4.4 GB — see **Image taggers** above), and anything a group makes — accounts, the pinboard, saved prompts and notes stay on the machine that made them.
 

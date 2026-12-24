@@ -337,7 +337,8 @@ export function validateSettings(raw, { caps, samplers, schedulers, modelFiles, 
     if (f && !(list ?? []).includes(f)) return { error: `"${f}" is not ${what} this server offers for this model.` };
     return { file: f };
   };
-  const modelFile = pick(s.model_file, modelFiles, 'a model file');
+  // No list: this workflow's loader is not one PromptForge can fill.
+  const modelFile = pick(modelFiles && !modelFiles.length ? null : s.model_file, modelFiles, 'a model file');
   if (modelFile.error) return { ok: false, message: modelFile.error };
   const textEncoder = pick(s.text_encoder, textEncoders, 'a text encoder');
   if (textEncoder.error) return { ok: false, message: textEncoder.error };
@@ -386,10 +387,12 @@ export function composePositive({ prompt, prefix = '', triggers = [], tagModel =
   const body = String(prompt ?? '').trim();
   const have = new Set(tagModel ? body.split(',').map(norm).filter(Boolean) : []);
   const lower = norm(body);
+  const says = (n) => new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(lower);
   const extra = [];
   for (const item of [prefix, ...triggers].flatMap((t) => String(t ?? '').split(','))) {
     const n = norm(item);
-    if (!n || have.has(n) || (!tagModel && lower.includes(n))) continue;
+    // Whole words: a trigger `ink` is not in "a pink umbrella".
+    if (!n || have.has(n) || (!tagModel && says(n))) continue;
     have.add(n);
     extra.push(item.trim());
   }
@@ -404,7 +407,8 @@ export function composePositive({ prompt, prefix = '', triggers = [], tagModel =
 export function fillWorkflow(wf, ui, map, { positive, negative, settings }) {
   const api = structuredClone(wf);
   api[map.positive].inputs.text = positive;
-  api[map.negative].inputs.text = negative;
+  // One text node on both inputs (a CFG 1 workflow) holds the prompt.
+  if (map.negative !== map.positive) api[map.negative].inputs.text = negative;
   Object.assign(api[map.sampler].inputs, {
     seed: settings.seed,
     steps: settings.steps,
@@ -437,7 +441,7 @@ export function fillWorkflow(wf, ui, map, { positive, negative, settings }) {
       if (n && Array.isArray(n.widgets_values) && i < n.widgets_values.length) n.widgets_values[i] = v;
     };
     set(map.positive, 0, positive);
-    set(map.negative, 0, negative);
+    if (map.negative !== map.positive) set(map.negative, 0, negative);
     // KSampler widgets: seed, control_after_generate, steps, cfg, sampler, scheduler, denoise.
     set(map.sampler, 0, settings.seed);
     set(map.sampler, 1, 'fixed');
@@ -867,6 +871,22 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
     let promptId = null;
     const t0 = Date.now();
     try {
+      // Cancelled while ComfyUI was starting or the LLM was making room: the
+      // abort came before anything here listened, and the render ran anyway.
+      const cancelledNow = () => {
+        if (signal?.aborted) throw Object.assign(new Error('Cancelled.'), { code: 'cancelled' });
+      };
+      cancelledNow();
+      // ComfyUI answers a workflow it has just run from its cache, naming the
+      // first run's file, which was deleted once it was stored here. A value
+      // of its own on the save node (ComfyUI ignores inputs it does not know)
+      // runs that one node again; everything before it still comes from cache.
+      for (const node of Object.values(api)) {
+        if (/^Save/.test(String(node?.class_type ?? ''))) node.inputs = { ...node.inputs, promptforge_run: clientId };
+      }
+      // Kept until the handler below is on: a cached run is over in no time.
+      const early = [];
+      ws.onmessage = (ev) => early.push(ev);
       const res = await fetchImpl(`${base}/prompt`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -893,7 +913,9 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
           clearTimeout(timer);
           resolve(v);
         };
-        signal?.addEventListener('abort', () => finish({ ok: false, code: 'cancelled', message: 'Cancelled.' }), { once: true });
+        const stop = () => finish({ ok: false, code: 'cancelled', message: 'Cancelled.' });
+        if (signal?.aborted) stop();
+        else signal?.addEventListener('abort', stop, { once: true });
         onEvent('status', { state: 'waiting' });
         // Which node is running, by the name the workflow gives it, so the
         // page can say "Text encoder" or "KSampler · step 12 of 30" the way
@@ -944,6 +966,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
           }
         };
         ws.onclose = () => finish({ ok: false, code: 'comfyui_unavailable', message: 'ComfyUI went away mid-render.' });
+        for (const ev of early) ws.onmessage(ev);
       });
 
       if (!outcome.ok) {
@@ -952,12 +975,18 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
       }
 
       onEvent('status', { state: 'saving' });
+      const fileBytes = async (q, what) => {
+        const got = await fetchImpl(`${base}/view?${q}`);
+        const bytes = got.ok === false ? Buffer.alloc(0) : Buffer.from(await got.arrayBuffer());
+        if (!bytes.length) throw Object.assign(new Error(`ComfyUI finished but its ${what} could not be read. Render again.`), { code: 'render_failed' });
+        return bytes;
+      };
       const hist = (await (await fetchImpl(`${base}/history/${promptId}`)).json())?.[promptId];
       if (output === 'audio') {
         const audio = Object.values(hist?.outputs ?? {}).flatMap((o) => o.audio ?? []).find((a) => a.type === 'output');
         if (!audio) throw Object.assign(new Error('ComfyUI finished but saved no audio.'), { code: 'render_failed' });
         const q = new URLSearchParams({ filename: audio.filename, subfolder: audio.subfolder ?? '', type: 'output' });
-        const bytes = Buffer.from(await (await fetchImpl(`${base}/view?${q}`)).arrayBuffer());
+        const bytes = await fileBytes(q, 'audio');
         // The file ComfyUI named it: a known audio extension is kept as is,
         // whatever else comes back is stored as FLAC.
         const m = /\.(flac|mp3|opus|ogg|wav)$/i.exec(String(audio.filename));
@@ -988,7 +1017,7 @@ export function createComfy(config, { rootDir, dataDir, log = console.log, fetch
       const image = Object.values(hist?.outputs ?? {}).flatMap((o) => o.images ?? []).find((i) => i.type === 'output');
       if (!image) throw Object.assign(new Error('ComfyUI finished but saved no picture.'), { code: 'render_failed' });
       const q = new URLSearchParams({ filename: image.filename, subfolder: image.subfolder ?? '', type: 'output' });
-      const png = Buffer.from(await (await fetchImpl(`${base}/view?${q}`)).arrayBuffer());
+      const png = await fileBytes(q, 'picture');
 
       const id = `r_${randomUUID().replace(/-/g, '').slice(0, 24)}`;
       mkdirSync(rendersDir, { recursive: true });

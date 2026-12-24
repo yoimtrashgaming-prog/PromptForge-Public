@@ -18,7 +18,7 @@
  'INSPECTEUR':'INSPECTOR','Aucun élément sélectionné':'No element selected',
  'Sélectionne un rectangle pour définir ce qu’il représente.':'Select a box to describe what it represents.',
  'Astuce : les oiseaux, le soleil et une tasse peuvent chacun avoir leur zone.':'Tip: birds, the sun and a cup can each have their own region.',
- 'Nom dans l’éditeur':'Editor name','Type':'Type','Objet / personnage / décor':'Object / character / scenery','Texte à afficher':'Visible text',
+ 'Nom dans l’éditeur':'Editor name','Type':'Type','Objet / décor':'Object / scenery','Personnage':'Character','Texte à afficher':'Visible text',
  'Prompt de l’élément':'Element prompt','Texte exact à rendre':'Exact text to render','Repère':'Guide','✧ Reformuler':'✧ Rewrite',
  'Dupliquer':'Duplicate','Supprimer':'Delete','JSON MOSS':'MOSS JSON','Copier':'Copy','Importer un JSON':'Import JSON','Télécharger':'Download',
  'Importer une composition MOSS':'Import MOSS layout',
@@ -63,10 +63,14 @@
  'Qwen n’est pas prêt. Attends la fin du chargement ou sélectionne un modèle.':'Qwen is not ready yet. Wait for loading to finish or select a model.',
  'Le moteur local est absent. Décompresse le ZIP entier, avec runtime/.':'Missing local engine. Extract the entire application ZIP, including runtime/.',
  'Le modèle n’a pas pu être chargé. Vérifie logs/qwen-engine.log et la mémoire disponible.':'The model could not load. Check logs/qwen-engine.log and available memory.',
+ 'JSON MOSS attendu : abs_centralized et yxyx.':'This is not MOSS JSON: it needs abs_centralized and yxyx.',
+ 'Projet MOSS Layout Studio invalide.':'This is not a Layout Studio project.','Projet trop volumineux ou invalide.':'The project is too large or damaged.',
+ 'Trait invalide.':'A sketch stroke is damaged.','Point invalide.':'A sketch point is damaged.','Le dessin dépasse un million de points.':'The sketch has over a million points.',
+ 'Image de repère trop volumineuse.':'The reference image is too large.',
  'La réponse a été coupée. Raccourcis le contexte et réessaie.':'The rewritten prompt was cut off. Shorten the scene context and try again.'
  };
  const inverse=Object.fromEntries(Object.entries(translations).map(([fr,en])=>[en,fr]));
- function t(text){if(language==='en')return translations[text]||text.replace(/^JSON exporté · utilise (.+) dans MOSS\.$/,'JSON exported · use $1 in MOSS.').replace(/^Élément (\d+) invalide\.$/,'Invalid element $1.');return inverse[text]||text}
+ function t(text){if(language==='en')return translations[text]||text.replace(/^JSON exporté · utilise (.+) dans MOSS\.$/,'JSON exported · use $1 in MOSS.').replace(/^Élément (\d+) invalide\.$/,'Invalid element $1.').replace(/^Élément (\d+) hors du canvas\. .*$/,'Element $1 is outside the canvas. Check the import size.').replace(/^Élément (\d+)$/,'Element $1').replace(/^Texte (\d+)$/,'Text $1');return inverse[text]||text}
  const staticNodes=[],attributes=[];
  function capture(){const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(n.parentElement.closest('script,style,textarea,pre,#itemList,#boxes,#inspectorTitle,#toast,#positionInfo,#canvasInfo,#layoutWarnings,#modelStatus,#modelSelect,#shortcutRows,.colorFields label span'))continue;const raw=n.textContent;if(raw.trim())staticNodes.push([n,raw])}for(const e of $$('[placeholder],[title],[aria-label]'))for(const attr of ['placeholder','title','aria-label'])if(e.hasAttribute(attr))attributes.push([e,attr,e.getAttribute(attr)])}
  function applyStatic(){document.documentElement.lang=language;for(const [node,raw]of staticNodes){const key=raw.trim();node.textContent=raw.replace(key,t(key))}for(const [node,attr,raw]of attributes)node.setAttribute(attr,t(raw));$('#languageSelect').value=language}

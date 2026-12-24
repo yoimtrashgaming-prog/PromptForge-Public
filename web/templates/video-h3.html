@@ -42,14 +42,23 @@
     </label>
     <label class="field"><span>Duration</span><select data-bind="duration"></select></label>
     <label class="field"><span>Shots</span><select data-bind="shots"></select></label>
-    <label class="field checkbox">
-      <input type="checkbox" data-bind="thinking"><span>Thinking</span>
-    </label>
-    <!-- Details + Creativity. Rendered by renderSliders() in app.js from
-         defaults.detail_levels and the model's creativity_presets, because
-         both the notch count and the notch labels are config. -->
-    <div class="sliders" data-bind="slider_block"></div>
   </div>
+
+  <!-- Details + Creativity. Rendered by renderSliders() in app.js from
+       defaults.detail_levels and the model's creativity_presets, because
+       both the notch count and the notch labels are config. -->
+  <div class="sliders" data-bind="slider_block"></div>
+
+  <!-- Length, Thinking and Include in one fold, like the image builders
+       (23 Dec 2026). Closed is display:none by class, so all are still sent. -->
+  <section class="fold" data-fold="output" data-fold-key="video-output" data-fold-open>
+    <button type="button" class="fold-head"><span class="fold-title">Output</span><span class="fold-summary"></span></button>
+    <div class="fold-body"><div class="row" data-bind="output_block">
+      <label class="field checkbox">
+        <input type="checkbox" data-bind="thinking"><span>Thinking</span>
+      </label>
+    </div></div>
+  </section>
 
   <div class="references mmd-director">
     <!-- Toolbar. Mode pills left, actions right, exactly as the node reads
@@ -90,6 +99,9 @@
            target="_blank" rel="noreferrer noopener"></a>
       </div>
     </div>
+
+    <!-- What Auto detect picked, said before Generate (21 Dec 2026). -->
+    <p class="mmd-auto" data-bind="auto_mode" aria-live="polite" hidden></p>
 
     <!-- Two lanes, not three: the node puts images and video together and
          keeps audio on its own, because the file limits and the crop rules

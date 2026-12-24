@@ -179,7 +179,7 @@ export class SegmentStream {
 
   #flush() {
     if (!this.current) return;
-    const seg = { label: this.current.label, body: this.current.body.trim() };
+    const seg = { label: this.current.label, body: tidyBody(this.current.body) };
     this.current = null;
     // Swallowed before it is emitted OR streamed. The refusal segment is
     // never discardable — it is how a model declines, and hiding that would

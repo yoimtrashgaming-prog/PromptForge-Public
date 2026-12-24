@@ -620,7 +620,17 @@ export function createStorage(rootDir, config) {
   }
 
   function setPrefs(username, patch) {
-    const merged = { ...getPrefs(username), ...patch, username };
+    const before = getPrefs(username);
+    const merged = { ...before, ...patch, username };
+    // Kept per model, and merged per model: a page sends the model it changed,
+    // so a second tab with an older copy cannot undo the others. null takes a
+    // model's entry out.
+    for (const key of ['system_prompts', 'omit_segments', 'chat_prompt_formats']) {
+      if (!patch[key]) continue;
+      merged[key] = Object.fromEntries(
+        Object.entries({ ...before[key], ...patch[key] }).filter(([, v]) => v !== null)
+      );
+    }
     writeJson(path.join(userDir(username), 'preferences.json'), merged);
     return merged;
   }
@@ -878,6 +888,11 @@ export function createStorage(rootDir, config) {
         );
       }
       Object.assign(existing, { title: name, models, body: text, updated_at: now });
+      // Not the default for a model it is no longer written for.
+      if (Array.isArray(existing.default_for)) {
+        existing.default_for = existing.default_for.filter((k) => modelsOf(existing).includes(k));
+        if (!existing.default_for.length) delete existing.default_for;
+      }
       writeBlocks(all);
       return existing;
     }
@@ -914,7 +929,7 @@ export function createStorage(rootDir, config) {
    */
   function defaultSystemPrompt(modelKey) {
     const found = readBlocks().find(
-      (b) => !b.archived && Array.isArray(b.default_for) && b.default_for.includes(modelKey)
+      (b) => !b.archived && Array.isArray(b.default_for) && b.default_for.includes(modelKey) && modelsOf(b).includes(modelKey)
     );
     return found ? { ...found, models: modelsOf(found) } : null;
   }

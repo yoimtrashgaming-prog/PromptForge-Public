@@ -11,12 +11,18 @@
 //
 // Runs last, after every pass that edits text, so none of them touches it.
 
+import { membersOf, splitTags } from './negative.mjs';
+
 // A new line separates tags too: a model that puts a trigger word on its own
-// line has still kept it.
-const split = (s) => String(s ?? '').split(/[,\n]/).map((t) => t.trim()).filter(Boolean);
+// line has still kept it. A bracketed group typed under one weight is one
+// item: cut at its comma, half could go missing and leave a lone bracket.
+const split = (s) => String(s ?? '').split('\n').flatMap(splitTags);
 // The same tag spelled with spaces or underscores, or with its parentheses
 // escaped by server/parens.mjs, is the same tag.
 const norm = (t) => t.toLowerCase().replace(/\\([()])/g, '$1').replace(/[_\s]+/g, ' ').trim();
+
+/** What a list already says: each item, and each tag inside a bracketed group. */
+const held = (text) => new Set(split(text.replace(/\\([()])/g, '$1')).flatMap((t) => [norm(t), ...(t.startsWith('(') ? membersOf(t).map(norm) : [])]));
 
 /** The camera picks' payloads in this model's dialect: Angle, How close, Light from. */
 export function cameraPicks(model, controls = {}) {
@@ -45,7 +51,7 @@ export function keepAsWritten(model, controls = {}, segments = []) {
   if (pos && model.tag_style) {
     // Tag by tag: a trigger word the model kept but moved is still there.
     const want = [...split(positive), ...cameraPicks(model, controls).flatMap(split).map((t) => spell(model, t))];
-    const have = new Set(split(pos.body).map(norm));
+    const have = held(pos.body);
     const missing = want.filter((t) => !have.has(norm(t)) && have.add(norm(t)));
     if (missing.length) {
       pos.body = [pos.body.trim().replace(/,\s*$/, ''), ...missing].filter(Boolean).join(', ');
@@ -66,7 +72,7 @@ export function keepAsWritten(model, controls = {}, segments = []) {
       segments.push({ label: 'Negative prompt', body: negative });
       added.push(negative);
     } else {
-      const have = new Set(split(neg.body).map(norm));
+      const have = held(neg.body);
       const missing = split(negative).filter((t) => !have.has(norm(t)) && have.add(norm(t)));
       if (missing.length) {
         neg.body = [neg.body.trim().replace(/,\s*$/, ''), ...missing].filter(Boolean).join(', ');

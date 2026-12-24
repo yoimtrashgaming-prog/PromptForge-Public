@@ -148,6 +148,15 @@ const BASE = {
   check('a missing document is an empty list', loadModifierVocabulary(ROOT, 'nope.md').size === 0);
 }
 
+// ── a weighted group, and a face (24 Dec 2026) ───────────────
+{
+  const real = new Set(['1girl', 'red hair', 'blue eyes', '^_^']);
+  const o = { known: (x) => real.has(x), resolve: null };
+  const out = tagPass('Core tags: 1girl, (red hair, blue eyes:1.1), ^_^, not a tag\nDescription: She waits.', o);
+  check('a weighted group and a face come through, a fake tag does not',
+    out.text === '1girl, (red hair, blue eyes:1.1), ^_^, She waits.', out.text);
+}
+
 console.log(`${passed} passed, ${failures.length} failed`);
 for (const f of failures) console.log(`  FAIL  ${f}`);
 process.exit(failures.length ? 1 : 0);

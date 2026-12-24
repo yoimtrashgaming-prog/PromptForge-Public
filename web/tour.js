@@ -13,6 +13,8 @@ let active = null;
 
 function visible(el) {
   if (!el || el.closest('[hidden]')) return false;
+  // Behind the closed header menu is still a stop: show() opens the menu.
+  if (el.closest('#topmenu-list')) return true;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0;
 }
@@ -78,6 +80,11 @@ function onKey(e) {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
 }
 
+function openMenu(open) {
+  document.querySelector('#topmenu')?.classList.toggle('open', open);
+  document.querySelector('#btn-topmenu')?.setAttribute('aria-expanded', String(open));
+}
+
 /** Move to the next stop that is on screen, in direction `dir`. */
 function go(dir) {
   let i = active.at + dir;
@@ -92,6 +99,7 @@ function show(i) {
   const step = TOUR_STEPS[i];
   const el = find(step);
   active.el = el;
+  openMenu(Boolean(el.closest('#topmenu-list')));
   // Count only the stops this account can see, so it never says "3 of 19"
   // and then ends at 12.
   const shown = TOUR_STEPS.filter((s) => find(s));
@@ -169,6 +177,7 @@ export function endTour() {
   if (!active) return;
   const { ring, bubble, shield, dim, onEnd } = active;
   active = null;
+  openMenu(false);
   ring.remove();
   bubble.remove();
   shield.remove();

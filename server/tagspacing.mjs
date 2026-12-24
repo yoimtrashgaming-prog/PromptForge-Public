@@ -10,11 +10,12 @@
 //   - emoticon tags spelled with an underscore: `o_o`, `x_x`, `^_^`;
 //   - score tags (`score_7`, `score_8_up`), which keep their underscore on the
 //     models that use them;
+//   - `<lora:my_style:0.8>`, where the underscore is part of a file name;
 //   - any tag the person typed themselves, exactly as typed.
 
 const BETWEEN = /(?<=[\p{L}\p{N})\\])_(?=[\p{L}\p{N}(\\])/gu;
 // A face, not a phrase: one character (or none) either side of the underscore.
-const EMOTICON = /^\(?[^\p{L}\p{N}]?[\p{L}\p{N}]?_[\p{L}\p{N}]?[^\p{L}\p{N}]?\)?$/u;
+export const EMOTICON = /^\(?[^\p{L}\p{N}]?[\p{L}\p{N}]?_[\p{L}\p{N}]?[^\p{L}\p{N}]?\)?$/u;
 const SCORE = /^\(?score_\d/i;
 
 const tagsOf = (text) => String(text ?? '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
@@ -28,8 +29,9 @@ export function spaceUnderscores(text, protectedTexts = []) {
   let changed = 0;
   const out = String(text ?? '').split(',').map((piece) => {
     const tag = piece.trim();
-    if (!tag.includes('_') || kept.has(tag.toLowerCase()) || SCORE.test(tag) || EMOTICON.test(tag)) return piece;
-    const spaced = piece.replace(BETWEEN, ' ');
+    if (!tag.includes('_') || kept.has(tag.toLowerCase()) || SCORE.test(tag) || EMOTICON.test(tag.replace(/^\((.+?):[\d.]+\)$/, '$1')) || /^\(?embedding:/i.test(tag)) return piece;
+    // The LoRA's own name stays; a tag beside it in the same piece does not.
+    const spaced = piece.split(/(<\w+:[^>]*>)/).map((part, i) => (i % 2 ? part : part.replace(BETWEEN, ' '))).join('');
     if (spaced !== piece) changed += 1;
     return spaced;
   });

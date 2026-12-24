@@ -35,9 +35,23 @@
 // Deliberately NOT doing anything about length, ordering, or which tags are
 // sensible. Those are judgement, and judgement belongs in prompts/.
 
-import { normaliseTag } from './negative.mjs';
+import { membersOf, normaliseTag, splitTags as split } from './negative.mjs';
 
-const split = (s) => String(s ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+/** `(red hair, blue eyes:1.1)`: several tags under one weight. */
+const isGroup = (item) => /^\(.*,.*\)$/s.test(item);
+
+/**
+ * Is this written the way danbooru writes `name_(series)`: a name, then
+ * brackets? The weight comes off first. `(soft lighting:1.2)` and
+ * `(from above)` have no name in front, so the brackets are emphasis.
+ * Until 24 Dec 2026 they counted as invented names, and every weighted tag
+ * was deleted from the finished prompt.
+ */
+function nameWithSeries(raw) {
+  const bare = raw.replace(/\\([()])/g, '$1');
+  const name = /^\((.*):\s*[\d.]+\)$/.exec(bare)?.[1].trim() ?? bare;
+  return /^[^\s(].*\([^()]*\)$/s.test(name) ? name : null;
+}
 
 /**
  * Does this comma-separated item read as prose rather than a tag?
@@ -88,6 +102,11 @@ export function cleanPositive(positive, opts = {}) {
     for (const tag of split(source)) spared.add(normaliseTag(tag));
   }
   spared.delete('');
+  // The brief is a sentence, not a tag list: "zani (new game) in the rain"
+  // names a tag the split above only finds between two commas.
+  const words = (s) => ` ${normaliseTag(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const typed = (opts.protected ?? []).map(words);
+  const wasTyped = (key) => typed.some((t) => t.includes(words(key)));
 
   const seen = new Set();
   const kept = [];
@@ -102,7 +121,7 @@ export function cleanPositive(positive, opts = {}) {
     // Once the prose tail starts it runs to the end, so everything from here
     // is passed through untouched - including any repetition inside it, which
     // is a sentence doing its job rather than a tag list degenerating.
-    if (inProse || looksLikeProse(raw)) {
+    if (inProse || (!isGroup(raw) && looksLikeProse(raw))) {
       inProse = true;
       kept.push(raw);
       continue;
@@ -136,17 +155,14 @@ export function cleanPositive(positive, opts = {}) {
     // character (4,701 posts) was deleted as "invented". Seen in the journal on
     // 9 and 11 Sep 2026, and it is what a user reported as character
     // identification failing.
-    if (
-      opts.known &&
-      !spared.has(key) &&
-      /\([^)]*\)\s*$/.test(raw) &&
-      !opts.known(raw.replace(/\\([()])/g, '$1'))
-    ) {
+    const named = opts.known && !spared.has(key) && !isGroup(raw) ? nameWithSeries(raw) : null;
+    if (named && !opts.known(named) && !wasTyped(named)) {
       invented.push(raw);
       continue;
     }
 
     seen.add(key);
+    if (isGroup(raw)) for (const k of membersOf(raw)) seen.add(k);
     kept.push(raw);
   }
 

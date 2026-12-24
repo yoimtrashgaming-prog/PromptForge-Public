@@ -122,6 +122,29 @@ check('an empty secondary changes nothing',
 check('a missing general array does not throw',
   mergeReads([ANI, { key: 'x' }]).length === 4);
 
+// ── two people are two heads (24 Dec 2026) ───────────────────
+{
+  const pair = [t('2girls', 0.98), t('blonde_hair', 0.9), t('black_hair', 0.85), t('blue_eyes', 0.8), t('red_eyes', 0.7), t('grey_hair', 0.1)];
+  const kept = tags(resolveColourConflicts(pair));
+  check('with two people both hair and eye colours stay', ['blonde_hair', 'black_hair', 'blue_eyes', 'red_eyes'].every((x) => kept.includes(x)), kept.join());
+  check('...a colour it is unsure of still goes', !kept.includes('grey_hair'), kept.join());
+  const one = tags(resolveColourConflicts([t('1girl', 0.98), ...pair.slice(1)]));
+  check('...and one person still has one hair colour', !one.includes('black_hair'), one.join());
+  const both = tags(mergeReads([
+    { key: 'a', general: [t('1girl', 0.9), t('1boy', 0.9), t('blonde_hair', 0.9)] },
+    { key: 'b', general: [t('black_hair', 0.8), t('grey_hair', 0.2)] },
+  ]));
+  check('...a second tagger can add the second person', both.includes('black_hair') && !both.includes('grey_hair'), both.join());
+}
+
+{
+  const solo = tags(mergeReads([
+    { key: 'a', general: [t('1girl', 0.99), t('solo', 0.97), t('2girls', 0.07), t('green_eyes', 0.62)] },
+    { key: 'b', general: [t('1girl', 0.99), t('solo', 0.95), t('grey_eyes', 0.55)] },
+  ]));
+  check('a stray 2girls does not give a solo picture two eye colours', !solo.includes('grey_eyes'), solo.join());
+}
+
 if (failures.length) {
   console.log(`\n${failures.length} FAILED:`);
   for (const f of failures) console.log(`  ${f}`);

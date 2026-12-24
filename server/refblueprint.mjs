@@ -72,12 +72,12 @@ export function reusableReferenceAnalysis(model, brief, controls = {}, defaults 
 }
 
 const LEAVE_TOPICS = [
-  ['background', 'setting', 'scene', 'location', 'environment', 'room', 'place', 'backdrop', 'surround', 'everything around'],
+  ['background', 'setting', 'scene', 'location', 'environment', 'room', 'places?\\b', 'backdrop', 'surround', 'everything around'],
   ['cloth', 'outfit', 'footwear', 'shoe', 'what they wear', 'dress', 'costume', 'garment', 'uniform'],
   ['accessor', 'jewel', 'outfit'],
   ['hair'],
   ['eye'],
-  ['who', 'character(?!istic)', 'identity', 'face', 'same person', 'same girl', 'same guy', 'same woman', 'same man'],
+  ['who(?:se)?\\b', 'character(?!istic)', 'identity', 'face', 'same person', 'same girl', 'same guy', 'same woman', 'same man'],
   ['body'],
   ['pose', 'posture', 'doing'],
   ['light'],
@@ -87,6 +87,8 @@ const LEAVE_TOPICS = [
 ];
 const NEGATION = /\b(no|not|don'?t|do not|without|ignore|leave|except|skip|drop|minus|never)\b/i;
 
+const ASKS = /\b(just|only|keep|copy|take|use|reproduce|recreate|match|same|want|include|with|focus|get|need|love|like|give|show)\b/i;
+
 const topicsIn = (text) => {
   const t = ` ${String(text).toLowerCase()} `;
   return LEAVE_TOPICS.map((words, i) => (words.some((w) => new RegExp(`\\b${w}`).test(t)) ? i : -1)).filter((i) => i >= 0);
@@ -95,9 +97,32 @@ const topicsIn = (text) => {
 /** The topics a note asks FOR — negated clauses left out. */
 function askedTopics(note) {
   const asked = new Set();
-  for (const clause of String(note ?? '').split(/[,.;]|\bbut\b/i)) {
-    if (!clause.trim() || NEGATION.test(clause)) continue;
-    for (const i of topicsIn(clause)) asked.add(i);
+  // "do not copy the hair, outfit or background" is one refusal of three
+  // things: it runs on over the commas until the sentence ends, a "but", or a
+  // clause that asks again. Read clause by clause, the outfit and background
+  // counted as asked FOR and came off the LEAVE list.
+  for (const sentence of String(note ?? '').split(/[.;\n]|\bbut\b/i)) {
+    let refusing = false;
+    const clauses = sentence.split(',');
+    // Only a list that ends "..., x or y" runs on: "not her face, her outfit"
+    // is two asks.
+    const runsOn = (from) => {
+      for (const c of clauses.slice(from + 1)) {
+        if (ASKS.test(c) && !NEGATION.test(c)) return false;
+        if (/\b(or|nor)\b/i.test(c)) return true;
+      }
+      return false;
+    };
+    for (const [i, clause] of clauses.entries()) {
+      if (!clause.trim()) continue;
+      if (NEGATION.test(clause)) {
+        refusing = runsOn(i);
+        continue;
+      }
+      if (ASKS.test(clause)) refusing = false;
+      if (refusing) continue;
+      for (const topic of topicsIn(clause)) asked.add(topic);
+    }
   }
   return asked;
 }

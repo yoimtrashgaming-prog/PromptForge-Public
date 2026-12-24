@@ -31,9 +31,12 @@ import { freePort } from './lib/freeport.mjs';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { spawn } from 'node:child_process';
 import YAML from 'yaml';
+import { serverSource } from './lib/sources.mjs';
 
+const ROOT = path.resolve(import.meta.dirname, '..');
 const APP_PORT = await freePort(8097);
 const BASE = `http://127.0.0.1:${APP_PORT}`;
 
@@ -673,6 +676,21 @@ try {
           `sent ${JSON.stringify(probes[key])}, got ${JSON.stringify(got.json?.preferences?.[key])}`);
       }
 
+      // Two tabs: each sends only the model it changed, and neither undoes
+      // the other. null is "back to the default" and leaves no entry.
+      const setPref = async (preferences) =>
+        (await owner.call('POST', '/api/account', { body: { preferences } })).json?.preferences;
+      await setPref({ system_prompts: { illustrious: 'base' }, omit_segments: { illustrious: [] } });
+      const both = await setPref({ system_prompts: { anima: 'base' }, omit_segments: { anima: ['Reasoning'] } });
+      check('a per-model preference from one tab leaves another model alone',
+        both?.system_prompts?.illustrious === 'base' && both?.system_prompts?.anima === 'base' &&
+          Array.isArray(both?.omit_segments?.illustrious) && Array.isArray(both?.omit_segments?.anima),
+        JSON.stringify([both?.system_prompts, both?.omit_segments]));
+      const back = await setPref({ system_prompts: { illustrious: null } });
+      check('...and null takes one entry out, the rest staying',
+        !('illustrious' in (back?.system_prompts ?? {})) && back?.system_prompts?.anima === 'base',
+        JSON.stringify(back?.system_prompts));
+
       // The standing instruction is free text going into every prompt this
       // person generates, so its length is enforced server-side and not only
       // by the textarea.
@@ -928,6 +946,66 @@ try {
     await owner.call('POST', '/api/admin/users/friendo/grant', { body: { grant: 'caption', on: false } });
     const capClosed = await friend.call('POST', '/api/caption?style=illustrious', { body: {} });
     check('...and closes on revoke', capClosed.status === 403, `got ${capClosed.status}`);
+
+    // LoRA training is asked for in three places that each check on their own:
+    // the admin routes, TrainFlow's pages and its WebSocket.
+    const socketStatus = (who) => new Promise((resolve, reject) => {
+      const req = http.request(`${BASE}/trainflow/ws`, {
+        headers: { cookie: who.cookie ?? '', connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' },
+      });
+      req.on('response', (r) => { r.resume(); resolve(r.statusCode); });
+      req.on('upgrade', (r, s) => { s.destroy(); resolve(r.statusCode); });
+      req.on('error', reject);
+      req.end();
+    });
+    const training = async (who) => [
+      (await who.call('GET', '/api/admin/training/status')).status,
+      (await who.call('GET', '/trainflow/')).status,
+      await socketStatus(who),
+    ];
+    const trainBefore = await training(friend);
+    check('without the grant, training is refused in all three places', trainBefore.every((s) => s === 403), trainBefore.join(' '));
+    await owner.call('POST', '/api/admin/users/friendo/grant', { body: { grant: 'train', on: true } });
+    const trainAfter = await training(friend);
+    check('the train grant opens all three', trainAfter.every((s) => s !== 403 && s !== 401), trainAfter.join(' '));
+    const trainOwner = await training(owner);
+    check('...and the owner never needs it', trainOwner.every((s) => s !== 403 && s !== 401), trainOwner.join(' '));
+
+    // Every admin route the server names, tried by someone holding every
+    // grant. Only what a grant is for may open. The list is read from the
+    // source, so a route added or moved later is covered without being added here.
+    for (const grant of ['offload', 'render', 'caption']) {
+      await owner.call('POST', '/api/admin/users/friendo/grant', { body: { grant, on: true } });
+    }
+    const source = serverSource(ROOT);
+    const adminRoutes = [...new Set(source.match(/\/api\/admin\/[a-z0-9/_-]+/g))]
+      .filter((r) => !r.startsWith('/api/admin/training') && r !== '/api/admin/models/unload');
+    const opened = [];
+    for (const route of adminRoutes) {
+      for (const method of ['GET', 'POST', 'PUT', 'DELETE']) {
+        const r = await friend.call(method, route, method === 'GET' ? {} : { body: {} });
+        if (r.status !== 403) opened.push(`${method} ${route} ${r.status}`);
+      }
+    }
+    check(`all ${adminRoutes.length} other admin routes stay the owner's, whatever is granted`,
+      adminRoutes.length >= 15 && opened.length === 0, opened.join(', ') || `${adminRoutes.length} routes found`);
+    for (const grant of ['offload', 'render', 'caption', 'train']) {
+      await owner.call('POST', '/api/admin/users/friendo/grant', { body: { grant, on: false } });
+    }
+    const trainClosed = await training(friend);
+    check('the train grant closes on revoke', trainClosed.every((s) => s === 403), trainClosed.join(' '));
+
+    // Nothing under /api/ answers a stranger except signing in.
+    const stranger = client();
+    const answered = [];
+    for (const route of [...new Set(source.match(/'\/api\/[a-z0-9/_-]+'/g))].map((r) => r.slice(1, -1))) {
+      if (route.startsWith('/api/auth')) continue;
+      for (const method of ['GET', 'POST']) {
+        const r = await stranger.call(method, route, method === 'GET' ? {} : { body: {} });
+        if (r.status !== 401) answered.push(`${method} ${route} ${r.status}`);
+      }
+    }
+    check('no API route answers someone who is not signed in', answered.length === 0, answered.join(', '));
   }
 
   // ── 10. logout ───────────────────────────────────────────

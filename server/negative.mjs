@@ -38,8 +38,10 @@ export function normaliseTag(tag) {
   return String(tag ?? '')
     .trim()
     .toLowerCase()
-    // Strip one layer of weight syntax: (tag:1.30) -> tag
+    // Strip one layer of weight syntax: (tag:1.30) -> tag, and the tail a
+    // group leaves on its last member: blue eyes:1.1) -> blue eyes
     .replace(/^\((.*):\s*[\d.]+\)$/, '$1')
+    .replace(/^([^(]+):\s*\d+(?:\.\d+)?\)$/, '$1')
     // Illustrious-style emphasis, and stray brackets from a malformed weight.
     .replace(/[()[\]{}]/g, '')
     .replace(/_/g, ' ')
@@ -47,7 +49,54 @@ export function normaliseTag(tag) {
     .trim();
 }
 
-const split = (s) => String(s ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+/**
+ * A comma list as its items, a bracketed group kept whole.
+ *
+ * `(red hair, blue eyes:1.1)` is one weight over two tags. Cut at its comma it
+ * was judged as two halves, and dropping one ("red hair" already in the list)
+ * left the other holding a lone bracket (24 Dec 2026). Only a bracket that
+ * opens an item starts a group, so `:(` stays a face; a group that never
+ * closes is read the old way.
+ */
+export function splitTags(s) {
+  const pieces = String(s ?? '').split(',');
+  const depthOf = (t) => {
+    const bare = t.replace(/\\[()]/g, '');
+    return (bare.match(/\(/g) ?? []).length - (bare.match(/\)/g) ?? []).length;
+  };
+  const out = [];
+  for (let i = 0; i < pieces.length; i += 1) {
+    if (/^\s*\(/.test(pieces[i]) && depthOf(pieces[i]) > 0) {
+      let depth = 0;
+      let end = i;
+      // Forty tags is a long group; looking further only made a runaway list slow.
+      const last = Math.min(pieces.length, i + 40);
+      for (; end < last; end += 1) {
+        depth += depthOf(pieces[end]);
+        if (depth <= 0) break;
+      }
+      if (depth === 0 && end < last) {
+        out.push(pieces.slice(i, end + 1).join(','));
+        i = end;
+        continue;
+      }
+    }
+    out.push(pieces[i]);
+  }
+  return out.map((t) => t.trim()).filter(Boolean);
+}
+
+/** `(red hair, blue eyes:1.1)` -> its tags; a single tag -> itself. */
+export const membersOf = (item) => (item.startsWith('(') ? item.split(',') : [item]).map(normaliseTag).filter(Boolean);
+
+/** A bracketed group with only the tags `keep` accepts, its weight kept; null when none are. */
+function groupOf(item, keep) {
+  const [, inner, tail] = /^\((.*?)((?::\s*[\d.]+)?\))$/s.exec(item) ?? [];
+  const left = (inner ?? '').split(',').map((t) => t.trim()).filter((t) => t && keep(normaliseTag(t)));
+  return left.length ? `(${left.join(', ')}${tail}` : null;
+}
+
+const split = splitTags;
 
 /**
  * Clean a generated negative prompt.
@@ -69,7 +118,7 @@ const split = (s) => String(s ?? '').split(',').map((t) => t.trim()).filter(Bool
 export function cleanNegative(negative, positives = [], opts = {}) {
   const banned = new Set();
   for (const source of positives) {
-    for (const tag of split(source)) banned.add(normaliseTag(tag));
+    for (const tag of split(source)) for (const k of membersOf(tag)) banned.add(k);
   }
   banned.delete('');
 
@@ -80,7 +129,7 @@ export function cleanNegative(negative, positives = [], opts = {}) {
   // be dropped as unknown.
   const spared = new Set();
   for (const source of opts.protected ?? []) {
-    for (const tag of split(source)) spared.add(normaliseTag(tag));
+    for (const tag of split(source)) for (const k of membersOf(tag)) spared.add(k);
   }
 
   const seen = new Set();
@@ -89,7 +138,18 @@ export function cleanNegative(negative, positives = [], opts = {}) {
   const contradictions = [];
   const unknown = [];
 
-  for (const raw of split(negative)) {
+  for (let raw of split(negative)) {
+    // A group loses the tags the positive asks for and keeps its weight.
+    const members = membersOf(raw);
+    if (members.length > 1 && members.some((k) => banned.has(k))) {
+      const left = groupOf(raw, (k) => !banned.has(k));
+      if (!left) {
+        contradictions.push(raw);
+        continue;
+      }
+      contradictions.push(...members.filter((k) => banned.has(k)));
+      raw = left;
+    }
     const key = normaliseTag(raw);
     if (!key) continue;
     if (banned.has(key)) {
@@ -134,6 +194,7 @@ export function cleanNegative(negative, positives = [], opts = {}) {
       unknown.push(raw);
     }
     seen.add(key);
+    for (const k of membersOf(raw)) seen.add(k);
     kept.push(raw);
   }
 
@@ -213,13 +274,21 @@ export function cleanNegative(negative, positives = [], opts = {}) {
  */
 export function capExtras(negative, defaults, max) {
   if (max == null || max < 0) return { text: negative, dropped: [] };
-  const floor = new Set(split(defaults).map(normaliseTag));
+  const floor = new Set(split(defaults).flatMap(membersOf));
   const kept = [];
   const dropped = [];
   let extras = 0;
   for (const raw of split(negative)) {
-    if (floor.has(normaliseTag(raw))) {
+    if (membersOf(raw).every((k) => floor.has(k))) {
       kept.push(raw);
+      continue;
+    }
+    // A group of defaults and extras: with no room left the extras come out
+    // of it and the defaults stay.
+    const own = extras >= max && membersOf(raw).length > 1 ? groupOf(raw, (k) => floor.has(k)) : null;
+    if (own) {
+      kept.push(own);
+      dropped.push(...membersOf(raw).filter((k) => !floor.has(k)));
       continue;
     }
     if (extras < max) {
@@ -233,18 +302,18 @@ export function capExtras(negative, defaults, max) {
 }
 
 export function ensureDefaults(negative, defaults, positives = []) {
-  const present = new Set(split(negative).map(normaliseTag));
+  const present = new Set(split(negative).flatMap(membersOf));
   const banned = new Set();
   for (const source of positives) {
-    for (const tag of split(source)) banned.add(normaliseTag(tag));
+    for (const tag of split(source)) for (const k of membersOf(tag)) banned.add(k);
   }
   banned.delete('');
 
   const missing = [];
   for (const raw of split(defaults)) {
-    const key = normaliseTag(raw);
-    if (!key || present.has(key) || banned.has(key)) continue;
-    present.add(key);
+    const keys = membersOf(raw);
+    if (keys.every((k) => present.has(k) || banned.has(k))) continue;
+    for (const k of keys) present.add(k);
     missing.push(raw);
   }
 

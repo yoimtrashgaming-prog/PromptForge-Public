@@ -174,7 +174,10 @@ export function parseCookies(header) {
     if (eq === -1) continue;
     const k = part.slice(0, eq).trim();
     if (!k) continue;
-    out[k] = decodeURIComponent(part.slice(eq + 1).trim());
+    const raw = part.slice(eq + 1).trim();
+    // Cookies are shared by every tool on this host, so one of them can hold a
+    // bare `%`. It must not lock the browser out of this app.
+    try { out[k] = decodeURIComponent(raw); } catch { out[k] = raw; }
   }
   return out;
 }

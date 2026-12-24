@@ -367,6 +367,23 @@ console.log('');
   }
 }
 
+// ── every shape a model has sent the words in (24 Dec 2026) ──
+{
+  const run = (args) => {
+    const store = stubStore({});
+    createToolbox(store).run('search_tags', args);
+    return [...new Set(store.calls.map((c) => c.query))].join('|');
+  };
+  const asList = run({ queries: ['beauty mark', 'mole'] });
+  check('a list written as text is a list', run({ queries: '["beauty mark","mole"]' }) === asList, run({ queries: '["beauty mark","mole"]' }));
+  check('...and so are words with commas', run({ query: 'beauty mark, mole' }) === asList, run({ query: 'beauty mark, mole' }));
+  const store = stubStore({});
+  createToolbox(store).run('search_tags', { queries: ['mole'], limit: null });
+  const plain = stubStore({});
+  createToolbox(plain).run('search_tags', { queries: ['mole'] });
+  check('a limit of null is no limit given', JSON.stringify(store.calls) === JSON.stringify(plain.calls), JSON.stringify(store.calls));
+}
+
 if (failures.length) {
   console.log(`  ${failures.length} FAILED:`);
   for (const f of failures) console.log(`    FAIL  ${f}`);

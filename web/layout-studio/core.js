@@ -37,7 +37,7 @@
     if(!o||o.bbox_coord_space!=='abs_centralized'||o.bbox_format!=='yxyx'||!Array.isArray(o.items)) throw Error('JSON MOSS attendu : abs_centralized et yxyx.');
     if(o.items.length>100) throw Error('Maximum : 100 éléments.');
     const items=o.items.map((i,n)=>{
-      if(!i||!['object','text'].includes(i.label)||typeof i.caption!=='string'||!Array.isArray(i.bbox)||i.bbox.length!==4) throw Error('Élément '+(n+1)+' invalide.');
+      if(!i||!['object','text','character'].includes(i.label)||typeof i.caption!=='string'||!Array.isArray(i.bbox)||i.bbox.length!==4) throw Error('Élément '+(n+1)+' invalide.');
       const [y1,x1,y2,x2]=i.bbox.map(v=>number(v,'Coordonnée'));
       const x=x1+w/2,y=y1+h/2;
       if(x<0||y<0||x2+w/2>w||y2+h/2>h||x2<=x1||y2<=y1) throw Error('Élément '+(n+1)+' hors du canvas. Vérifie les dimensions d’import.');
@@ -65,7 +65,7 @@
     const ids=new Set();
     const items=raw.items.map((i,n)=>{
       let id=typeof i.id==='string'?i.id:uid();if(ids.has(id))id=uid();ids.add(id);
-      return {id,name:String(i.name||'Élément '+(n+1)).slice(0,200),label:i.label==='text'?'text':'object',caption:String(i.caption||'').slice(0,20000),text:String(i.text||'').slice(0,20000),color:/^#[a-f0-9]{6}$/i.test(i.color)?i.color:palette[n%palette.length],...box(i,w,h)};
+      return {id,name:String(i.name||'Élément '+(n+1)).slice(0,200),label:['text','character'].includes(i.label)?i.label:'object',caption:String(i.caption||'').slice(0,20000),text:String(i.text||'').slice(0,20000),color:/^#[a-f0-9]{6}$/i.test(i.color)?i.color:palette[n%palette.length],...box(i,w,h)};
     });
     return {version:1,w,h,caption:String(raw.caption||'').slice(0,30000),meta:String(raw.meta||'').slice(0,1000),items,strokes,background,paintVisible:raw.paintVisible!==false};
   }

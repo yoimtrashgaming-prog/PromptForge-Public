@@ -758,6 +758,27 @@ try {
       listed.body?.entries?.find((e) => e.name === 'dropped')?.has_comfy === true);
   }
 
+  // ── 7b. names and stale pictures (24 Dec 2026) ──
+  console.log('\nnames that clash, and a name used again');
+  {
+    writeFileSync(path.join(SHARED_DIR, 'copied-in.PNG'), PNG);
+    const got = await api('GET', '/api/shared-images/copied-in/file', { user: userA, raw: true });
+    check('a picture copied in as .PNG opens', got.status === 200, String(got.status));
+
+    const long = 'a-very-long-name-'.repeat(6);
+    const one = await api('POST', '/api/shared-images', { user: userA, body: { name: long, image: DATA_URI, text: 'x' } });
+    const two = await api('POST', '/api/shared-images', { user: userA, body: { name: long, image: DATA_URI, text: 'x' } });
+    const names = [one, two].map((r) => r.body?.image?.name ?? r.body?.name ?? r.body?.entry?.name);
+    check('two pictures with one long name both save', one.status < 300 && two.status < 300 && names[0] !== names[1], JSON.stringify([two.status, two.body?.message ?? names]));
+
+    // The browser keeps a picture by its address, and a freed name is used again.
+    const first = await api('GET', `/api/shared-images/${names[0]}/file`, { user: userA, raw: true });
+    const tag = first.res.headers.get('etag');
+    check('a picture is asked for again, not kept for an hour', /no-cache/.test(first.res.headers.get('cache-control') ?? '') && Boolean(tag), first.res.headers.get('cache-control'));
+    const again = await fetch(`${BASE}/api/shared-images/${names[0]}/file`, { headers: { 'x-promptforge-user': userA, 'if-none-match': tag ?? '' } });
+    check('...and the same one is not sent twice', again.status === 304, String(again.status));
+  }
+
   // ── 8. what the browser is told ──
   //
   // The listing carries the limits the upload form needs. It must NOT carry

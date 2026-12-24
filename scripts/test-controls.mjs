@@ -1232,6 +1232,20 @@ try {
   const naOut = await generate({ aspect_ratio: 'N/A' });
   check('an N/A aspect strips nothing from the output',
     /2:3[ _]portrait/.test(naOut['Positive prompt'] ?? ''), naOut['Positive prompt']);
+
+  // A format a model no longer offers can
+  // still arrive from a tab left open. It must be written as the default one,
+  // not with every format at once.
+  const systemFor = async (mode) => {
+    lastRequest = null;
+    await generateStatus({ mode }, 'moss');
+    return lastRequest?.messages?.find((m) => m.role === 'system')?.content ?? '';
+  };
+  const asDefault = await systemFor('Natural language');
+  const asRemoved = await systemFor('A format that is gone');
+  check('a format that was removed is written as the default one',
+    asDefault.length > 0 && asRemoved === asDefault, `${asDefault.length} against ${asRemoved.length} characters`);
+  check('...and MOSS is not asked for a tag line', !/(Format|Mode): Hybrid|one line of tags/.test(asDefault));
 } catch (err) {
   failures.push(`suite threw — ${err.message}`);
 } finally {

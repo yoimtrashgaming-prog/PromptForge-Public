@@ -94,6 +94,15 @@ export function keyframeMessage(block, { brief = '' } = {}) {
   return lines.join('\n');
 }
 
+/** The model declining to look: "I'm unable to complete this request." */
+export function declined(text) {
+  const answer = String(text ?? '').replace(/^[\s\S]*<\/think>/i, '').trim().replace(/’/g, "'");
+  // A short reading can open the same way: "I'm unable to make out the face,
+  // but a woman in red...". So it has to say what it will not DO.
+  return answer.length < 400 &&
+    /^(?:unfortunately,? |(?:i'?m |i am )?(?:very |really |so )?sorry\b[^a-z]*(?:but )?|i apologi[sz]e\b[^a-z]*(?:but )?)?(?:i'?m unable to|i am unable to|i can'?t|i cannot|i won'?t|i'?m not able to|i am not able to)(?: be able to)?(?:\s*[.!]?\s*$| (?:help|assist|comply|complete|fulfil|do (?:this|that)|process|continue|provide|engage|analy[sz]e|describe (?:this|that|the (?:image|picture|photo))|view|respond))/i.test(answer);
+}
+
 /**
  * A reading, or null.
  *

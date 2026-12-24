@@ -237,6 +237,53 @@ const check = (what, ok, detail) => {
   t.release();
 }
 
+// ── told the first place, and able to leave (24 Dec 2026) ────
+{
+  const q = createQueue({ concurrency: 1, name: 'test' });
+  const a = q.enqueue({ user: 'friendo' });
+  const b = q.enqueue({ user: 'alex' });
+  const told = [];
+  b.onPosition((p) => told.push(p));
+  await a.started;
+  await new Promise((r) => setTimeout(r, 5));
+  check('the first person waiting is told they are waiting', told[0] === 1, JSON.stringify(told));
+
+  const c = q.enqueue({ user: 'sam' });
+  const stop = new AbortController();
+  const turn = c.turn?.(stop.signal);
+  stop.abort();
+  check('Stop while waiting gives up the turn', (await turn) === false);
+  check('...and leaves the line at once', !q.stats().jobs.some((j) => j.user === 'sam'), JSON.stringify(q.stats().jobs));
+  check('...a job already stopped never joins it', (await q.enqueue({ user: 'sam' }).turn?.(AbortSignal.abort())) === false);
+  a.release();
+  check('...and the next person still gets theirs', (await b.turn?.(new AbortController().signal)) === true);
+  b.release();
+  check('nothing is left behind', q.stats().running === 0 && q.stats().waiting === 0, JSON.stringify(q.stats()));
+}
+
+{
+  let cleared;
+  const q = createQueue({ concurrency: 1, name: 'test', beforeStart: () => new Promise((r) => { cleared = r; }) });
+  const a = q.enqueue({ user: 'friendo' });
+  const stop = new AbortController();
+  const turn = a.turn?.(stop.signal);
+  const b = q.enqueue({ user: 'alex' });
+  let started = false;
+  b.started.then(() => { started = true; });
+  await new Promise((r) => setTimeout(r, 5));
+  const first = cleared;
+  stop.abort();
+  await turn;
+  await new Promise((r) => setTimeout(r, 5));
+  check('a job stopped while the card is being cleared does not let the next in early', cleared === first && !started);
+  first();
+  await new Promise((r) => setTimeout(r, 5));
+  cleared();
+  await b.started;
+  check('...and the next still gets its turn', started || b.position === 0);
+  b.release();
+}
+
 if (failures.length) {
   console.log(`
 ${failures.length} FAILED:`);

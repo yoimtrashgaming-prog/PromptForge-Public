@@ -102,6 +102,13 @@ becomes(
 }
 
 // ── report ───────────────────────────────────────────────────
+// ── emphasis twice over (24 Dec 2026): came out as (\(masterpiece\)) ──
+check('((masterpiece)) is emphasis, left alone', escapeLiteralParens('((masterpiece)), 1girl').text === '((masterpiece)), 1girl', escapeLiteralParens('((masterpiece)), 1girl').text);
+check('...and a series name inside a weight is still escaped',
+  escapeLiteralParens('(makima (chainsaw man):1.2)').text === '(makima \\(chainsaw man\\):1.2)', escapeLiteralParens('(makima (chainsaw man):1.2)').text);
+
+check('emphasis over several tags is left alone', escapeLiteralParens('1girl, (red hair, blue eyes), solo').text === '1girl, (red hair, blue eyes), solo', escapeLiteralParens('1girl, (red hair, blue eyes), solo').text);
+
 if (failures.length) {
   console.log(`\n${failures.length} FAILED:`);
   for (const f of failures) console.log(`  ${f}`);

@@ -303,12 +303,19 @@ export function isDescriptiveWord(name, tagStore, characterPosts = 0) {
 const APPEARANCE_NOUNS = new Set([
   'hair', 'eye', 'eyes', 'skin', 'fur', 'wings', 'wing', 'tail', 'ears', 'ear',
   'horns', 'horn', 'pupils', 'irises', 'nails', 'lips', 'scales', 'feathers',
-  // The joined forms (12 Nov 2026): "a silver-haired girl" normalises to
-  // "silver haired girl", and `haired` was not here, so `silver` resolved
-  // silver_(pokemon) "via far the best known of that name" and the girl came
-  // back with his red hair and grey eyes.
+]);
+
+// The joined forms (12 Nov 2026): "a silver-haired girl" normalises to "silver
+// haired girl", so `silver` resolved silver_(pokemon) "via far the best known of
+// that name" and the girl came back with his red hair and grey eyes.
+const JOINED_NOUNS = new Set([
   'haired', 'eyed', 'skinned', 'furred', 'winged', 'tailed', 'eared', 'horned',
   'scaled', 'feathered', 'lipped',
+]);
+// Words that shade the colour after them: "silver blonde-haired". Any other word
+// there may be a name: "Ganyu blue-haired archer" lost her (24 Dec 2026).
+const SHADES = new Set([
+  'silver', 'platinum', 'gold', 'golden', 'ash', 'strawberry', 'dark', 'light', 'pale',
 ]);
 
 /**
@@ -341,6 +348,10 @@ export function isAppearanceModifier(name, brief) {
   const word = String(name).toLowerCase();
   if (word.includes('_') || word.includes(' ')) return false;
 
+  // "a silver-haired boy, Silver from Pokemon" is a look and a name.
+  // "silver from the moon" is still only a look.
+  if (new RegExp(`(^| )${word} from (?!(the|a|an|my|her|his|their|its)( |$))`).test(normalise(brief))) return false;
+
   for (const field of String(brief ?? '').split(/[,;\n]/)) {
     const words = normalise(field).split(' ').filter(Boolean);
     const at = words.indexOf(word);
@@ -351,6 +362,8 @@ export function isAppearanceModifier(name, brief) {
     if (APPEARANCE_NOUNS.has(words[at + 1])) return true;
     // "platinum blonde hair" — in front of another colour word that is.
     if (words[at + 2] && APPEARANCE_NOUNS.has(words[at + 2])) return true;
+    if (JOINED_NOUNS.has(words[at + 1])) return true;
+    if (SHADES.has(word) && JOINED_NOUNS.has(words[at + 2])) return true;
   }
   return false;
 }
@@ -537,39 +550,129 @@ export function namesAnothersSeries(gram, candidates, grams, candidatesOf) {
  *
  * So a bare tag among the candidates claims every candidate with its name.
  *
- * ── Unless the brief names the variant ──────────────────────────────────────
- *
- * 13 Nov 2026, a user's report: "Kurumi in her spirit form" came back as her
- * everyday look, because `tokisaki_kurumi_(spirit)` (1,668 posts) collapsed
- * into plain `tokisaki_kurumi`. The variant's own qualifier — "spirit",
- * "archon", "young", "lantern rite" — written in the brief as whole words
- * picks that variant instead. The franchise group is never a qualifier: it is
- * on every member, and naming the series picks nobody.
- *
- * @param normalisedBrief  the brief through normalise(), or '' for no brief
+ * A variant the brief asks for is swapped in afterwards; see formAskedFor.
  */
-export function collapseVariants(candidates, normalisedBrief = '') {
+export function collapseVariants(candidates) {
   const bare = new Set(candidates.filter((c) => !c.tag.includes('_(')).map((c) => c.tag));
   const groups = new Map();
   for (const c of candidates) {
     const name = namePart(c.tag);
     const key = bare.has(name) ? name : `${name}|${franchisePart(c.tag) ?? ''}`;
     const list = groups.get(key) ?? [];
-    list.push({ c, byBare: bare.has(name) });
+    list.push(c);
     groups.set(key, list);
   }
   const depth = (tag) => (tag.match(/_\(/g) ?? []).length;
-  const qualifiers = (tag, byBare) => {
-    const all = [...tag.matchAll(/_\(([^()]+)\)/g)].map((m) => normalise(m[1])).filter(Boolean);
-    return byBare ? all : all.slice(0, -1);
+  return [...groups.values()].map((list) =>
+    [...list].sort((a, b) => depth(a.tag) - depth(b.tag) || b.post_count - a.post_count)[0]);
+}
+
+/**
+ * The form of `tag` the brief asks for, or null: "Kurumi in her spirit form"
+ * is `tokisaki_kurumi_(spirit)`. Asked only once it is settled who is meant,
+ * so asking for a form never changes or loses the character. It did until
+ * 24 Dec 2026: "Hina in a swimsuit" weighed the swimsuit's own 2,423 posts
+ * against another Hina's 596 and resolved nobody.
+ *
+ * @param named  the characters sharing this name, from tagStore.charactersNamed
+ * @param brief  the brief as typed
+ */
+export function formAskedFor(tag, named, brief) {
+  const own = namePart(tag);
+  // As in collapseVariants: a bare tag owns every variant of its name,
+  // otherwise only those of the same series are the same person.
+  const byBare = named.some((r) => r.tag === own);
+  return named
+    .filter((r) => namePart(r.tag) === own
+      && (byBare || franchisePart(r.tag) === franchisePart(tag))
+      && namesForm(brief, r.tag, byBare))
+    .sort((a, b) => (b.post_count ?? 0) - (a.post_count ?? 0))[0]?.tag ?? null;
+}
+
+// Words that make the word before them a form: "spirit form", "casual clothes".
+const FORM_WORDS = new Set([
+  'form', 'version', 'ver', 'variant', 'mode', 'look', 'outfit', 'costume',
+  'clothes', 'clothing', 'attire',
+]);
+// Last words of qualifiers that are themselves something worn, so "in her
+// swimsuit" and "in her 1st costume" name them without a form word.
+const WORN_WORDS = new Set([
+  'costume', 'outfit', 'uniform', 'swimsuit', 'swimwear', 'bikini', 'dress',
+  'pajamas', 'loungewear', 'streetwear', 'wear', 'yukata', 'kimono', 'qipao',
+  'hoodie', 'suit',
+]);
+// Qualifiers that describe the person: "young Joseph Joestar" asks for one with
+// no form word, "Joseph Joestar and an old man" does not.
+const PERSON_WORDS = new Set([
+  'young', 'old', 'adult', 'child', 'teenage', 'teenager', 'female', 'male',
+]);
+
+/**
+ * Whether the brief asks for this variant of a character.
+ *
+ * The qualifier appearing somewhere is not enough, which was the rule until
+ * 24 Dec 2026: variants are called `cat`, `dragon` and `street`, so "Komeiji
+ * Koishi petting a cat" turned her into her cat form. It counts when it is
+ *   - followed by a form word ("in her spirit form"),
+ *   - something worn, after "in" or "wearing" ("in a swimsuit", "in a sailor
+ *     uniform") or alone in its field ("Hina, swimsuit"),
+ *   - two words or more straight after the name or after "as" ("Raiden Mei as
+ *     Herrscher of Thunder"),
+ *   - an age or gender directly before the name, or alone in the field after it
+ *     ("young Joseph Joestar", "Joseph Joestar, young"), or
+ *   - typed as the tag itself (`tokisaki_kurumi_(spirit)`).
+ *
+ * The first three must follow the character's name or stand directly before it,
+ * so a form asked of one character does not reach one named later. The
+ * franchise group is on every member and names no form; under a bare tag
+ * (`byBare`) the last group is a form like any other.
+ *
+ * DEAS carries the same rule in src-tauri/src/forge/character.rs.
+ */
+export function namesForm(brief, tag, byBare) {
+  const groups = [...tag.matchAll(/_\(([^()]+)\)/g)];
+  const quals = byBare ? groups : groups.slice(0, -1);
+  if (!quals.length) return false;
+  const plain = (t) => t.toLowerCase().replace(/\\/g, '').replace(/_/g, ' ');
+  const typed = plain(brief);
+  // Fields kept apart, so a cue never spans a comma.
+  const words = brief.split(/[,;.\n]/).map(normalise).filter(Boolean).join(' | ').split(' ');
+  const own = normalise(namePart(tag)).split(' ');
+  // The name's longest word stands for it: aliases may turn the order round.
+  const anchor = own.reduce((best, w) => (w.length >= best.length ? w : best), '');
+  const bound = (start, end) => {
+    if (words.slice(0, start).includes(anchor)) return true;
+    const after = words.slice(end);
+    const next = after.findIndex((w) => w !== '|');
+    return next >= 0 && after.slice(next, next + own.length).includes(anchor);
   };
-  return [...groups.values()].map((list) => {
-    const named = normalisedBrief
-      ? list.filter(({ c, byBare }) => qualifiers(c.tag, byBare).some((q) => hasPhrase(normalisedBrief, q)))
-      : [];
-    const pool = (named.length ? named : list).map(({ c }) => c);
-    return [...pool].sort((a, b) =>
-      (named.length ? 0 : depth(a.tag) - depth(b.tag)) || b.post_count - a.post_count)[0];
+  return quals.some((m) => {
+    if (typed.includes(plain(tag.slice(0, m.index + m[0].length)))) return true;
+    const q = normalise(m[1]).split(' ').filter(Boolean);
+    if (!q.length) return false;
+    const worn = WORN_WORDS.has(q.at(-1));
+    return words.some((_, at) => {
+      if (!q.every((w, i) => words[at + i] === w)) return false;
+      const end = at + q.length;
+      if (q.length === 1 && PERSON_WORDS.has(q[0])) {
+        if (words.slice(end, end + own.length).join(' ') === own.join(' ')) return true;
+        const before = words.slice(0, at - 1);
+        if (words[at - 1] === '|' && (words[end] ?? '|') === '|'
+          && before.slice(before.lastIndexOf('|') + 1).includes(anchor)) return true;
+      }
+      const form = FORM_WORDS.has(words[end]);
+      const article = ['a', 'an', 'the', 'her', 'his', 'their', 'its'].includes(words[at - 1]);
+      const before = words[article ? at - 2 : at - 1];
+      const next = words[end] ?? '|';
+      const worded = ['in', 'wearing', 'wears'].includes(before);
+      // "in a sailor uniform": the form, then what kind of garment it is.
+      const garment = worded && WORN_WORDS.has(next);
+      const field = worn && words[at - 1] === '|' && next === '|';
+      // "Dan Heng Imbibitor Lunae", "Raiden Mei as Herrscher of Thunder".
+      if (q.length > 1 && ['as', own.at(-1)].includes(before) && words.slice(0, at).includes(anchor)) return true;
+      return (form || garment || field || (worn && worded))
+        && bound(at, form || garment ? end + 1 : end);
+    });
   });
 }
 
@@ -678,7 +781,7 @@ export function dominantCandidate(candidates) {
  * which is what keeps a two-word phrase from resolving to someone because an
  * alias happens to spell it.
  */
-export function fullNameOf(gram, tagStore, minPostCount = 50, normalisedBrief = '') {
+export function fullNameOf(gram, tagStore, minPostCount = 50) {
   if (!tagStore?.aliasTarget) return null;
   const words = String(gram).split(' ');
   if (words.length < 2 || words.length > 3) return null;
@@ -691,14 +794,7 @@ export function fullNameOf(gram, tagStore, minPostCount = 50, normalisedBrief = 
     const named = tagStore.charactersNamed(namePart(target));
     const row = named.find((r) => r.tag === target);
     if (!row || (row.post_count ?? 0) < minPostCount) continue;
-    // The same person's other forms, for a brief that names one (13 Nov
-    // 2026, see collapseVariants): every variant of a bare tag, or the ones
-    // in the same series.
-    const bareTarget = !target.includes('_(');
-    const forms = named.filter((r) => (r.post_count ?? 0) >= minPostCount &&
-      (r.tag === target || (r.tag.startsWith(`${namePart(target)}_(`) &&
-        (bareTarget || franchisePart(r.tag) === franchisePart(target)))));
-    return collapseVariants(forms, normalisedBrief).find((r) => namePart(r.tag) === namePart(target)) ?? row;
+    return row;
   }
   return null;
 }
@@ -719,11 +815,16 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
   const candidatesOf = (gram) => {
     if (!candidatesCache.has(gram)) {
       candidatesCache.set(gram, collapseVariants(
-        tagStore.charactersNamed(gram.replace(/ /g, '_')).filter((r) => (r.post_count ?? 0) >= minPostCount),
-        norm
+        tagStore.charactersNamed(gram.replace(/ /g, '_')).filter((r) => (r.post_count ?? 0) >= minPostCount)
       ));
     }
     return candidatesCache.get(gram);
+  };
+
+  const settle = (who, name, via) => {
+    const named = tagStore.charactersNamed(namePart(who.tag)).filter((r) => (r.post_count ?? 0) >= minPostCount);
+    resolved.push({ tag: formAskedFor(who.tag, named, brief) ?? who.tag, name, via, post_count: who.post_count });
+    claimed.push(name);
   };
 
   for (const gram of grams) {
@@ -738,14 +839,13 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
     // Held to the same rule as any other name of ordinary words: lowercase
     // "a white rabbit" and "a fairy maid" resolved Touhou and Alice through
     // their aliases. "rio tsukatsuki" is not ordinary words and is unaffected.
-    const full = fullNameOf(gram, tagStore, minPostCount, norm);
+    const full = fullNameOf(gram, tagStore, minPostCount);
     if (full && ordinaryPhrase(key, tagStore) && !phraseWrittenAsName(gram, brief)
         && !franchiseMentioned(full.tag, norm, tagStore, full.post_count ?? 0)) {
       continue;
     }
     if (full) {
-      resolved.push({ tag: full.tag, name: gram, via: 'full name', post_count: full.post_count });
-      claimed.push(gram);
+      settle(full, gram, 'full name');
       continue;
     }
 
@@ -837,8 +937,7 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
     }
 
     if (candidates.length === 1) {
-      resolved.push({ tag: candidates[0].tag, name: gram, via: 'unique name', post_count: candidates[0].post_count });
-      claimed.push(gram);
+      settle(candidates[0], gram, 'unique name');
       continue;
     }
 
@@ -846,15 +945,13 @@ export function resolveCharacters(brief, tagStore, opts = {}) {
     // between them does, or nobody does.
     const picked = disambiguateByFranchise(candidates, norm);
     if (picked) {
-      resolved.push({ tag: picked.tag, name: gram, via: 'franchise named in brief', post_count: picked.post_count });
-      claimed.push(gram);
+      settle(picked, gram, 'franchise named in brief');
       continue;
     }
 
     const best = dominantCandidate(candidates);
     if (best) {
-      resolved.push({ tag: best.tag, name: gram, via: 'far the best known of that name', post_count: best.post_count });
-      claimed.push(gram);
+      settle(best, gram, 'far the best known of that name');
       continue;
     }
 

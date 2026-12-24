@@ -60,11 +60,24 @@ export function colourFamily(tag) {
 }
 
 /**
+ * More than one person: blonde and black hair are then two heads, not one
+ * tagger hedging. A colour it is at least this sure of stays beside the other.
+ */
+const SURE = 0.5;
+const severalPeople = (rows) => {
+  // Only counts it is sure of: at a low floor a solo picture says `2girls` too.
+  const has = (re) => rows.some((r) => (r.confidence ?? 0) >= SURE && re.test(r.tag));
+  if (has(/^solo$/)) return false;
+  return has(/^(?:[2-9]|\d+\+?|multiple_)(?:girls|boys|others)$/) || has(/^[2-6]\+(?:girls|boys|others)$/) ||
+    [/^1girl$/, /^1boy$/, /^1other$/].filter(has).length > 1;
+};
+
+/**
  * Drop the loser of each `<colour>_<thing>` contradiction within one list.
  *
  * @param rows  [{ tag, confidence }]
  */
-export function resolveColourConflicts(rows = []) {
+export function resolveColourConflicts(rows = [], { several = severalPeople(rows) } = {}) {
   const present = new Set(rows.map((r) => r.tag));
   // One multicolour marker disables that whole feature, not both. `two-tone_
   // hair` means she really does have two, and the dedupe must not fire.
@@ -85,7 +98,7 @@ export function resolveColourConflicts(rows = []) {
   return rows.filter((r) => {
     const family = colourFamily(r.tag);
     if (!family || skip.has(family)) return true;
-    return winner.get(family) === r;
+    return winner.get(family) === r || (several && (r.confidence ?? 0) >= SURE);
   });
 }
 
@@ -108,7 +121,8 @@ export function resolveColourConflicts(rows = []) {
  * @returns [{ tag, confidence, found_by }] ranked by confidence
  */
 export function mergeReads(reads = []) {
-  const cleaned = reads.map((r) => ({ ...r, general: resolveColourConflicts(r.general ?? []) }));
+  const several = reads.some((r) => severalPeople(r.general ?? []));
+  const cleaned = reads.map((r) => ({ ...r, general: resolveColourConflicts(r.general ?? [], { several }) }));
   const [primary, ...rest] = cleaned;
   if (!primary) return [];
 
@@ -133,7 +147,7 @@ export function mergeReads(reads = []) {
       // New to the primary. Refused if the primary already answered this
       // question differently.
       const f = colourFamily(t.tag);
-      if (f && families.has(f)) continue;
+      if (f && families.has(f) && !(several && (t.confidence ?? 0) >= SURE)) continue;
       out.set(t.tag, { tag: t.tag, confidence: t.confidence, found_by: [r.key] });
     }
   }

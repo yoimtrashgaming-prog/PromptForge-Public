@@ -153,5 +153,16 @@ check('request names the LoRA type', /kind: Art style/.test(captionRequest(S.kre
 }
 check('prose with only the trigger is an error', throws(() => finishCaption(S.krea2, 'mychar.', { trigger: 'mychar' }))?.code === 'unparseable');
 
+// ── faces and list marks (24 Dec 2026) ───────────────────────
+{
+  const out = finishCaption(S.illustrious, '1girl, ^_^, o_o, -_-, long hair', { exclude: parseExclude('blue eyes'), resolve: (x) => (/blue eyes/.test(x) ? 'blue eyes' : null) }).caption;
+  check('faces survive a caption', ['^_^', 'o_o', '-_-'].every((f) => out.includes(f)), out);
+}
+
+{
+  const out = finishCaption(S.illustrious, '-1girl\n*long hair\n- -_-\n-blue eyes', { exclude: parseExclude('blue eyes') }).caption;
+  check('a list mark without a space comes off too', out === '1girl, long hair, -_-', out);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

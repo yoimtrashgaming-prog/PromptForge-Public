@@ -670,6 +670,19 @@ const carries = (role) => ROLE_CARRIES_CHARACTER.has(role);
   check('the message sends the filtered LEAVE', !/background|clothing/.test(leaveLine), leaveLine);
 }
 
+// ── one refusal of several things (24 Dec 2026) ──────────────
+{
+  const all = 'the hair, the outfit, the background';
+  const left = String(leaveFor(all, 'do not copy the hair, outfit or background'));
+  check('"do not copy the hair, outfit or background" leaves all three', /hair/.test(left) && /outfit/.test(left) && /background/.test(left), left);
+  const asks = String(leaveFor(all, 'not the hair, but copy the outfit'));
+  check('...and what comes after "but" is still asked for', /hair/.test(asks) && !/outfit/.test(asks), asks);
+}
+
+for (const note of ['not her face, her outfit', 'ignore the pose, focus on the outfit', 'no background, the outfit and the hair']) {
+  check(`"${note}" asks for the outfit`, !/outfit/.test(leaveFor('the hair, the outfit, the background, the light', note)), leaveFor('the hair, the outfit, the background, the light', note));
+}
+
 console.log();
 console.log('reference blueprint: the look-first pass');
 console.log();

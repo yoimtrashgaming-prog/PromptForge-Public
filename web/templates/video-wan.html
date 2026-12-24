@@ -11,11 +11,18 @@
   <div class="row">
     <label class="field" data-show="i2v_modes"><span>I2V reference</span>
       <select data-bind="i2v_mode"></select></label>
-    <!-- Details + Creativity. Rendered by renderSliders() in app.js from
-         defaults.detail_levels and the model's creativity_presets, because
-         both the notch count and the notch labels are config. -->
-    <div class="sliders" data-bind="slider_block"></div>
   </div>
+
+  <!-- Details + Creativity. Rendered by renderSliders() in app.js from
+       defaults.detail_levels and the model's creativity_presets, because
+       both the notch count and the notch labels are config. -->
+  <div class="sliders" data-bind="slider_block"></div>
+
+  <!-- Length and Include, folded like the other builders (23 Dec 2026). -->
+  <section class="fold" data-fold="output" data-fold-key="video-output" data-fold-open>
+    <button type="button" class="fold-head"><span class="fold-title">Output</span><span class="fold-summary"></span></button>
+    <div class="fold-body"><div class="row" data-bind="output_block"></div></div>
+  </section>
 
   <div class="row">
     <label class="field" data-show="supports_i2v"><span>First frame</span>

@@ -10,7 +10,7 @@
 //
 //   node scripts/test-registry.mjs
 
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGINAL = readFileSync(path.join(ROOT, 'config', 'models.yaml'), 'utf8');
 
 let failures = 0;
+
+// The public copy ships without MiniMax's skill and guides; an install fetches
+// them after its owner accepts the licence. There, the checks that read them
+// skip. Only when the whole folder is absent and this is that copy (the export
+// leaves its own script out): in the master, or with one file missing, they fail.
+const GUIDES_LEFT_OUT =
+  !existsSync(path.join(ROOT, 'prompts/video/h3/skill')) && !existsSync(path.join(ROOT, 'scripts/export-public.mjs'));
+function withGuides(run, label, ...rest) {
+  if (GUIDES_LEFT_OUT) console.log(`  SKIP  ${label} (the MiniMax guides are not installed)`);
+  else run(label, ...rest);
+}
 
 function attempt(label, mutate, expectFragment) {
   const dir = mkdtempSync(path.join(tmpdir(), 'pf-registry-'));
@@ -215,7 +226,7 @@ function inspect(label, mutate, check) {
 
 console.log('\nreference files — required must be reported missing, optional must not\n');
 
-inspect(
+withGuides(inspect,
   'an absent optional reference file is not reported missing',
   (s) => s,
   (reg) => {
@@ -281,7 +292,7 @@ inspect(
 // The behaviour the split actually exists to protect. Composed through the
 // real prompt store, because "does the note appear" is a property of the
 // finished prompt, not of the registry.
-inspect(
+withGuides(inspect,
   'no "worked without the official guides" note when only optional files are absent',
   (s) => s,
   (reg, dir) => {
@@ -414,7 +425,7 @@ const REF_GUIDE = 'ref-en.txt';
 const APP = 'prompts/video/h3/app.md';
 const carries = (system, name) => system.includes(`# Reference: ${name}`);
 
-composed('h3: the official skill first, the guides after it, app.md last', () => {
+withGuides(composed, 'h3: the official skill first, the guides after it, app.md last', () => {
   const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
   const skillAt = system.indexOf('# Reference: SKILL.md');
   const baseAt = system.indexOf(`# Reference: ${BASE_GUIDE}`);
@@ -425,7 +436,7 @@ composed('h3: the official skill first, the guides after it, app.md last', () =>
   return true;
 });
 
-composed('h3: the official files arrive whole, byte for byte', () => {
+withGuides(composed, 'h3: the official files arrive whole, byte for byte', () => {
   const { system } = composeSystemPrompt(ROOT, 'h3', 'REF2VA');
   const bad = [SKILL, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]
     .filter((rel) => !system.includes(readTrimmed(rel)));
@@ -435,7 +446,7 @@ composed('h3: the official files arrive whole, byte for byte', () => {
   return bad.length === 0 ? true : `not whole: ${bad.join(', ')}`;
 });
 
-composed('h3: a base mode gets the base guide only, REF2VA both', () => {
+withGuides(composed, 'h3: a base mode gets the base guide only, REF2VA both', () => {
   const bad = [];
   for (const mode of ['T2VA', 'I2VA', 'FL2VA', 'L2VA']) {
     const { system } = composeSystemPrompt(ROOT, 'h3', mode);
@@ -451,7 +462,7 @@ composed('h3: a base mode gets the base guide only, REF2VA both', () => {
 
 // A mode string the registry does not know composes the full prompt, never a
 // quietly smaller one.
-composed('h3: an unknown mode falls back to the full prompt', () => {
+withGuides(composed, 'h3: an unknown mode falls back to the full prompt', () => {
   const typo = composeSystemPrompt(ROOT, 'h3', 'T2VAA').system;
   if (typo !== composeSystemPrompt(ROOT, 'h3').system) return 'not the base prompt';
   return carries(typo, BASE_GUIDE) && carries(typo, REF_GUIDE) ? true : 'the fallback is missing a guide';
@@ -487,7 +498,7 @@ composed('h3 asks a base mode for its three fields and REF2VA for all seven', ()
 // The Director and the base guide: "[Shot 1]" has no timestamp, and later
 // shots open with their cut time as MM:SS.mmm. SKILL.md taught a range on
 // every shot until 10 Sep 2026, and the model copies its examples closely.
-composed('no h3 prompt file teaches a timestamp on [Shot 1] or a time range', () => {
+withGuides(composed, 'no h3 prompt file teaches a timestamp on [Shot 1] or a time range', () => {
   const bad = [];
   // What h3 composes since 17 Nov 2026: our app.md and MiniMax's own guides.
   for (const rel of [APP, `prompts/video/h3/skill/references/${BASE_GUIDE}`, `prompts/video/h3/skill/references/${REF_GUIDE}`]) {
@@ -506,7 +517,7 @@ composed('no h3 prompt file teaches a timestamp on [Shot 1] or a time range', ()
 // The point of the exercise. Stated as a floor rather than an exact number so
 // an edit to the guides does not fail this, but a change that quietly stops
 // gating them does.
-composed('gating actually removes material — a base mode is far smaller', () => {
+withGuides(composed, 'gating actually removes material — a base mode is far smaller', () => {
   const base = composeSystemPrompt(ROOT, 'h3').system.length;
   const t2va = composeSystemPrompt(ROOT, 'h3', 'T2VA').system.length;
   if (t2va >= base) return `T2VA composed ${t2va} chars against a base of ${base}`;

@@ -17,6 +17,21 @@ export const LAYOUT_SEGMENT = 'Layout JSON';
 
 const MAX_ITEMS = 100;
 
+// The makers' vocabulary (skills/moss-image-prompt-enhancer/references/layout.md).
+const LABELS = new Set(['object', 'character', 'text']);
+const CANVASES = new Set(['single', 'multi_panel', 'collage']);
+const labelOf = (i) => (LABELS.has(i?.label) ? i.label : 'object');
+
+/** An item's optional `tags` / `palette` lists, kept when they are lists of words. */
+function extras(i) {
+  const out = {};
+  for (const key of ['tags', 'palette']) {
+    const list = Array.isArray(i?.[key]) ? i[key].map(String).filter((s) => s.trim()) : [];
+    if (list.length) out[key] = list;
+  }
+  return out;
+}
+
 /** A studio canvas from the request, or null when it is not a usable size. */
 function studioSize(layout) {
   const w = Number(layout?.width);
@@ -52,7 +67,7 @@ export function drawnItems(model, controls = {}) {
     if (!Array.isArray(i?.bbox) || i.bbox.length !== 4) return [];
     return [{
       name: String(i.name ?? '').slice(0, 200),
-      label: i.label === 'text' ? 'text' : 'object',
+      label: labelOf(i),
       caption: String(i.caption ?? '').slice(0, 4000),
       ...(i.label === 'text' ? { text: String(i.text ?? '').slice(0, 4000) } : {}),
       bbox: clampBox(i.bbox, size),
@@ -127,11 +142,12 @@ export function tidyLayout(model, controls, segments) {
     items = written
       .filter((i) => Array.isArray(i.bbox) && i.bbox.length === 4)
       .map((i) => {
-        const label = i.label === 'text' ? 'text' : 'object';
+        const label = labelOf(i);
         return {
           label,
           caption: String(i.caption ?? ''),
           ...(label === 'text' ? { text: String(i.text ?? '') } : {}),
+          ...extras(i),
           bbox: clampBox(i.bbox, size),
         };
       });
@@ -141,7 +157,7 @@ export function tidyLayout(model, controls, segments) {
   const summary = {
     meta: Array.isArray(meta) ? meta.map(String) : meta ? [String(meta)] : [],
     ...rest,
-    canvas: 'single',
+    canvas: CANVASES.has(rest.canvas) ? rest.canvas : 'single',
     caption: String(caption ?? ''),
   };
   // Each box on one line, as the guide prints them.

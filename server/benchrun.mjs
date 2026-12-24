@@ -119,16 +119,22 @@ export function createBenchRunner({ llm, queue, sysmon, speedOf, benchDir, owner
       const ticket = queue.enqueue({ user: owner(), model, kind: 'benchmark' });
       try {
         await ticket.started;
+        if (job.cancelled) break;
         await llm.unloadAll().catch(() => {});
-        job.results.push(await one(model));
+        const result = await one(model);
+        // Cut short by Cancel: only the cold run, ten times too slow, and it
+        // would replace this model's good numbers.
+        if (!(job.cancelled && result.runs < RUNS)) job.results.push(result);
       } catch (err) {
         job.results.push({ model, error: err.message ?? String(err) });
       } finally {
+        // Before giving up the place: after it, this unloaded the model under
+        // whoever was next in the line.
+        await llm.unloadAll().catch(() => {});
         ticket.release();
       }
     }
     job.current = null;
-    await llm.unloadAll().catch(() => {});
     if (job.results.length) job.sheet = await writeSheet();
     job.state = job.cancelled ? 'cancelled' : 'done';
     job.finishedAt = new Date().toISOString();

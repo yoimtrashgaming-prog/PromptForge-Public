@@ -237,7 +237,7 @@ const ASSEMBLES_TEXT = /concat|wildcard|switch|combine|join|dynamicprompt/i;
  * `string`, `populated_text` — so the rule is "any string input that is not a
  * control", not a list of blessed key names that would go stale.
  */
-function collectText(graph, link, depth = 0, seen = new Set(), out = { parts: [], partial: false }) {
+function collectText(graph, link, side = null, depth = 0, seen = new Set(), out = { parts: [], partial: false }) {
   if (depth > 12 || !Array.isArray(link) || !link.length) return out;
   const id = String(link[0]);
   if (seen.has(id)) return out;
@@ -247,21 +247,30 @@ function collectText(graph, link, depth = 0, seen = new Set(), out = { parts: []
 
   if (ASSEMBLES_TEXT.test(String(node.class_type ?? ''))) out.partial = true;
 
-  for (const [key, v] of Object.entries(node.inputs ?? {})) {
+  // A node that carries both sides (Apply ControlNet, Qwen's edit encoder) is
+  // read on the side being followed only; both used to come back as one text.
+  const inputs = node.inputs ?? {};
+  const other = side === 'positive' ? ['negative', 'negative_prompt'] : side === 'negative' ? ['positive', 'prompt'] : [];
+  const both = ('positive' in inputs && 'negative' in inputs) || ('prompt' in inputs && 'negative_prompt' in inputs);
+
+  for (const [key, v] of Object.entries(inputs)) {
     if (CONTROL_KEYS.has(key) || key.startsWith('Select')) continue;
+    if (both && other.includes(key)) continue;
+    // A picture's file name, or a wire to one (`images.image_1`).
+    if (key === 'image' || /^images?[._]/.test(key)) continue;
     if (typeof v === 'string' && v.trim().length > 2) {
       const value = v.trim();
       if (!out.parts.includes(value)) out.parts.push(value);
     } else if (Array.isArray(v) && !NOT_TEXT_LINKS.has(key)) {
-      collectText(graph, v, depth + 1, seen, out);
+      collectText(graph, v, side, depth + 1, seen, out);
     }
   }
   return out;
 }
 
 /** The collected text as one string, or null when there was none. */
-function textFrom(graph, link) {
-  const { parts, partial } = collectText(graph, link);
+function textFrom(graph, link, side = null) {
+  const { parts, partial } = collectText(graph, link, side);
   const text = parts.join(', ').trim();
   return text ? { text, partial } : null;
 }
@@ -385,6 +394,10 @@ function depthsFromSave(graph) {
   return depth;
 }
 
+/** Python writes NaN and Infinity into JSON, which JSON.parse refuses. Null instead, outside strings. */
+const plainNumbers = (raw) =>
+  raw.replace(/"(?:[^"\\]|\\.)*"|-?\b(?:NaN|Infinity)\b/g, (m) => (m[0] === '"' ? m : 'null'));
+
 /**
  * The settings out of a ComfyUI PNG, or null when there are none to read.
  *
@@ -398,7 +411,12 @@ export function readComfyMetadata(buf) {
 
   let graph;
   try {
-    graph = JSON.parse(quoteLongSeeds(raw));
+    const quoted = quoteLongSeeds(raw);
+    try {
+      graph = JSON.parse(quoted);
+    } catch {
+      graph = JSON.parse(plainNumbers(quoted));
+    }
   } catch {
     // Present but unparseable. Say nothing rather than half of something.
     return null;
@@ -502,8 +520,8 @@ export function readComfyMetadata(buf) {
   // findConditioning. Resolved once, because both prompts hang off the same
   // node and walking to it twice is the same walk.
   const cond = lead ? findConditioning(graph, lead.node) : null;
-  const positive = cond ? textFrom(graph, cond.inputs?.positive) : null;
-  const negative = cond ? textFrom(graph, cond.inputs?.negative) : null;
+  const positive = cond ? textFrom(graph, cond.inputs?.positive, 'positive') : null;
+  const negative = cond ? textFrom(graph, cond.inputs?.negative, 'negative') : null;
 
   return {
     seed: lead ? (lead.settings.seed ?? lead.settings.noise_seed ?? null) : null,

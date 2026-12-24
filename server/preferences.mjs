@@ -265,8 +265,9 @@ export async function validatePreferences(input, { registry, taggers, llm }) {
     for (const [key, value] of Object.entries(input.system_prompts)) {
       if (!known.has(key)) continue;
       if (typeof value === 'string' && value) out2[key] = value;
-      // Anything else means "use the prompt this repo ships", which is the
-      // absence of an entry rather than a stored null.
+      // Anything else means "the group's default", which is the absence of an
+      // entry: null tells setPrefs to take it out.
+      else out2[key] = null;
     }
     out.system_prompts = out2;
   }
@@ -328,7 +329,9 @@ export async function validatePreferences(input, { registry, taggers, llm }) {
     const out2 = {};
     for (const [key, value] of Object.entries(input.chat_prompt_formats)) {
       const modes = registry.get?.(key)?.modes;
-      if (Array.isArray(modes) && value !== 'Auto detect' && modes.includes(value)) out2[key] = value;
+      if (!Array.isArray(modes)) continue;
+      // Anything else is Auto: no entry, so null takes it out (setPrefs).
+      out2[key] = value !== 'Auto detect' && modes.includes(value) ? value : null;
     }
     out.chat_prompt_formats = out2;
   }

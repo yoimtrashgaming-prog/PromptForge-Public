@@ -231,7 +231,10 @@ export function attachBriefVars(field) {
     const start = at?.start ?? end;
     const text = field.value;
     const next = text.slice(end, end + 1);
-    const put = `$${name}${next && /\s/.test(next) ? '' : ' '}`;
+    // Picked from the button after a word: a space first, or the two run
+    // together ("umbrella$location" was sent as "umbrellablurry background").
+    const gap = !at && /[\w$]$/.test(text.slice(0, start)) ? ' ' : '';
+    const put = `${gap}$${name}${next && /\s/.test(next) ? '' : ' '}`;
     field.value = text.slice(0, start) + put + text.slice(end);
     field.focus();
     field.selectionStart = field.selectionEnd = start + put.length;

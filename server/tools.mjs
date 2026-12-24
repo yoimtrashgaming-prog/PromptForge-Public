@@ -235,13 +235,18 @@ export function createToolbox(tags, { limit = DEFAULT_LIMIT, maxQueries = DEFAUL
       };
     }
     const args = normalise(rawArgs);
-    const asked = Array.isArray(args.query)
-      ? args.query
-      : Array.isArray(args.queries)
-        ? args.queries
-        : [args.query ?? args.queries ?? args.q ?? args.tag ?? args.name];
-
-    const all = asked.map((q) => String(q ?? '').trim()).filter(Boolean);
+    // Whatever shape it arrives in: a list, a list written as text, or words
+    // with commas. No danbooru tag has a comma in it.
+    const listOf = (v) => {
+      if (Array.isArray(v)) return v.flatMap(listOf);
+      const s = String(v ?? '').trim();
+      if (/^\[.*\]$/s.test(s)) {
+        try { return listOf(JSON.parse(s)); } catch { /* a word in brackets */ }
+      }
+      return s.split(',').map((q) => q.trim()).filter(Boolean);
+    };
+    const named = [args.query, args.queries].filter((v) => v != null);
+    const all = listOf(named.length ? named : args.q ?? args.tag ?? args.name);
     if (!all.length) {
       return { ok: false, content: 'search_tags needs a "query" — a word to look for.' };
     }
@@ -278,7 +283,8 @@ export function createToolbox(tags, { limit = DEFAULT_LIMIT, maxQueries = DEFAUL
     }
 
     const wanted = Number(args.limit);
-    const perQuery = Number.isFinite(wanted) ? Math.min(MAX_LIMIT, Math.max(1, wanted)) : limit;
+    // null, "" and 0 are a model leaving it out, not asking for one result.
+    const perQuery = Number.isFinite(wanted) && wanted > 0 ? Math.min(MAX_LIMIT, Math.max(1, wanted)) : limit;
 
     try {
       const blocks = cleaned.map((q) => {

@@ -8,7 +8,7 @@
 //   node scripts/test-segments.mjs
 
 import { parseSegments, SegmentStream, SegmentParseError } from '../server/segments.mjs';
-import { cleanNegative, ensureDefaults } from '../server/negative.mjs';
+import { capExtras, cleanNegative, ensureDefaults } from '../server/negative.mjs';
 
 let failures = 0;
 const ok = (cond, label, detail = '') => {
@@ -445,6 +445,42 @@ console.log('\nensureDefaults — the registry floor, restored\n');
   let threw = false;
   try { parseSegments(text, ['Detailed description', 'Music']); } catch { threw = true; }
   ok(threw, 'without the alias the same text is still rejected');
+}
+
+// ── a weight over several tags (24 Dec 2026) ─────────────────
+// Cut at its comma, half a group was dropped and a lone bracket was left.
+{
+  const out = cleanNegative('red hair, (red hair, blurry:1.4), bad hands', ['1girl']).text;
+  ok(out === 'red hair, (red hair, blurry:1.4), bad hands', 'a repeat never tears a weighted group open');
+  const floor = ensureDefaults('(worst quality, low quality:1.4)', 'worst quality, low quality, bad anatomy', []);
+  ok(floor.added.join() === 'bad anatomy', 'defaults inside a group are already there');
+  const capped = capExtras('(worst quality, low quality:1.4), x, y', 'worst quality, low quality', 0);
+  ok(capped.text === '(worst quality, low quality:1.4)', 'the cap keeps a group made of defaults');
+}
+{
+  const live = [];
+  const stream = new SegmentStream(ILLUSTRIOUS, { onSegment: (seg) => live.push(seg) });
+  stream.push('===SEGMENT: Positive prompt===\n1girl [retired by danbooru], solo\n===\n===SEGMENT: Negative prompt===\nblurry\n===SEGMENT: Reasoning===\nBecause.\n');
+  stream.end();
+  ok(live[0]?.body === '1girl , solo', 'the live panel is tidied like the finished one', JSON.stringify(live[0]?.body));
+}
+
+{
+  const again = ensureDefaults('lowres, (worst quality, low quality:1.4), blurry', '(worst quality, low quality:1.4)', []);
+  ok(again.added.length === 0, 'a group that is there already is not added twice', again.text);
+  const plain = ensureDefaults('worst quality, low quality', '(worst quality, low quality:1.4)', []);
+  ok(plain.added.length === 0, '...nor on top of its tags written plain', plain.text);
+  const asked = cleanNegative('lowres, (red hair, hat:1.2)', ['1girl, red hair']).text;
+  ok(asked === 'lowres, (hat:1.2)', 'a group loses only the tag the positive asks for', asked);
+  const t0 = Date.now();
+  cleanNegative(Array.from({ length: 4000 }, (_, i) => `(tag${i}`).join(', '), []);
+  ok(Date.now() - t0 < 500, 'a runaway list of open brackets is quick', `${Date.now() - t0} ms`);
+}
+
+{
+  const D = 'worst quality, low quality, lowres';
+  const cut = capExtras(ensureDefaults('(worst quality, low quality, ugly:1.4), lowres, x', D, []).text, D, 0);
+  ok(cut.text === '(worst quality, low quality:1.4), lowres', 'the cap takes the extra out of a mixed group, never the defaults', cut.text);
 }
 
 console.log(`\n${failures === 0 ? 'ALL PASSED' : `${failures} FAILED`}\n`);

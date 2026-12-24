@@ -143,11 +143,21 @@ export function namedFormats(model, texts = []) {
  */
 export const DETAIL_STEP = 2;
 
+// What in the picture can be longer, shorter or too much.
+const PICTURE_NOUN = /^(?:hairs?|haircut|bangs|braids?|ponytail|skirts?|dress(?:es)?|coats?|capes?|sleeves?|shorts|socks|stockings|boots|legs?|arms?|neck|ears?|horns?|tails?|nails?|beard|eyelashes|scarf|cloak|jacket|shirt|sword|blade|shadows?|outfits?|clothes|clothing|backgrounds?|poses?|shots?|exposure|lens|clips?|videos?|scenes?|light(?:ing)?|glow|blur|bloom|contrast|smoke|fog|rain|blood|skin|red|blue|green|pink|black|white|yellow|orange|purple)$/;
+
 /** +1 when the person's words ask for more detail, -1 for less, 0 for neither or both. */
 export function detailAskedIn(said = '') {
-  const s = String(said ?? '').toLowerCase();
+  // "make her hair shorter" is a change to the picture, and it used to shrink
+  // the whole prompt (24 Dec 2026). So what is said OF something in the
+  // picture is taken out first; the rest is about the prompt, as it was.
+  const s = String(said ?? '').toLowerCase()
+    .replace(/\b(?:her|his|their|its|the|a|an|my|both|with) (?:\w+ ){0,2}?(\w+)(?: (?:is|are|was|were|looks?|seems?|should|needs?|to|be|a|bit|little|lot|way|much|even|slightly|far|just|still))* (?:longer|shorter|simpler|too (?:long|much))\b/g,
+      (all, noun) => (PICTURE_NOUN.test(noun) ? ' ' : all))
+    .replace(/\b(?:longer|shorter|simpler) (\w+)/g, (all, noun) => (PICTURE_NOUN.test(noun) ? ' ' : all))
+    .replace(/\btoo much (\w+)/g, (all, noun) => (PICTURE_NOUN.test(noun) ? ' ' : all));
   const less = /\b(shorter|shorten|too (much|long|detailed|wordy)|less (detail(ed)?|wordy)|trim it|cut it down|more concise|condense|simpler)\b/.test(s);
-  const more = /\b(more (detail(ed|s)?|descriptive|depth)|longer|expand( on)?( it)?|elaborate|flesh (it )?out|add (more )?detail)\b/.test(s);
+  const more = /\b(more (detail(ed|s)?|descriptive|depth(?! of field))|longer|expand( on)?( it)?|elaborate|flesh (it )?out|add (more )?detail)\b/.test(s);
   return more === less ? 0 : more ? 1 : -1;
 }
 

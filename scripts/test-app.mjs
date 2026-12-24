@@ -14,6 +14,7 @@ import { loadRegistry } from '../server/registry.mjs';
 import { createVersionWatch, headCommit } from '../server/version.mjs';
 import { chooseModel } from '../server/llm.mjs';
 import YAML from 'yaml';
+import { appFiles, appSource, serverSource } from './lib/sources.mjs';
 import { stripPrefix, tagForModel, statusView, SERVER_UNREACHABLE, analysisValidate, promptSegments, presenceRows, lastSeenLabel, jobsByUser, gb, residentLine, doingLabel, daysUntilSwept, citationParts, chatModelGroups, chatModelNote, promptLlmState, queueNote, loadedLabel, presetForModel, clampDuration, offloadView, formatCountdown, formatElapsed, comfyLine } from '../web/app.js';
 
 let failures = 0;
@@ -178,7 +179,7 @@ console.log('no model key may appear in the frontend source, only in templates')
 console.log('');
 
 const SCANNED = [
-  ['web/app.js', { lineComments: true, blockOpen: '/*', blockClose: '*/' }],
+  ...appFiles(ROOT).map((f) => [f, { lineComments: true, blockOpen: '/*', blockClose: '*/' }]),
   ['web/styles.css', { lineComments: false, blockOpen: '/*', blockClose: '*/' }],
   ['web/index.html', { lineComments: false, blockOpen: '<!--', blockClose: '-->' }],
 ];
@@ -469,7 +470,7 @@ ok(SERVER_UNREACHABLE.generate === false, 'and Generate is disabled there too');
   // with the interface in French the panel read "Positive prompt / Prompt
   // négatif / Reasoning", because only one of the three was in the
   // dictionary. Half a translated contract reads as a rendering fault.
-  const app = readFileSync(path.join(ROOT, 'web/app.js'), 'utf8');
+  const app = appSource(ROOT);
   // Windowed on the assignment rather than regexed to the next `textContent`:
   // one of the two sites carries a long explanatory comment between them, and
   // a tight window silently found only one — which is the failure mode where
@@ -801,8 +802,10 @@ ok(
 // refuses — which is what happened: the Tab 1 reference path fell back to 64
 // while taggers.mjs fell back to 20.
 {
-  const src = readFileSync(path.join(ROOT, 'web/app.js'), 'utf8');
+  const src = appSource(ROOT);
   const server = readFileSync(path.join(ROOT, 'server/taggers.mjs'), 'utf8');
+  // Four places on the page state it. Fewer means the scan lost a file.
+  ok(src.split('max_image_mb ?? ').length - 1 >= 4, 'the scan sees every place the page states the limit');
   const fallbacks = new Set();
   for (const text of [src, server]) {
     // Split rather than match: the literal is `max_image_mb ?? 20`, and a
@@ -1445,7 +1448,7 @@ console.log('\ncontrols replaced by a custom widget must still be collected\n');
 // because one genuinely was. That is why this is pinned to the source instead
 // of being left to be rediscovered.
 {
-  const src = readFileSync(path.join(ROOT, 'server.mjs'), 'utf8');
+  const src = serverSource(ROOT);
   const onReq = (src.match(/req\.on\('close'/g) ?? []).length;
   const onRes = (src.match(/res\.on\('close'/g) ?? []).length;
   const controllers = (src.match(/new AbortController\(\)/g) ?? []).length;

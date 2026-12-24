@@ -168,6 +168,18 @@ for (const word of ['jumper', 'down', 'light', 'side']) {
   check('and only when the model has it switched on', !off.content.includes('mole'), off.content);
 }
 
+// ── one matching word is not the phrase (24 Dec 2026) ────────
+// Each of these was swapped for a tag that says something else.
+for (const said of ['looking away from camera', 'crashing waves', 'race car', 'raised eyebrow']) {
+  const got = lex.resolve(said, { context: '' });
+  check(`"${said}" is not swapped by one word of it`, got?.via !== 'concept', JSON.stringify(got));
+}
+
+for (const [said, tag] of [['looking directly at viewer', 'looking_at_viewer'], ['running fast', 'running'], ['holding a red umbrella', 'holding_umbrella']]) {
+  const got = lex.resolve(said, { context: '' });
+  check(`"${said}" is still ${tag}`, got?.tag === tag, JSON.stringify(got));
+}
+
 console.log(`${passed} passed, ${failures.length} failed`);
 for (const f of failures) console.log(`  FAIL  ${f}`);
 process.exit(failures.length ? 1 : 0);

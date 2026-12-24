@@ -7,7 +7,7 @@ and how to check it worked. You can follow it by hand, or hand it to an AI
 coding assistant (Claude Code or similar) with "set up the taggers from
 docs/taggers-setup.md".
 
-**The easy way is the Setup panel** (owner only, top bar): paste a folder
+**The easy way is the Setup panel** (owner only, in the Menu at the top): paste a folder
 to search, or press Download for the WD taggers. This page is for doing it by
 hand, for animetimm's one-time conversion, and for an AI assistant.
 

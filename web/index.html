@@ -63,6 +63,13 @@
     </div>
   </div>
   <div class="topbar-right">
+    <!-- One menu for the things used now and then (21 Dec 2026). The buttons
+         and their ids are the same ones that used to sit in a row here. With
+         only one to show, the menu steps aside and the button stands alone. -->
+    <div class="topmenu" id="topmenu">
+      <button class="topbar-btn topmenu-toggle" id="btn-topmenu" type="button"
+              aria-expanded="false" aria-controls="topmenu-list">Menu</button>
+      <div class="topmenu-list" id="topmenu-list">
     <!-- Owner-only, and hidden for everyone else. The button being hidden is
          a convenience: /api/admin/* is enforced server-side regardless. -->
     <button class="topbar-btn" id="btn-accounts" hidden>
@@ -85,6 +92,8 @@
     <button class="topbar-btn" id="btn-warmup"
             title="Load the model into VRAM now, so your first generate does not wait for it">Warm up</button>
     <button class="topbar-btn" id="btn-reload-prompts" title="Re-read prompts/ from disk">Reload prompts</button>
+      </div>
+    </div>
     <!-- A button, not a label: it is how you reach your own password. -->
     <!-- Sign out moved inside the account panel; this is the way in. -->
     <button class="whoami" id="whoami" hidden title="Your account"></button>
@@ -177,10 +186,6 @@
         <button class="ghost" id="btn-randomizer" type="button" hidden
                 title="Fill the brief with random ideas — no model involved">Randomizer</button>
       </div>
-      <!-- Which system prompt this model runs on, above the brief because it
-           decides how everything below it is interpreted. "Base" is what this
-           repo ships and is always the first option; anything else is
-           somebody's own, and replaces it. -->
       <!-- The prompt format, on a model that writes several (MOSS: natural
            language, hybrid, layout JSON). Up here with the system prompt
            because it changes what the whole builder makes. Built by app.js
@@ -189,16 +194,21 @@
         <span class="prompt-llm-label">Format</span>
         <div class="seg-toggle" id="format-toggle" role="group" aria-label="Prompt format"></div>
       </div>
-      <div class="sysprompt-bar">
-        <label class="sysprompt-pick">
-          <span class="prompt-llm-label">System prompt</span>
-          <select id="sysprompt-active"></select>
-        </label>
-        <button class="ghost" id="btn-sysprompt-new" type="button">Add</button>
-        <button class="ghost" id="btn-sysprompt-manage" type="button">Manage</button>
-      </div>
-      <div class="sysprompt-warning" id="sysprompt-note" hidden></div>
       <div id="builder-mount"></div>
+      <!-- Below the brief (23 Dec 2026), so it no longer pushes the brief
+           down. Starts open; closed, it says which one is running.
+           renderBuilder moves it into each builder it draws. -->
+      <section class="fold" id="sysprompt-fold" data-fold="sysprompt" data-fold-open>
+        <button type="button" class="fold-head"><span class="fold-title">System prompt</span><span class="fold-summary" id="sysprompt-summary"></span></button>
+        <div class="fold-body">
+          <div class="sysprompt-bar">
+            <select id="sysprompt-active" aria-label="System prompt"></select>
+            <button class="ghost" id="btn-sysprompt-new" type="button">Add</button>
+            <button class="ghost" id="btn-sysprompt-manage" type="button">Manage</button>
+          </div>
+          <div class="sysprompt-warning" id="sysprompt-note" hidden></div>
+        </div>
+      </section>
     </section>
 
     <!-- The read-back, in the Output panel's slot rather than beside it.
@@ -255,8 +265,8 @@
         <button class="ghost" id="btn-refine" disabled>Refine</button>
         <button class="ghost" id="btn-second-pass" disabled
                 title="Hand this back to the model with the brief and ask it to revise. Slower — roughly another 30-60 seconds.">Second pass</button>
-        <button class="ghost" id="btn-continue" disabled hidden
-                title="Write the next part of the video, starting where this one ends. Type in the box to say what happens next.">Continue story</button>
+        <button class="ghost" id="btn-continue" type="button" disabled hidden
+                title="Reads the story so far and writes the next part. Type in the box first to say what happens next.">Continue story</button>
         <button class="ghost" id="btn-undo" disabled>Undo</button>
       </div>
 
@@ -267,6 +277,29 @@
           Output appears here in the format this model expects.
         </div>
       </div>
+
+      <!-- A video story in parts (web/app/story.js). Video models only. -->
+      <section class="story fold" id="story-panel" data-fold="storyboard" hidden>
+        <button type="button" class="fold-head"><span class="fold-title">Storyboard</span><span class="fold-summary" id="story-summary"></span></button>
+        <div class="fold-body">
+        <div class="story-start" id="story-start">
+          <div><span>Plan the whole story first: one line for each part, yours to change before anything is written.</span></div>
+          <select id="story-count" aria-label="How many parts">
+            <option value="3">3 parts</option><option value="4" selected>4 parts</option><option value="5">5 parts</option>
+            <option value="6">6 parts</option><option value="8">8 parts</option><option value="10">10 parts</option></select>
+          <button class="ghost" id="btn-story-plan" type="button">Plan story</button>
+        </div>
+        <div id="story-plan" hidden>
+          <div class="story-head">
+            <button class="ghost" id="btn-story-copy" type="button">Copy all parts</button>
+            <button class="ghost" id="btn-story-clear" type="button" title="Forget the plan. The part on screen stays.">Clear plan</button></div>
+          <ol class="story-list" id="story-list"></ol>
+          <div class="story-foot">
+            <button class="ghost" id="btn-story-add" type="button">Add a part</button>
+            <button class="primary" id="btn-story-all" type="button">Write all</button></div>
+        </div>
+        </div>
+      </section>
 
       <!-- Render from PromptForge (docs/render-plan.md). Compact on purpose:
            everything else lives in the Render settings pop-out. Shown only
@@ -1421,8 +1454,7 @@
 
 <!-- ═══════════════ Tour offer ═══════════════ -->
 <!-- Shown once per account, after sign-in and after the setup wizard if that
-     opened. Either answer is saved (preference `tour`), so it is not asked
-     again; "No thanks" turns the box into a pointer to the account panel. -->
+     opened. Either answer is saved (preference `tour`) and closes the box. -->
 <div class="modal-backdrop" id="tour-offer" hidden>
   <div class="modal-card modal-narrow">
     <div id="tour-offer-ask">
@@ -1431,13 +1463,6 @@
       <div class="modal-foot">
         <button class="ghost" id="tour-offer-no" type="button">No thanks</button>
         <button class="primary" id="tour-offer-yes" type="button">Show me around</button>
-      </div>
-    </div>
-    <div id="tour-offer-later" hidden>
-      <div class="panel-title" style="margin:0 0 8px">No problem</div>
-      <p class="field-note">If you change your mind, it is in your settings: click your name at the top right, then Take the tour.</p>
-      <div class="modal-foot">
-        <button class="primary" id="tour-offer-ok" type="button">Got it</button>
       </div>
     </div>
   </div>
@@ -1475,7 +1500,7 @@
       <strong>Welcome — one step left.</strong> Tell PromptForge where your LLM
       server is. Pick the kind, enter its address, press <em>Test connection</em>,
       then choose the model everyone gets by default. You can change all of this
-      later from the <strong>Setup</strong> button in the top bar.
+      later from the <strong>Setup</strong> button in the Menu at the top.
     </p>
     <!-- Each setup-sec is also one step of the setup wizard, which borrows
          the element while it is open and puts it back after (initWizard). -->
@@ -1663,7 +1688,8 @@
     </label>
     <p class="field-note">
       You still get in while it is closed. Nothing is lost: people just see the
-      notice until you switch it back off.
+      notice until you switch it back off. If you are signed out, add
+      <code>/?owner</code> to the end of the address to reach the sign-in page.
     </p>
     <p class="auth-message" id="maintenance-message" hidden></p>
   </div>
@@ -1685,7 +1711,7 @@
       <p class="field-note">
         Prompt writing is the heart of PromptForge and is always on. Everything
         else is optional — tick what you want now; the rest can be switched on
-        later from <strong>Setup</strong> in the top bar.
+        later from <strong>Setup</strong> in the Menu at the top.
       </p>
       <div class="wizard-features">
         <label class="wizard-feature">
@@ -1713,7 +1739,7 @@
       <p><strong>All set.</strong></p>
       <div id="wizard-summary"></div>
       <p class="auth-message error" id="wizard-restart" hidden></p>
-      <p class="field-note">Change any of this later from <strong>Setup</strong> in the top bar.</p>
+      <p class="field-note">Change any of this later from <strong>Setup</strong> in the Menu at the top.</p>
     </div>
 
     <div class="wizard-foot">

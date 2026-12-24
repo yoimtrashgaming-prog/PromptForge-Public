@@ -36,6 +36,7 @@ import {
   createComfy,
 } from '../server/comfyui.mjs';
 import { createQueue } from '../server/queue.mjs';
+import { readComfyMetadata } from '../server/comfymeta.mjs';
 import { fillEditWorkflow, cleanEditPrompt, editUserText, editSettings, editPresets, editWorkflowFiles, editFileChoices, editAbout } from '../server/imageedit.mjs';
 import { createUserRender, checkApiWorkflow } from '../server/userrender.mjs';
 
@@ -354,6 +355,42 @@ const json = (f) => JSON.parse(readFileSync(path.join(ROOT, f), 'utf8'));
   rmSync(dataDir, { recursive: true, force: true });
 }
 
+// ── small things in what is sent and read back (24 Dec 2026) ──
+{
+  check('a trigger inside another word is still added',
+    composePositive({ prompt: 'A pink umbrella.', triggers: ['ink'] }) === 'ink, A pink umbrella.', composePositive({ prompt: 'A pink umbrella.', triggers: ['ink'] }));
+  check('...and one already said as its own word is not',
+    composePositive({ prompt: 'An ink drawing.', triggers: ['ink'] }) === 'An ink drawing.');
+
+  // One text node on both inputs, as CFG 1 workflows are drawn.
+  const wf = json('config/comfyui/krea2.json');
+  const m = mapWorkflow(wf);
+  wf[m.sampler].inputs.negative = [...wf[m.sampler].inputs.positive];
+  const one = mapWorkflow(wf);
+  const { api } = fillWorkflow(wf, null, one, { positive: 'a lighthouse', negative: '', settings: { seed: 1 } });
+  check('one text node for both sides keeps the prompt', api[one.positive].inputs.text === 'a lighthouse', JSON.stringify(api[one.positive].inputs.text));
+
+  const png = (graph) => {
+    const raw = typeof graph === 'string' ? graph : JSON.stringify(graph);
+    const data = Buffer.from(`prompt\0${raw}`, 'latin1');
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), len, Buffer.from('tEXt'), data, Buffer.alloc(4),
+      Buffer.from('0000000049454e44ae426082', 'hex')]);
+  };
+  const graph = {
+    1: { class_type: 'CLIPTextEncode', inputs: { text: 'a red barn', clip: ['9', 1] } },
+    2: { class_type: 'CLIPTextEncode', inputs: { text: 'blurry, ugly', clip: ['9', 1] } },
+    3: { class_type: 'ControlNetApplyAdvanced', inputs: { positive: ['1', 0], negative: ['2', 0], strength: 1 } },
+    4: { class_type: 'KSampler', inputs: { seed: 5, steps: 20, cfg: 7, sampler_name: 'euler', scheduler: 'simple', denoise: 1, positive: ['3', 0], negative: ['3', 1], model: ['9', 0], latent_image: ['8', 0] } },
+    5: { class_type: 'SaveImage', inputs: { images: ['4', 0] } },
+  };
+  const read = readComfyMetadata(png(graph));
+  check('a ControlNet picture keeps its two prompts apart', read?.prompt === 'a red barn' && read?.negative === 'blurry, ugly', JSON.stringify([read?.prompt, read?.negative]));
+  const nan = readComfyMetadata(png(JSON.stringify(graph).replace('"strength":1', '"strength":NaN').replace('a red barn', 'a NaN sign')));
+  check('a graph with NaN in it still reads', nan?.prompt === 'a NaN sign', JSON.stringify(nan?.prompt ?? null));
+}
+
 // ── a stub ComfyUI ───────────────────────────────────────────
 const seen = { prompts: [], frees: 0, refuse: false, uploads: [] };
 const sockets = new Set();
@@ -435,6 +472,7 @@ const stub = http.createServer(async (req, res) => {
     return send(200, { [hist[1]]: { outputs: { 9: { images: [{ filename: isEdit ? 'edit_00001_.png' : 'pf_00001_.png', subfolder: 'PromptForge', type: 'output' }] } } } });
   }
   if (url.pathname === '/view') {
+    if (seen.noFile) return send(404, {});
     res.writeHead(200, { 'content-type': 'image/png' });
     return res.end(url.searchParams.get('filename')?.startsWith('edit_') ? Buffer.concat([PNG, Buffer.from('EDITED')]) : PNG);
   }
@@ -866,6 +904,31 @@ try {
   seen.refuse = false;
   const err = refused.events.find(([e]) => e === 'error')?.[1];
   check('a refused workflow is an error event naming the node', /UNETLoader.*missing\.safetensors/.test(err?.message ?? ''), JSON.stringify(err));
+
+  // The same render twice. ComfyUI answers an identical save step from its
+  // cache, naming a file that was deleted once it was stored here, and an
+  // empty picture was saved (24 Dec 2026).
+  const saveOf = (p) => JSON.stringify(Object.values(p.prompt).find((n) => n.class_type === 'SaveImage'));
+  const rest = (p) => JSON.stringify(Object.values(p.prompt).filter((n) => n.class_type !== 'SaveImage'));
+  await render(OWNER, { model: 'krea2', positive: 'same again', settings: GOOD });
+  const first = seen.prompts.at(-1);
+  await render(OWNER, { model: 'krea2', positive: 'same again', settings: GOOD });
+  const second = seen.prompts.at(-1);
+  check('the same render twice saves twice', saveOf(first) !== saveOf(second), saveOf(second));
+  check('...and nothing else in it differs', rest(first) === rest(second));
+  seen.noFile = true;
+  const lost = await render(OWNER, { model: 'krea2', positive: 'x', settings: GOOD });
+  seen.noFile = false;
+  check('a picture ComfyUI cannot hand over is an error, not an empty picture',
+    lost.events.some(([e]) => e === 'error') && !lost.events.some(([e]) => e === 'done'), lost.events.map(([e]) => e).join());
+  {
+    // Cancelled while ComfyUI was starting: nothing may be sent.
+    const before = seen.prompts.length;
+    const direct = createComfy({ comfyui: { enabled: true, url: `http://127.0.0.1:${STUB_PORT}` } }, { rootDir: ROOT, dataDir, log: () => {} });
+    const wf = structuredClone(first.prompt);
+    const err = await direct.run({ api: wf, ui: null, user: 'x', model: 'krea2', settings: {}, positive: '', negative: '' }, { signal: AbortSignal.abort() }).catch((e) => e);
+    check('a render cancelled before it was sent is never sent', err?.code === 'cancelled' && seen.prompts.length === before, `${err?.code} ${seen.prompts.length - before}`);
+  }
 
   // Clearing the history deletes the renders now.
   const del = await (await fetch(`${BASE}/api/render`, as(OWNER, { method: 'DELETE' }))).json();

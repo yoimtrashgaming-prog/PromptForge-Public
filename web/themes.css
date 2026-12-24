@@ -293,10 +293,14 @@
 }
 
 /* ── Text size ───────────────────────────────────────────────────────
- * body carries the base size and everything else is relative to it, so this
- * scales the whole interface rather than only its paragraphs. Deliberately
- * three steps and a small range: past about 16px the fixed-width panels start
- * wrapping in ways nothing here has been checked against.
+ * styles.css sizes nearly everything in its own px, so a size on body alone
+ * changed nothing anyone could see (found 24 Dec 2026). These name what people
+ * read and type in: boxes, prompts, chat, labels, notes, buttons, tabs.
+ * Deliberately three steps and a small range: past about 16px the fixed-width
+ * panels start wrapping in ways nothing here has been checked against.
  */
-:root[data-textsize="small"] body { font-size: 13px; }
-:root[data-textsize="large"] body { font-size: 15.5px; }
+:root[data-textsize="small"] { --t-read: 12px; --t-label: 11px; --t-note: 10.5px; }
+:root[data-textsize="large"] { --t-read: 15.5px; --t-label: 14px; --t-note: 13px; }
+:root[data-textsize] :is(body, textarea, select, input, .segment-body, .segment-body.mono, .chat-body, .main-tab) { font-size: var(--t-read); }
+:root[data-textsize] :is(.field > span, button.ghost, a.ghost, button.primary, .chat-item) { font-size: var(--t-label); }
+:root[data-textsize] :is(.field-note, .chat-policy, .chat-model-note, .render-meta) { font-size: var(--t-note); }

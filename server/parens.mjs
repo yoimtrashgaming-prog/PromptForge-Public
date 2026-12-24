@@ -80,6 +80,21 @@ export function escapeLiteralParens(text) {
       continue;
     }
 
+    // `((masterpiece))` is emphasis twice over, not a name in brackets.
+    if (src[i - 1] === '(' && src[i - 2] !== '\\' && src[close + 1] === ')') {
+      out += src.slice(i, close + 1);
+      i = close + 1;
+      continue;
+    }
+
+    // `(red hair, blue eyes)` standing as an item of its own: emphasis over
+    // several tags. No series name has a comma in it.
+    if (inner.includes(',') && /(?:^|[,\n(])\s*$/.test(src.slice(Math.max(0, i - 20), i))) {
+      out += src.slice(i, close + 1);
+      i = close + 1;
+      continue;
+    }
+
     escaped.push(`(${inner})`);
     out += `\\(${inner}\\)`;
     i = close + 1;

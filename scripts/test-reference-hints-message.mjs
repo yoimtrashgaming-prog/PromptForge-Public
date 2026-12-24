@@ -1,12 +1,13 @@
 // Exercise the actual request builder without starting a server or loading
 // ONNX/Jimp. Unrelated prompt controls are disabled in this focused fixture.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { serverSource } from './lib/sources.mjs';
 import { formatReferences } from '../server/references.mjs';
 import { pictureHintLines } from '../server/reference-hints.mjs';
 
-const source = readFileSync(new URL('../server.mjs', import.meta.url), 'utf8');
+const source = serverSource(fileURLToPath(new URL('..', import.meta.url)));
 const start = source.indexOf('function buildUserMessage(');
 const end = source.indexOf('\n}\n', start) + 2;
 assert.ok(start > 0 && end > start);

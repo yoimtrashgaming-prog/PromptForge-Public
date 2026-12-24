@@ -9,6 +9,7 @@
 // requirement, not a nicety, because the database is a 2.5MB download that
 // may not have happened yet on a fresh checkout.
 
+import { EMOTICON } from './tagspacing.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -186,7 +187,7 @@ export function createTagStore(rootDir, config, { warn = console.warn } = {}) {
     // Underscore to space on the way out, never dash to space. Word-internal
     // hyphens are left alone, so `two-tone_hair` becomes `two-tone hair` and
     // `t-shirt` stays `t-shirt`.
-    const style = spaced ? (s) => s.replace(/_/g, ' ') : (s) => s;
+    const style = spaced ? (s) => (EMOTICON.test(s) ? s : s.replace(/_/g, ' ')) : (s) => s;
 
     const rows = db.prepare(sql).all(...params);
     return {
@@ -254,7 +255,7 @@ export function createTagStore(rootDir, config, { warn = console.warn } = {}) {
     if (category != null) params.push(category);
     params.push(limit);
 
-    const style = spaced ? (s) => s.replace(/_/g, ' ') : (s) => s;
+    const style = spaced ? (s) => (EMOTICON.test(s) ? s : s.replace(/_/g, ' ')) : (s) => s;
     const rows = db.prepare(sql).all(...params);
     return {
       ok: true,

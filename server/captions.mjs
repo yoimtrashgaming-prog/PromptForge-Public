@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { EMOTICON } from './tagspacing.mjs';
 
 const readCaptionConfig = (root) => YAML.parse(readFileSync(path.join(root, 'config', 'captions.yaml'), 'utf8'));
 
@@ -87,6 +88,8 @@ const tagKey = (t) => t.toLowerCase().replace(/[\s_]+/g, ' ').trim();
 /** One tag in the style's spelling. Score tags keep their underscore everywhere. */
 function spellTag(tag, spelling) {
   const t = tag.trim().toLowerCase().replace(/\s+/g, ' ');
+  // `^_^` and `o_o` are faces; the underscore is the mouth.
+  if (EMOTICON.test(t)) return t;
   if (/^score[ _]\d+(_up)?$/.test(t)) return t.replace(/ /g, '_');
   if (spelling === 'spaces') return t.replace(/_/g, ' ');
   if (spelling === 'underscores') return t.replace(/ /g, '_');
@@ -178,12 +181,20 @@ function finishTags(style, raw, { trigger, exclude, resolve, rule = {} }) {
   for (const piece of unwrap(raw).split(/[,\n]/)) {
     // `2b \(nier:automata\)` is ComfyUI's escaping for a prompt; a training
     // caption is read as plain text, so the brackets go in bare.
-    const t = piece.replace(/^[-*•\s]+/, '').replace(/\\([()])/g, '$1').trim();
+    // The list mark off, unless it is a face's own (`-_-`).
+    const bare = piece.trim().replace(/^(?:[-*•]+\s+)+/, '');
+    const t = (EMOTICON.test(bare) ? bare : bare.replace(/^[-*•\s]+/, '')).replace(/\\([()])/g, '$1').trim();
     if (!t) continue;
     // Visible text copied into the tag line ("promptforge" in quotes, seen on
     // the Z440 18 Oct 2026) is not a tag; the prose carries the quote.
     if (/^["'“‘]/.test(t)) {
       dropped.push(t);
+      continue;
+    }
+    // Checked before the swap for a real tag as well as after it: "bright blue
+    // eyes" became `blue eyes` and came back in, though they had left it out.
+    if (excluded.has(tagKey(t))) {
+      dropped.push(spellTag(t, spelling));
       continue;
     }
     const spelled = t.startsWith('@') ? t.toLowerCase().replace(/_/g, ' ') : live(spellTag(t, spelling));

@@ -20,7 +20,7 @@ export const TOUR_STEPS = [
   {
     target: '#model-select',
     title: 'Target model',
-    text: 'The model you will paste the prompt into. Each one gets its own builder and its own way of writing: tags for some, prose or timed shots for others. Switching clears the output.',
+    text: 'The model you will paste the prompt into. Each one gets its own builder and its own way of writing: tags for some, prose or timed shots for others. Each one keeps its own last prompt, so you can switch and come back.',
   },
   {
     target: '#prompt-llm-select',
